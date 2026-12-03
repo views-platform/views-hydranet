@@ -52,7 +52,9 @@ class TestF5_CICFieldCountDrift:
         # #631 (2026-11-18): shrinkage and pareto deleted, -loss_reg_a, -loss_reg_c,
         # -loss_reg_pareto_alpha -> 98; tobit deleted, -loss_reg_sigma, -learnable_sigma -> 96
         # #633 (2026-11-20, ADR-081): -loss_reg, -output_distribution, -reg_activation, +body -> 94
-        CIC_CLAIMED_COUNT = 94
+        # #729 (2026-12-03): +loss_normalization, +loss_normalization_lessons,
+        # +trajectory_shared_grad_probe -> 97
+        CIC_CLAIMED_COUNT = 97
         actual = len(HydraNetConfig.model_fields)
         assert actual == CIC_CLAIMED_COUNT, (
             f"CIC §3 claims {CIC_CLAIMED_COUNT} fields but HydraNetConfig has {actual}. "
