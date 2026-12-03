@@ -168,6 +168,7 @@ losses with no row.
 |---|---:|---|---|---|
 | `mse_softplus_point` | 1 | softplus | squared error | a point, no draws |
 | `listwise_softplus_point` | 1 | softplus | listwise ranking | a point, no draws |
+| `listwise_loggain_softplus_point` | 1 | softplus | listwise ranking, level weight `r` | a point, no draws |
 | `nll_softplus_nb` | 2 | softplus | NB likelihood | NB draws |
 | `nll_softplus_truncated_nb` | 2 | softplus | truncated-NB likelihood | truncated-NB draws |
 | `nll_softplus_mixture_nb` | 5 | softplus | mixture-NB likelihood | mixture draws |
@@ -180,6 +181,15 @@ gets a row. If it is **valid but untried**, it gets a row when an experiment nee
 therefore *valid and in use*, not *every valid combination*, and the difference is recorded so
 that a missing row is not read as a judgement that the combination is wrong (ADR-079,
 *"Only 5 of 360 combinations are used"*).
+
+*Row added 2026-12-03, decided by Simon (views-platform/views-models#729):*
+`listwise_loggain_softplus_point`. It is the listwise ranking loss with rating level `r` weighted
+`r` (about `log2(1 + deaths)`) instead of `2^r - 1` (about the deaths). On the global grid the top
+level (`r = 18`, about 200,000 deaths) then weighs 18 times a single death instead of 262,143
+times, so the largest events no longer dominate the loss. It is a valid-but-untried combination
+under the rule above. The ranking bodies are listed once, in `RANKING_LOSSES`
+(`views_hydranet/body/vocabulary.py`), so every check that applies to the ranking body applies to
+both. The saved model's sidecar records `loss_reg_listwise_gain`.
 
 ### Renaming the existing configs
 

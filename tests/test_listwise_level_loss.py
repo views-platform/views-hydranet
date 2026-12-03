@@ -18,7 +18,7 @@ import pytest
 import torch
 from pydantic import ValidationError
 
-from views_hydranet.body.vocabulary import BODY_NAMES
+from views_hydranet.body.vocabulary import BODY_NAMES, RANKING_LOSSES
 from views_hydranet.utils.config_initializer import HydraNetConfig
 from views_hydranet.utils.listwise_level_loss import (
     TRANSFORMS,
@@ -651,7 +651,11 @@ def test_the_parameter_stub_table_covers_every_required_parameter_in_the_registr
     )
 
 
-@pytest.mark.parametrize("other_body", sorted(set(BODY_NAMES) - {"listwise_softplus_point"}))
+# Every body that does not rank. Both ranking bodies read the level set (2026-12-03: the second,
+# `listwise_loggain_softplus_point`, weights each level by its number).
+@pytest.mark.parametrize(
+    "other_body", sorted(b for b, row in BODY_NAMES.items() if row.loss_name not in RANKING_LOSSES)
+)
 def test_the_level_set_parameter_is_refused_beside_every_other_body(valid_config_dict, other_body):
     """⛔ The same ``M5`` hole on this guard: it tested ``mse`` alone, and narrowing the
     production condition to ``== "mse"`` let the other losses slip. Since #633 (ADR-081) the
@@ -962,8 +966,12 @@ def test_the_pre_existing_registry_entries_are_untouched():
         assert LOSS_REG_REGISTRY[key]["cls"].__name__ == cls_name, (
             f"the class behind {key!r} changed to {LOSS_REG_REGISTRY[key]['cls'].__name__}"
         )
-    assert set(LOSS_REG_REGISTRY) == set(expected) | {"listwise_level"}, (
-        f"the registry's key set is not the pre-existing one plus listwise_level: "
+    # 2026-12-03: plus the level-weighted ranking loss, behind its own body value.
+    assert set(LOSS_REG_REGISTRY) == set(expected) | {
+        "listwise_level",
+        "listwise_level_loggain",
+    }, (
+        f"the registry's key set is not the pre-existing one plus the two ranking losses: "
         f"{sorted(LOSS_REG_REGISTRY)}"
     )
 

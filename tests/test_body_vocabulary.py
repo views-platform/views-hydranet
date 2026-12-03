@@ -20,6 +20,8 @@ from views_hydranet.body.vocabulary import (
 EXPECTED = {
     "mse_softplus_point": ("standard", "mse"),
     "listwise_softplus_point": ("standard", "listwise_level"),
+    # Added 2026-12-03 (owner, views-models#729): the ranking loss weighted by level number.
+    "listwise_loggain_softplus_point": ("standard", "listwise_level_loggain"),
     "nll_softplus_nb": ("nb", None),
     "nll_softplus_truncated_nb": ("truncated_nb", None),
     "nll_softplus_mixture_nb": ("mixture_nb", None),
@@ -35,7 +37,7 @@ OLD_SPELLING = [
 ]
 
 
-def test_the_vocabulary_is_exactly_the_five_values_of_adr_081():
+def test_the_vocabulary_is_exactly_the_six_values_of_adr_081():
     assert {v: (r.distribution, r.loss_name) for v, r in BODY_NAMES.items()} == EXPECTED
 
 

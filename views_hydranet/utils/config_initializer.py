@@ -9,7 +9,12 @@ from typing import Any, Dict, List, Literal, Optional
 import numpy as np
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from views_hydranet.body.vocabulary import BODY_NAMES, check_body, refuse_old_body_settings
+from views_hydranet.body.vocabulary import (
+    BODY_NAMES,
+    RANKING_LOSSES,
+    check_body,
+    refuse_old_body_settings,
+)
 from views_hydranet.distributions import resolve_family
 
 logger = logging.getLogger(__name__)
@@ -1194,7 +1199,7 @@ class HydraNetConfig(BaseModel):
         Until #633 a third case was refused here: the ranking loss beside a distribution, which
         trained the distribution's likelihood instead. A `body` value cannot express that pair.
         """
-        if self.body_loss == "listwise_level" and self.output_channels != 1:
+        if self.body_loss in RANKING_LOSSES and self.output_channels != 1:
             err_msg = (
                 f"body='{self.body}' needs ONE regression channel per target, but "
                 f"output_channels={self.output_channels}. A listwise loss ranks a single score "
@@ -1202,12 +1207,12 @@ class HydraNetConfig(BaseModel):
             )
             logger.error(err_msg)
             raise ValueError(err_msg)
-        if self.loss_reg_y_max is not None and self.body_loss != "listwise_level":
+        if self.loss_reg_y_max is not None and self.body_loss not in RANKING_LOSSES:
             err_msg = (
                 f"loss_reg_y_max={self.loss_reg_y_max} is set but body='{self.body}' does not "
-                "read it — the only consumer is 'listwise_softplus_point'. An inert parameter "
+                "read it — only the ranking bodies do. An inert parameter "
                 "reads as an arm that changed a variable when it changed nothing (C-324). "
-                "Remove loss_reg_y_max, or set body='listwise_softplus_point'."
+                "Remove loss_reg_y_max, or use a ranking body."
             )
             logger.error(err_msg)
             raise ValueError(err_msg)
@@ -1509,12 +1514,12 @@ class HydraNetConfig(BaseModel):
         # with no error. Not merged with the family check: the two fire for different reasons
         # and name different settings.
 
-        if self.body_loss == "listwise_level":
+        if self.body_loss in RANKING_LOSSES:
             log1p_cols = set(self.transformations.get("log1p", []))
             non_log1p = [t for t in self.regression_targets if t not in log1p_cols]
             if non_log1p:
                 err_msg = (
-                    f"body='listwise_softplus_point' recovers raw counts from the target via the "
+                    f"body='{self.body}' recovers raw counts from the target via the "
                     f"log1p inverse to form its rating levels, but regression target(s) "
                     f"{non_log1p} are not log1p-transformed. Use log1p for them, or another "
                     f"body."

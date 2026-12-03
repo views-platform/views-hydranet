@@ -49,8 +49,9 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from views_hydranet.body.vocabulary import RANKING_LOSSES
 from views_hydranet.distributions.family_loss import FamilyLoss
-from views_hydranet.utils.listwise_level_loss import ListwiseLevelLoss
+from views_hydranet.utils.listwise_level_loss import GAIN_FOR_LOSS, ListwiseLevelLoss
 
 logger = logging.getLogger(__name__)
 
@@ -287,7 +288,7 @@ def body_class_for(distribution: str, loss_name: str | None) -> type[Body] | Non
     if distribution == "standard":
         if loss_name == "mse":
             return MeanSquaredErrorBody
-        if loss_name == "listwise_level":
+        if loss_name in RANKING_LOSSES:
             return RankingBody
     return None
 
@@ -311,6 +312,7 @@ def build_body(config: dict, criterion_reg) -> Body:
         body_class is RankingBody
         and isinstance(criterion_reg, ListwiseLevelLoss)
         and criterion_reg.transform == "exp"
+        and criterion_reg.gain == GAIN_FOR_LOSS[loss_name]
     ):
         return RankingBody(criterion_reg)
     err_msg = (

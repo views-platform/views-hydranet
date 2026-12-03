@@ -115,6 +115,9 @@ def train_model_artifact(
                 # Read off the criterion, not the config: the ranking loss's own function has a
                 # default, and the sidecar must say what was used, not what was written.
                 config_snapshot["loss_reg_listwise_transform"] = criterion_reg.transform
+                # How each rating level is weighted (2026-12-03): two ranking bodies differ only in
+                # this, so the sidecar must say which one trained.
+                config_snapshot["loss_reg_listwise_gain"] = criterion_reg.gain
         else:
             # C-206: K (n_head_samples) changes the sampled D×K cube at inference (A-S8), so it
             # must ride in the manifest — else two runs with different K share a snapshot and
