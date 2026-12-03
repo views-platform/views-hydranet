@@ -249,6 +249,13 @@ def _trajectory_task_columns(config: dict) -> list[str]:
     ]
 
 
+def _fixed_window_columns(config: dict) -> list[str]:
+    """The fixed-window check's columns: one per task, in the balancer's order (#729)."""
+    return [f"fixed/body/{n}" for n in config["regression_targets"]] + [
+        f"fixed/gate/{n}" for n in config["classification_targets"]
+    ]
+
+
 def _shared_grad_columns(config: dict) -> list[str]:
     """The shared-trunk gradient probe's columns: one per task, in the balancer's order."""
     return [f"shared_grad/body/{n}" for n in config["regression_targets"]] + [
@@ -1185,6 +1192,7 @@ def train(
     fed_grad_sink: list[float] | None = None,
     training_augmentation: bool = True,
     keep_task_terms: bool = False,
+    log_steps: bool = True,
 ) -> dict[str, torch.Tensor]:
     ctx.model.train()
     ctx.multitaskloss_instance.train()
@@ -1437,8 +1445,9 @@ def train(
                 time_indices=acc_months,
             )
 
-    # log each sequence/timeline/batch
-    train_log(step_total, step_reg, step_cls)
+    # log each sequence/timeline/batch. Not for a pass that measures without training (#729).
+    if log_steps:
+        train_log(step_total, step_reg, step_cls)
 
     # RETURN LOSS COMPONENTS
     # `per_task` MUST be forwarded. It was not, and the per-task trajectory columns were
@@ -1535,44 +1544,50 @@ def _recalibrate_bn(ctx: "TrainingContext", sampler, planner, config: dict) -> N
             # `random_flips` and BN recalibration have coexisted (C-328 instance 4), and scheduled
             # sampling (C-328 instance 5). Dropout is NOT suppressed, on purpose: inference runs
             # MC-dropout (ADR-057), so the statistics must be estimated with it on — see `train()`.
-            train(ctx, batch[0], None, stage_label="", training_augmentation=False)
+            # log_steps=False: a recalibration window is not a training step, and must not
+            # appear in W&B as one (#729).
+            train(
+                ctx, batch[0], None, stage_label="", training_augmentation=False, log_steps=False
+            )
             del batch
     model.eval()
     # Raises inside the caller's fail-safe, which restores the pre-recal buffers.
     _assert_bn_buffers_finite(model, "C-184 post-training recalibration")
 
 
-def _measure_loss_scale(
-    ctx: "TrainingContext", handler: VolumeHandler, config: dict
-) -> torch.Tensor:
-    """#729 `loss_normalization='initial'`: each task's mean per-step loss over the dry lessons.
-
-    Runs ``loss_normalization_lessons`` lessons of the curriculum FORWARD ONLY, before training,
-    and returns one number per task (body then gate, the balancer's order). Training then divides
-    each task's loss by its own number, so every task enters the balancer at about 1 at the start
-    (RotoGrad, Javaloy & Valera, ICLR 2022, App. C.1).
+def _mean_task_losses(
+    ctx: "TrainingContext",
+    windows: list[VolumeHandler],
+    config: dict,
+    dropout_seed: int | None,
+) -> tuple[torch.Tensor | None, int]:
+    """Each task's loss summed over ``windows``, and the number of supervised steps, measured
+    WITHOUT changing the run: the one forward-only pass behind the dry lessons and the fixed-window
+    check (#729).
 
     ⛔ It must not change the run it measures. So:
-    * it works on a DEEP COPY of the model, in train mode as training will be, under no_grad: no
-      weight moves, and BatchNorm's running statistics move only in the copy, which is discarded;
-    * it draws windows from its OWN sampler and planner, built from the same config and seed, so
-      it sees exactly the windows training's first lessons will see, and training's sampler has
-      not advanced;
+    * it works on a DEEP COPY of the model, in train mode as training is, under no_grad: no weight
+      moves, and BatchNorm's running statistics move only in the copy, which is discarded;
     * it saves and restores the torch (CPU and CUDA), numpy and python RNG states, so dropout and
-      every other draw in training are the ones it would have made without this pass.
+      every other draw in training are the ones it would have made without this pass;
+    * it logs nothing to W&B (``log_steps=False``), so its windows never appear as training steps.
     Training-only augmentations are off (``training_augmentation=False``), as in the C-184 BN
-    recalibration pass, so the reference is measured on clean windows.
+    recalibration pass, so the measurement is on clean windows.
 
-    Raises if any divisor is not a finite positive number: dividing by it would be meaningless.
+    ``dropout_seed`` None draws dropout from the current RNG state (and then restores it), so the
+    dry lessons see exactly the masks training's first lesson will. An int seeds the draws first,
+    so repeated calls on the same windows differ only through the weights: the fixed-window check.
     """
-    n_lessons = int(config["loss_normalization_lessons"])
-    n_windows = n_lessons * int(config["windows_per_lesson"])
     rng_torch = torch.get_rng_state()
     rng_cuda = torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
     rng_np = np.random.get_state()
     rng_py = random.getstate()
     try:
-        dry_ctx = TrainingContext(
+        if dropout_seed is not None:
+            # Through the gate, as every seeding in this module must be (C-61). The states it
+            # sets are restored in `finally`; the deterministic flags were already on.
+            ReproducibilityGate.lock_entropy(np_seed=dropout_seed, torch_seed=dropout_seed)
+        copy_ctx = TrainingContext(
             model=copy.deepcopy(ctx.model),
             optimizer=ctx.optimizer,
             scheduler=ctx.scheduler,
@@ -1585,26 +1600,57 @@ def _measure_loss_scale(
             forensics=None,
             loss_scale=None,
         )
-        sampler = VolumeSampler(handler, config)
-        planner = CurriculumLearner(config, handler)
         total: torch.Tensor | None = None
         steps = 0
         with torch.no_grad():
-            for w in range(n_windows):
-                target, threshold = planner.get_lesson(w)
-                batch, _ = sampler.get_batch(target, threshold, batch_size=1)
-                out = train(dry_ctx, batch[0], None, stage_label="", training_augmentation=False)
+            for window in windows:
+                out = train(
+                    copy_ctx,
+                    window,
+                    None,
+                    stage_label="",
+                    training_augmentation=False,
+                    log_steps=False,
+                )
                 per_task = out["per_task"].detach()
                 total = per_task.clone() if total is None else total + per_task
                 steps += int(out["n_steps"])
-                del batch
-        del dry_ctx
+        del copy_ctx
     finally:
         torch.set_rng_state(rng_torch)
         if rng_cuda is not None:
             torch.cuda.set_rng_state_all(rng_cuda)
         np.random.set_state(rng_np)
         random.setstate(rng_py)
+    return total, steps
+
+
+def _measure_loss_scale(
+    ctx: "TrainingContext", handler: VolumeHandler, config: dict
+) -> torch.Tensor:
+    """#729 `loss_normalization='initial'`: each task's mean per-step loss over the dry lessons.
+
+    Runs ``loss_normalization_lessons`` lessons of the curriculum FORWARD ONLY, before training,
+    and returns one number per task (body then gate, the balancer's order). Training then divides
+    each task's loss by its own number, so every task enters the balancer at about 1 at the start
+    (RotoGrad, Javaloy & Valera, ICLR 2022, App. C.1).
+
+    The windows come from its OWN sampler and planner, built from the same config and seed, so
+    they are exactly the windows training's first lessons will see, and training's sampler has not
+    advanced. The pass itself changes nothing (`_mean_task_losses`).
+
+    Raises if any divisor is not a finite positive number: dividing by it would be meaningless.
+    """
+    n_lessons = int(config["loss_normalization_lessons"])
+    n_windows = n_lessons * int(config["windows_per_lesson"])
+    sampler = VolumeSampler(handler, config)
+    planner = CurriculumLearner(config, handler)
+    windows = []
+    for w in range(n_windows):
+        target, threshold = planner.get_lesson(w)
+        batch, _ = sampler.get_batch(target, threshold, batch_size=1)
+        windows.append(batch[0])
+    total, steps = _mean_task_losses(ctx, windows, config, dropout_seed=None)
     if total is None or steps == 0:
         err_msg = f"loss normalisation measured nothing: {n_windows} dry windows, {steps} steps."
         logger.error(err_msg)
@@ -1619,6 +1665,26 @@ def _measure_loss_scale(
         logger.error(err_msg)
         raise RuntimeError(err_msg)
     return scale.to(ctx.device)
+
+
+def _fixed_windows(handler: VolumeHandler, config: dict, k: int) -> list[VolumeHandler]:
+    """#729 fixed-window check: ``k`` windows chosen ONCE, spread evenly over the curriculum.
+
+    They are drawn at evenly spaced training steps from the first to the last, so the set spans
+    the curriculum's cooling from the busiest windows to the quietest, and every lesson's
+    measurement uses the same ones. Drawn from their own sampler and planner, so training's draws
+    are untouched.
+    """
+    total_steps = int(config["total_lessons"]) * int(config["windows_per_lesson"])
+    planner = CurriculumLearner(config, handler)
+    sampler = VolumeSampler(handler, config)
+    picks = np.unique(np.linspace(0, total_steps - 1, k).round().astype(int))
+    windows = []
+    for step in picks:
+        target, threshold = planner.get_lesson(int(step))
+        batch, _ = sampler.get_batch(target, threshold, batch_size=1)
+        windows.append(batch[0])
+    return windows
 
 
 def _shared_parameters(model: nn.Module) -> list[tuple[str, nn.Parameter]]:
@@ -1737,6 +1803,13 @@ def training_loop(
             f"{config['loss_normalization_lessons']} dry lessons"
         )
 
+    # #729 fixed-window check: the same windows' per-step losses at the start of every lesson,
+    # written into the trajectory CSV (the config refuses it without one). Windows chosen once.
+    _n_fixed = (
+        config.get("trajectory_fixed_windows") if config.get("trajectory_log_path") else None
+    )
+    _fixed_set = _fixed_windows(handler, config, int(_n_fixed)) if _n_fixed else None
+
     # 1. Determine total steps upfront for a unified progress bar
     train_vol_shape = sampler.get_train_volume().shape
     seq_len = train_vol_shape[0]
@@ -1768,6 +1841,7 @@ def training_loop(
     # refuses the probe without it).
     _probe_on = bool(_traj_path) and bool(config.get("trajectory_shared_grad_probe", False))
     _probe_norms: list[float] | None = None
+    _fixed_vals: list[float] | None = None
     # ⛔ `fed_max` starts at None, NOT 0.0. It measures gradient through the autoregressive
     # feedback wire, which `_attach_feedback_grad_clip` only ever feeds when
     # `ss_backprop_through_feedback` is True — and that defaults False
@@ -1807,7 +1881,10 @@ def training_loop(
         # non-finite exit, or IntegrityGuardian) still leaves a parsable file rather than 0 bytes.
         _traj_task_cols = _trajectory_task_columns(config)
         _probe_cols = _shared_grad_columns(config) if _probe_on else []
-        _traj_writer.writerow(_TRAJECTORY_BASE_COLUMNS + _traj_task_cols + _probe_cols)
+        _fixed_cols = _fixed_window_columns(config) if _n_fixed else []
+        _traj_writer.writerow(
+            _TRAJECTORY_BASE_COLUMNS + _traj_task_cols + _probe_cols + _fixed_cols
+        )
         _traj_file.flush()
         logger.info(f"📈 trajectory-log ON → {_traj_path}")
 
@@ -1832,6 +1909,13 @@ def training_loop(
     ):
         # Loop over Strategic Lessons
         for lesson_idx in range(config["total_lessons"]):
+            if _fixed_set is not None:
+                # Before this lesson's windows: the weights after `lesson_idx` updates. Seeded
+                # dropout, so lesson-to-lesson changes come from the weights alone.
+                _f_total, _f_steps = _mean_task_losses(
+                    ctx, _fixed_set, config, dropout_seed=int(config["torch_seed"])
+                )
+                _fixed_vals = [float(v) for v in (_f_total / max(_f_steps, 1))]
             optimizer.zero_grad()  # Reset gradients at start of Lesson
             lesson_loss = torch.tensor(0.0).to(device)
             lesson_reg = 0.0
@@ -2041,7 +2125,13 @@ def training_loop(
                             if _probe_on
                             else []
                         )
+                        + (
+                            (_fixed_vals if _fixed_vals is not None else [""] * len(_fixed_cols))
+                            if _n_fixed
+                            else []
+                        )
                     )
+                    _fixed_vals = None
                     _probe_norms = None
                     _traj_file.flush()
                     _traj_acc["gate_sum"] = 0.0

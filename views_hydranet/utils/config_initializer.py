@@ -369,6 +369,13 @@ class HydraNetConfig(BaseModel):
     # one extra gradient pass per task per lesson, and changes no weight (`torch.autograd.grad`
     # does not touch `.grad`). Requires `trajectory_log_path`. False (default) = byte-identical.
     trajectory_shared_grad_probe: bool = Field(default=False)
+    # The fixed-window check (#729). An int k chooses k training windows ONCE, spread evenly over
+    # the curriculum, and at the start of every lesson writes each task's mean per-step loss on
+    # those same windows into the trajectory CSV (columns `fixed/body/<t>`, `fixed/gate/<t>`). A
+    # training loss is measured on a different window each lesson, so it cannot show learning;
+    # this can. Measured on a copy of the model with seeded dropout and every RNG state
+    # restored, so training is unchanged. Requires `trajectory_log_path`. None = off.
+    trajectory_fixed_windows: int | None = Field(default=None, ge=1)
     # Loss normalisation (#729): 'none' (default, byte-identical) or 'initial'. 'initial' runs
     # `loss_normalization_lessons` DRY lessons before training (forward only, on a copy of the
     # model, no weight or BatchNorm-statistic changes, RNG states restored), averages each task's
@@ -648,6 +655,13 @@ class HydraNetConfig(BaseModel):
                 f"loss_normalization_lessons={self.loss_normalization_lessons} is set but "
                 "loss_normalization='none' does not read it. Remove it, or set "
                 "loss_normalization='initial'."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        if self.trajectory_fixed_windows is not None and not self.trajectory_log_path:
+            err_msg = (
+                f"trajectory_fixed_windows={self.trajectory_fixed_windows} writes into the "
+                "trajectory CSV, but trajectory_log_path is not set."
             )
             logger.error(err_msg)
             raise ValueError(err_msg)
