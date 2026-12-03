@@ -516,3 +516,146 @@ def test_zero_dry_lessons_is_refused(valid):
     valid["loss_normalization_lessons"] = 0
     with pytest.raises(ValidationError):
         HydraNetConfig(**valid)
+
+
+# ── the fixed-window check (#729, 2026-12-03) ────────────────────────────────────────────────
+
+FIXED_COLS = [f"fixed/body/{n}" for n in REG] + [f"fixed/gate/{n}" for n in CLS]
+
+
+def test_fixed_window_losses_do_not_move_when_nothing_learns(handler, tmp_path):
+    """With a learning rate of 0 the weights never change, so the same windows with the same
+    seeded dropout must give exactly the same losses every lesson. Windows redrawn per lesson, or
+    dropout drawn from training's RNG, would make them differ."""
+    _, _, rows = _train(handler, tmp_path, learning_rate=0.0, trajectory_fixed_windows=3)
+    first = [float(rows[0][c]) for c in FIXED_COLS]
+    for row in rows[1:]:
+        assert [float(row[c]) for c in FIXED_COLS] == first
+
+
+def test_fixed_window_losses_move_when_the_model_learns(handler, tmp_path):
+    _, _, rows = _train(handler, tmp_path, learning_rate=1e-2, trajectory_fixed_windows=3)
+    first = [float(rows[0][c]) for c in FIXED_COLS]
+    last = [float(rows[-1][c]) for c in FIXED_COLS]
+    assert first != last
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {},
+        # Flips draw from the global numpy generator, and switching the post-training BN
+        # recalibration off keeps any BatchNorm move visible: without these two, a check that
+        # failed to restore numpy, or ran on the real model, left the weights equal anyway
+        # (independent guard audit, 2026-12-03).
+        {"random_flips": True, "bn_recalibrate": False},
+    ],
+)
+def test_the_fixed_window_check_changes_no_weight(handler, tmp_path, overrides):
+    _, without, _ = _train(handler, tmp_path, **overrides)
+    _, with_check, _ = _train(handler, tmp_path, trajectory_fixed_windows=3, **overrides)
+    assert _same_state(without, with_check)
+
+
+def test_lesson_zeros_fixed_values_are_each_tasks_per_step_loss_on_those_windows(
+    handler, tmp_path
+):
+    """Pinned to an independent measurement: the untrained model, the same windows, the same
+    seeded dropout, each task's loss summed over the windows and divided by their total steps.
+    Values in the wrong column, totals, or per-window means break the equality."""
+    from views_hydranet.infrastructure.reproducibility_gate import ReproducibilityGate
+    from views_hydranet.train.training_engine import (
+        TrainingContext,
+        _fixed_windows,
+        make,
+        train,
+        training_loop,
+    )
+
+    config = dict(CONFIG, trajectory_fixed_windows=3)
+    config["trajectory_log_path"] = str(tmp_path / "trajectory.csv")
+    device = torch.device("cpu")
+    model, criterion, optimizer, scheduler = make(config, device)
+    untrained = copy.deepcopy(model)
+
+    windows = _fixed_windows(handler, config, 3)
+    ctx = TrainingContext(untrained, optimizer, scheduler, *criterion, config, device)
+    ReproducibilityGate.lock_entropy(np_seed=config["torch_seed"], torch_seed=config["torch_seed"])
+    total, steps = None, 0
+    with torch.no_grad():
+        for window in windows:
+            out = train(ctx, window, None, stage_label="", training_augmentation=False)
+            total = out["per_task"].clone() if total is None else total + out["per_task"]
+            steps += out["n_steps"]
+    expected = (total / steps).tolist()
+
+    training_loop(config, model, criterion, optimizer, scheduler, handler, device)
+    with open(config["trajectory_log_path"], newline="") as fh:
+        row0 = next(csv.DictReader(fh))
+    assert [float(row0[c]) for c in FIXED_COLS] == pytest.approx(expected, rel=1e-5)
+
+
+def test_fixed_window_columns_are_written_finite_and_positive(handler, tmp_path):
+    _, _, rows = _train(handler, tmp_path, trajectory_fixed_windows=2)
+    assert list(rows[0].keys())[-N_TASKS:] == FIXED_COLS
+    for row in rows:
+        values = [float(row[c]) for c in FIXED_COLS]
+        assert all(np.isfinite(values)) and all(v > 0 for v in values)
+
+
+def test_fixed_windows_are_k_windows_spread_from_the_first_step_to_the_last(handler, monkeypatch):
+    from views_hydranet.train import training_engine
+
+    steps_drawn = []
+    real_get_lesson = training_engine.CurriculumLearner.get_lesson
+
+    def recording(self, step):
+        steps_drawn.append(step)
+        return real_get_lesson(self, step)
+
+    monkeypatch.setattr(training_engine.CurriculumLearner, "get_lesson", recording)
+    windows = training_engine._fixed_windows(handler, dict(CONFIG), 3)
+    total = CONFIG["total_lessons"] * CONFIG["windows_per_lesson"]
+    assert len(windows) == 3
+    assert steps_drawn[0] == 0 and steps_drawn[-1] == total - 1
+    gaps = np.diff(steps_drawn)
+    assert gaps.max() - gaps.min() <= 1, f"not evenly spread: {steps_drawn}"
+
+
+def test_passes_that_measure_without_training_log_nothing_to_wandb(handler, tmp_path, monkeypatch):
+    """Only real training windows may reach W&B: the dry lessons and the fixed-window check
+    must not log their windows as training steps."""
+    from views_hydranet.train import training_engine
+
+    calls = []
+    monkeypatch.setattr(training_engine, "train_log", lambda *a, **k: calls.append(1))
+    _train(
+        handler,
+        tmp_path,
+        loss_normalization="initial",
+        loss_normalization_lessons=2,
+        trajectory_fixed_windows=3,
+    )
+    assert len(calls) == CONFIG["total_lessons"] * CONFIG["windows_per_lesson"]
+
+
+def test_fixed_windows_without_a_trajectory_file_are_refused(valid):
+    from pydantic import ValidationError
+
+    from views_hydranet.utils.config_initializer import HydraNetConfig
+
+    valid["trajectory_fixed_windows"] = 3
+    valid.pop("trajectory_log_path", None)
+    with pytest.raises(ValidationError, match="trajectory_log_path is not set"):
+        HydraNetConfig(**valid)
+
+
+def test_zero_fixed_windows_are_refused(valid):
+    from pydantic import ValidationError
+
+    from views_hydranet.utils.config_initializer import HydraNetConfig
+
+    valid["trajectory_fixed_windows"] = 0
+    valid["trajectory_log_path"] = "/tmp/x.csv"
+    with pytest.raises(ValidationError):
+        HydraNetConfig(**valid)
