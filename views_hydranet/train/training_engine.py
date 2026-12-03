@@ -12,10 +12,12 @@ All functions here are importable and testable without views_pipeline_core.
 from __future__ import annotations
 
 import contextlib
+import copy
 import functools
 import logging
 import math
 import os
+import random
 from typing import Any, cast
 
 import numpy as np
@@ -244,6 +246,13 @@ def _trajectory_task_columns(config: dict) -> list[str]:
     """
     return [f"loss/body/{n}" for n in config["regression_targets"]] + [
         f"loss/gate/{n}" for n in config["classification_targets"]
+    ]
+
+
+def _shared_grad_columns(config: dict) -> list[str]:
+    """The shared-trunk gradient probe's columns: one per task, in the balancer's order."""
+    return [f"shared_grad/body/{n}" for n in config["regression_targets"]] + [
+        f"shared_grad/gate/{n}" for n in config["classification_targets"]
     ]
 
 
@@ -640,6 +649,8 @@ def _process_sequence(
     input_noise_dropout: float | None = None,
     input_noise_segment: int | None = None,
     input_noise_channels: list[int] | None = None,
+    loss_scale: torch.Tensor | None = None,
+    keep_task_terms: bool = False,
     *,
     body: Body,
 ) -> dict[str, Any]:
@@ -657,7 +668,16 @@ def _process_sequence(
     that reads the ACTIVATED output (feedback, penalties, forensics, QS99) reads the body's one
     activation of it.
 
-    Returns dict with keys: total, reg, cls, h, per_task, task_names, per_step_losses.
+    ``loss_scale`` (#729, ``loss_normalization='initial'``) is one frozen divisor per task, in
+    ``task_names`` order: each task's loss is divided by its own divisor before the balancer
+    combines them. None (default) divides by nothing, byte-identical. ``per_task`` and the logged
+    ``reg``/``cls`` stay RAW, so a trajectory CSV reads the same with or without normalisation.
+
+    ``keep_task_terms`` (the shared-trunk gradient probe) additionally returns ``task_terms``: each
+    task's weighted balancer term summed over the window, WITH its graph, so a caller can take one
+    task's gradient. Off by default; when off, ``task_terms`` is None and nothing is retained.
+
+    Returns dict with keys: total, reg, cls, h, per_task, task_terms, task_names, per_step_losses.
     ``per_task`` is the summed 6-vector the balancer combines (body then gate, in
     ``task_names`` order); ``reg``/``cls`` are its two partial sums.
     """
@@ -666,6 +686,7 @@ def _process_sequence(
     step_reg: list[float] = []
     # Lazily shaped on the first step (the task count comes from the window's channel map).
     per_task_sum: "torch.Tensor | None" = None
+    task_terms_sum: "torch.Tensor | None" = None
     step_cls: list[float] = []
     step_total: list[float] = []
 
@@ -1061,7 +1082,13 @@ def _process_sequence(
         losses = torch.stack(losses_list)
         if per_task_sum is None:
             per_task_sum = torch.zeros_like(losses.detach())
-        loss = cast(Any, multitaskloss_instance)(losses)
+        # #729: each task divided by its own frozen divisor (a constant, so no gradient flows into
+        # it). None => the balancer sees the raw losses, exactly as before.
+        balanced = losses if loss_scale is None else losses / loss_scale
+        loss = cast(Any, multitaskloss_instance)(balanced)
+        if keep_task_terms:
+            _terms = multitaskloss_instance.terms(balanced)
+            task_terms_sum = _terms if task_terms_sum is None else task_terms_sum + _terms
         if pf_loss is not None:
             loss = loss + pushforward_weight * pf_loss
         if qs99_weight is not None and qs99_weight > 0:
@@ -1094,6 +1121,7 @@ def _process_sequence(
         "cls": torch.tensor(np.sum(step_cls)).to(device),
         "h": h,
         "per_task": per_task_sum,
+        "task_terms": task_terms_sum,
         "task_names": [f"body/{n}" for n in idx.reg_names] + [f"gate/{n}" for n in idx.cls_names],
         "per_step_losses": (step_total, step_reg, step_cls),
     }
@@ -1117,6 +1145,7 @@ class TrainingContext:
         "device",
         "viz",
         "forensics",
+        "loss_scale",
     )
 
     def __init__(
@@ -1131,6 +1160,7 @@ class TrainingContext:
         device: torch.device,
         viz: VisualDiagnostics | None = None,
         forensics: TrainingForensics | None = None,
+        loss_scale: torch.Tensor | None = None,
     ):
         self.model = model
         self.optimizer = optimizer
@@ -1142,6 +1172,8 @@ class TrainingContext:
         self.device = device
         self.viz = viz
         self.forensics = forensics
+        # #729: the frozen per-task divisors of `loss_normalization='initial'`; None = no division.
+        self.loss_scale = loss_scale
 
 
 def train(
@@ -1152,6 +1184,7 @@ def train(
     ss_epsilon: float = 0.0,
     fed_grad_sink: list[float] | None = None,
     training_augmentation: bool = True,
+    keep_task_terms: bool = False,
 ) -> dict[str, torch.Tensor]:
     ctx.model.train()
     ctx.multitaskloss_instance.train()
@@ -1294,6 +1327,8 @@ def train(
         input_noise_channels=_noisable_channels(config) if _input_noise is not None else None,
         # ADR-079 / epic #616: the body object; required since #629 (`build_body` raises if the
         # loss was built for another config).
+        loss_scale=ctx.loss_scale,
+        keep_task_terms=keep_task_terms,
         body=build_body(config, ctx.criterion_reg),
     )
     step_total, step_reg, step_cls = result["per_step_losses"]
@@ -1426,6 +1461,10 @@ def train(
         "reg": result["reg"],
         "cls": result["cls"],
         "per_task": result.get("per_task"),
+        # The shared-trunk gradient probe reads this; None unless `keep_task_terms`.
+        "task_terms": result.get("task_terms"),
+        # The number of supervised steps in the window: the dry loss-scale pass divides by it.
+        "n_steps": len(step_total),
     }
 
 
@@ -1503,6 +1542,121 @@ def _recalibrate_bn(ctx: "TrainingContext", sampler, planner, config: dict) -> N
     _assert_bn_buffers_finite(model, "C-184 post-training recalibration")
 
 
+def _measure_loss_scale(
+    ctx: "TrainingContext", handler: VolumeHandler, config: dict
+) -> torch.Tensor:
+    """#729 `loss_normalization='initial'`: each task's mean per-step loss over the dry lessons.
+
+    Runs ``loss_normalization_lessons`` lessons of the curriculum FORWARD ONLY, before training,
+    and returns one number per task (body then gate, the balancer's order). Training then divides
+    each task's loss by its own number, so every task enters the balancer at about 1 at the start
+    (RotoGrad, Javaloy & Valera, ICLR 2022, App. C.1).
+
+    ⛔ It must not change the run it measures. So:
+    * it works on a DEEP COPY of the model, in train mode as training will be, under no_grad: no
+      weight moves, and BatchNorm's running statistics move only in the copy, which is discarded;
+    * it draws windows from its OWN sampler and planner, built from the same config and seed, so
+      it sees exactly the windows training's first lessons will see, and training's sampler has
+      not advanced;
+    * it saves and restores the torch (CPU and CUDA), numpy and python RNG states, so dropout and
+      every other draw in training are the ones it would have made without this pass.
+    Training-only augmentations are off (``training_augmentation=False``), as in the C-184 BN
+    recalibration pass, so the reference is measured on clean windows.
+
+    Raises if any divisor is not a finite positive number: dividing by it would be meaningless.
+    """
+    n_lessons = int(config["loss_normalization_lessons"])
+    n_windows = n_lessons * int(config["windows_per_lesson"])
+    rng_torch = torch.get_rng_state()
+    rng_cuda = torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
+    rng_np = np.random.get_state()
+    rng_py = random.getstate()
+    try:
+        dry_ctx = TrainingContext(
+            model=copy.deepcopy(ctx.model),
+            optimizer=ctx.optimizer,
+            scheduler=ctx.scheduler,
+            criterion_reg=ctx.criterion_reg,
+            criterion_class=ctx.criterion_class,
+            multitaskloss_instance=ctx.multitaskloss_instance,
+            config=config,
+            device=ctx.device,
+            viz=None,
+            forensics=None,
+            loss_scale=None,
+        )
+        sampler = VolumeSampler(handler, config)
+        planner = CurriculumLearner(config, handler)
+        total: torch.Tensor | None = None
+        steps = 0
+        with torch.no_grad():
+            for w in range(n_windows):
+                target, threshold = planner.get_lesson(w)
+                batch, _ = sampler.get_batch(target, threshold, batch_size=1)
+                out = train(dry_ctx, batch[0], None, stage_label="", training_augmentation=False)
+                per_task = out["per_task"].detach()
+                total = per_task.clone() if total is None else total + per_task
+                steps += int(out["n_steps"])
+                del batch
+        del dry_ctx
+    finally:
+        torch.set_rng_state(rng_torch)
+        if rng_cuda is not None:
+            torch.cuda.set_rng_state_all(rng_cuda)
+        np.random.set_state(rng_np)
+        random.setstate(rng_py)
+    if total is None or steps == 0:
+        err_msg = f"loss normalisation measured nothing: {n_windows} dry windows, {steps} steps."
+        logger.error(err_msg)
+        raise RuntimeError(err_msg)
+    scale = total / steps
+    if not bool(torch.isfinite(scale).all()) or not bool((scale > 0).all()):
+        err_msg = (
+            f"loss normalisation divisors must be finite and positive; measured "
+            f"{scale.tolist()} over {n_windows} dry windows. A task whose dry loss is 0 cannot be "
+            "normalised by it."
+        )
+        logger.error(err_msg)
+        raise RuntimeError(err_msg)
+    return scale.to(ctx.device)
+
+
+def _shared_parameters(model: nn.Module) -> list[tuple[str, nn.Parameter]]:
+    """The weights every task's loss reaches: all but the private `*_reg` / `*_class` decoders.
+
+    The decoder layers of each head are named with a ``_reg`` or ``_class`` suffix
+    (``HydraBNrecurrentUnet_06_LSTM4``); everything else (encoder, bottleneck, ConvLSTM cells and
+    their BatchNorm) is shared. Raises if the split finds no shared weights, which would mean the
+    naming changed and the probe would silently measure nothing.
+    """
+    shared = [
+        (n, p)
+        for n, p in model.named_parameters()
+        if p.requires_grad and "_reg" not in n and "_class" not in n
+    ]
+    if not shared:
+        err_msg = "no shared parameters found: the `_reg`/`_class` decoder naming has changed."
+        logger.error(err_msg)
+        raise RuntimeError(err_msg)
+    return shared
+
+
+def _shared_grad_norms(model: nn.Module, task_terms: torch.Tensor) -> list[float]:
+    """L2 norm, on the shared weights, of the gradient of each task's balancer term.
+
+    ``torch.autograd.grad`` returns the gradients without writing ``.grad``, and ``retain_graph``
+    keeps the graph for the training step's own ``backward`` that follows, so this changes nothing
+    the optimiser sees.
+    """
+    params = [p for _, p in _shared_parameters(model)]
+    norms = []
+    for t in range(task_terms.shape[0]):
+        grads = torch.autograd.grad(task_terms[t], params, retain_graph=True, allow_unused=True)
+        sq = sum(float((g.detach() ** 2).sum()) for g in grads if g is not None)
+        norms.append(math.sqrt(sq))
+    return norms
+
+
 def training_loop(
     config: dict,
     model: nn.Module,
@@ -1573,6 +1727,16 @@ def training_loop(
     planner = CurriculumLearner(config, handler)
     log_curriculum_report(planner.subjects, planner.subject_maxima, config)
 
+    # #729: freeze one divisor per task from dry lessons, before the first weight update. Not on a
+    # `bn_recal_from` pass, which trains nothing.
+    if config.get("loss_normalization", "none") == "initial" and not _bn_recal:
+        ctx.loss_scale = _measure_loss_scale(ctx, handler, config)
+        logger.info(
+            "⚖️ loss normalisation 'initial': per-task divisors (body then gate) "
+            f"{[round(float(v), 6) for v in ctx.loss_scale]} over "
+            f"{config['loss_normalization_lessons']} dry lessons"
+        )
+
     # 1. Determine total steps upfront for a unified progress bar
     train_vol_shape = sampler.get_train_volume().shape
     seq_len = train_vol_shape[0]
@@ -1600,6 +1764,10 @@ def training_loop(
     # losses → CSV. config.trajectory_log_path=None (default) ⇒ no hooks, no file, byte-unchanged.
     _traj_path = config.get("trajectory_log_path")
     _traj_file = _traj_writer = None
+    # #729 shared-trunk gradient probe: only with the trajectory file it writes into (the config
+    # refuses the probe without it).
+    _probe_on = bool(_traj_path) and bool(config.get("trajectory_shared_grad_probe", False))
+    _probe_norms: list[float] | None = None
     # ⛔ `fed_max` starts at None, NOT 0.0. It measures gradient through the autoregressive
     # feedback wire, which `_attach_feedback_grad_clip` only ever feeds when
     # `ss_backprop_through_feedback` is True — and that defaults False
@@ -1638,7 +1806,8 @@ def training_loop(
         # Writing the header here also means a run that aborts before lesson 1 (the C-312
         # non-finite exit, or IntegrityGuardian) still leaves a parsable file rather than 0 bytes.
         _traj_task_cols = _trajectory_task_columns(config)
-        _traj_writer.writerow(_TRAJECTORY_BASE_COLUMNS + _traj_task_cols)
+        _probe_cols = _shared_grad_columns(config) if _probe_on else []
+        _traj_writer.writerow(_TRAJECTORY_BASE_COLUMNS + _traj_task_cols + _probe_cols)
         _traj_file.flush()
         logger.info(f"📈 trajectory-log ON → {_traj_path}")
 
@@ -1724,6 +1893,8 @@ def training_loop(
                     # disable grad), which is why a grad-state assertion cannot reach it — the
                     # first fix for C-328 covered one of the two recalibration paths.
                     training_augmentation=not _bn_recal,
+                    # #729 probe: one window per lesson, the last, keeps each task's term graph.
+                    keep_task_terms=_probe_on and window_idx == config["windows_per_lesson"] - 1,
                 )
 
                 # --- MEMORY-SAFE ACCUMULATION (ADR 014 Hardening) ---
@@ -1770,6 +1941,9 @@ def training_loop(
                         "(nothing supervised) — no backward, as ADR-014 intends."
                     )
                 else:
+                    if losses.get("task_terms") is not None:
+                        # Before backward, while the graph is whole; writes no `.grad`.
+                        _probe_norms = _shared_grad_norms(model, losses["task_terms"])
                     w_loss.backward()
                     windows_trained += 1
                     # The hooks fire DURING backward, so the sink is only populated here. Max, not
@@ -1862,7 +2036,13 @@ def training_loop(
                             "" if _traj_acc["fed_max"] is None else _traj_acc["fed_max"],
                         ]
                         + _pt_row
+                        + (
+                            (_probe_norms if _probe_norms is not None else [""] * len(_probe_cols))
+                            if _probe_on
+                            else []
+                        )
                     )
+                    _probe_norms = None
                     _traj_file.flush()
                     _traj_acc["gate_sum"] = 0.0
                     _traj_acc["gate_n"] = 0
@@ -1964,6 +2144,8 @@ def training_loop(
         "min_loss": min(loss_history) if loss_history else 0.0,
         "max_loss": max(loss_history) if loss_history else 0.0,
         "max_raw_grad_norm": max_raw_grad_norm,
+        # #729: the frozen per-task divisors (body then gate), or None without normalisation.
+        "loss_scale": None if ctx.loss_scale is None else [float(v) for v in ctx.loss_scale],
         "loss_history": loss_history,
         "weight_norms": weight_norms,
         "learning_rate": optimizer.param_groups[0]["lr"],

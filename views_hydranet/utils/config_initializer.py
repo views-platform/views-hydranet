@@ -4,7 +4,7 @@ ConfigInitializer: Canonical Entry Point for HydraNet Configuration.
 
 import logging
 from collections.abc import Callable
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 import numpy as np
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -362,6 +362,23 @@ class HydraNetConfig(BaseModel):
     # it unset, which is why r2/r3 had to be reconstructed from weights. None (default) = no
     # trajectory file, byte-identical to every existing config.
     trajectory_log_path: str | None = Field(default=None)
+    # The shared-trunk gradient probe (#729 smoke runs). True writes, once per lesson, the L2
+    # norm of each task's weighted term's gradient on the SHARED weights (everything outside the
+    # private `*_reg` / `*_class` decoders) into the trajectory CSV. It is the quantity that
+    # decides the mix the shared trunk learns from (GradNorm, Chen et al. 2018, Sec. 3.1). Costs
+    # one extra gradient pass per task per lesson, and changes no weight (`torch.autograd.grad`
+    # does not touch `.grad`). Requires `trajectory_log_path`. False (default) = byte-identical.
+    trajectory_shared_grad_probe: bool = Field(default=False)
+    # Loss normalisation (#729): 'none' (default, byte-identical) or 'initial'. 'initial' runs
+    # `loss_normalization_lessons` DRY lessons before training (forward only, on a copy of the
+    # model, no weight or BatchNorm-statistic changes, RNG states restored), averages each task's
+    # per-step loss over them, freezes those six numbers, and from then on divides each task's
+    # loss by its own number before the balancer combines them. One divisor per task, so the sb,
+    # ns and os bodies and gates are each normalised on their own scale. The recipe is RotoGrad's
+    # (Javaloy & Valera, ICLR 2022, App. C.1: "we normalize all losses by their value at the
+    # first training iteration"), with the reference a mean over dry lessons, not one step.
+    loss_normalization: Literal["none", "initial"] = Field(default="none")
+    loss_normalization_lessons: int | None = Field(default=None, ge=1)
     # H-SAMPLE (EXP-2/ADR-070): the autoregressive FEEDBACK copy. None (default) = AUTO: resolve
     # 'sample' for a registered family head, 'mean' for a legacy head (HydraNetInference). 'sample'
     # feeds a seeded composition-aware family draw (C-113 bloom mitigation, T=0-neutral); 'mean'
@@ -612,6 +629,36 @@ class HydraNetConfig(BaseModel):
             logger.error(err_msg)
             raise ValueError(err_msg)
         return v
+
+    @model_validator(mode="after")
+    def check_loss_normalization_settings(self) -> "HydraNetConfig":
+        """`loss_normalization_lessons` is required by 'initial' and inert without it (C-324).
+
+        The shared-trunk gradient probe writes into the trajectory CSV, so it needs that file.
+        """
+        if self.loss_normalization == "initial" and self.loss_normalization_lessons is None:
+            err_msg = (
+                "loss_normalization='initial' needs loss_normalization_lessons: how many dry "
+                "lessons to average each task's loss over before training starts."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        if self.loss_normalization == "none" and self.loss_normalization_lessons is not None:
+            err_msg = (
+                f"loss_normalization_lessons={self.loss_normalization_lessons} is set but "
+                "loss_normalization='none' does not read it. Remove it, or set "
+                "loss_normalization='initial'."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        if self.trajectory_shared_grad_probe and not self.trajectory_log_path:
+            err_msg = (
+                "trajectory_shared_grad_probe=True writes into the trajectory CSV, but "
+                "trajectory_log_path is not set."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        return self
 
     @model_validator(mode="after")
     def reject_inert_struct_penalty(self) -> "HydraNetConfig":
