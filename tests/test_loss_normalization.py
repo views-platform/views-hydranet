@@ -540,10 +540,59 @@ def test_fixed_window_losses_move_when_the_model_learns(handler, tmp_path):
     assert first != last
 
 
-def test_the_fixed_window_check_changes_no_weight(handler, tmp_path):
-    _, without, _ = _train(handler, tmp_path)
-    _, with_check, _ = _train(handler, tmp_path, trajectory_fixed_windows=3)
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {},
+        # Flips draw from the global numpy generator, and switching the post-training BN
+        # recalibration off keeps any BatchNorm move visible: without these two, a check that
+        # failed to restore numpy, or ran on the real model, left the weights equal anyway
+        # (independent guard audit, 2026-12-03).
+        {"random_flips": True, "bn_recalibrate": False},
+    ],
+)
+def test_the_fixed_window_check_changes_no_weight(handler, tmp_path, overrides):
+    _, without, _ = _train(handler, tmp_path, **overrides)
+    _, with_check, _ = _train(handler, tmp_path, trajectory_fixed_windows=3, **overrides)
     assert _same_state(without, with_check)
+
+
+def test_lesson_zeros_fixed_values_are_each_tasks_per_step_loss_on_those_windows(
+    handler, tmp_path
+):
+    """Pinned to an independent measurement: the untrained model, the same windows, the same
+    seeded dropout, each task's loss summed over the windows and divided by their total steps.
+    Values in the wrong column, totals, or per-window means break the equality."""
+    from views_hydranet.infrastructure.reproducibility_gate import ReproducibilityGate
+    from views_hydranet.train.training_engine import (
+        TrainingContext,
+        _fixed_windows,
+        make,
+        train,
+        training_loop,
+    )
+
+    config = dict(CONFIG, trajectory_fixed_windows=3)
+    config["trajectory_log_path"] = str(tmp_path / "trajectory.csv")
+    device = torch.device("cpu")
+    model, criterion, optimizer, scheduler = make(config, device)
+    untrained = copy.deepcopy(model)
+
+    windows = _fixed_windows(handler, config, 3)
+    ctx = TrainingContext(untrained, optimizer, scheduler, *criterion, config, device)
+    ReproducibilityGate.lock_entropy(np_seed=config["torch_seed"], torch_seed=config["torch_seed"])
+    total, steps = None, 0
+    with torch.no_grad():
+        for window in windows:
+            out = train(ctx, window, None, stage_label="", training_augmentation=False)
+            total = out["per_task"].clone() if total is None else total + out["per_task"]
+            steps += out["n_steps"]
+    expected = (total / steps).tolist()
+
+    training_loop(config, model, criterion, optimizer, scheduler, handler, device)
+    with open(config["trajectory_log_path"], newline="") as fh:
+        row0 = next(csv.DictReader(fh))
+    assert [float(row0[c]) for c in FIXED_COLS] == pytest.approx(expected, rel=1e-5)
 
 
 def test_fixed_window_columns_are_written_finite_and_positive(handler, tmp_path):
@@ -569,6 +618,8 @@ def test_fixed_windows_are_k_windows_spread_from_the_first_step_to_the_last(hand
     total = CONFIG["total_lessons"] * CONFIG["windows_per_lesson"]
     assert len(windows) == 3
     assert steps_drawn[0] == 0 and steps_drawn[-1] == total - 1
+    gaps = np.diff(steps_drawn)
+    assert gaps.max() - gaps.min() <= 1, f"not evenly spread: {steps_drawn}"
 
 
 def test_passes_that_measure_without_training_log_nothing_to_wandb(handler, tmp_path, monkeypatch):
