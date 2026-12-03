@@ -32,7 +32,10 @@ import torch
 
 from views_hydranet.utils.volume_handler import VolumeHandler
 
-T, H, W = 6, 8, 8
+# A grid twice the window size, so different seeds and different lessons draw DIFFERENT windows:
+# with an 8x8 grid and an 8-cell window there is only one window, and no test could tell which
+# sampler or lesson the dry pass used (independent guard audit, 2026-12-03).
+T, H, W = 6, 16, 16
 REG = ["lr_ged_sb", "lr_ged_ns", "lr_ged_os"]
 CLS = ["by_ged_sb", "by_ged_ns", "by_ged_os"]
 FEATURES = REG + CLS
@@ -363,3 +366,153 @@ def test_initial_with_a_lesson_count_is_accepted_and_the_default_is_none(valid):
     valid["loss_normalization_lessons"] = 10
     cfg = HydraNetConfig(**valid)
     assert (cfg.loss_normalization, cfg.loss_normalization_lessons) == ("initial", 10)
+
+
+# ── added after the independent guard audit (2026-12-03) ─────────────────────────────────────
+
+
+def test_the_dry_pass_restores_the_global_rngs_even_when_it_draws_from_them(handler, monkeypatch):
+    """Nothing in the dry pass draws from the global numpy or python generators today, so a test
+    that only compares states before and after cannot fail. Force a draw inside the pass: the
+    states must still come back unchanged."""
+    from views_hydranet.train import training_engine
+    from views_hydranet.train.training_engine import TrainingContext, _measure_loss_scale, make
+
+    real_train = training_engine.train
+
+    def drawing_train(*args, **kwargs):
+        np.random.rand()
+        random.random()
+        torch.rand(1)
+        return real_train(*args, **kwargs)
+
+    config = dict(CONFIG, loss_normalization="initial", loss_normalization_lessons=1)
+    device = torch.device("cpu")
+    model, (crit_reg, crit_cls, mtl), optimizer, scheduler = make(config, device)
+    ctx = TrainingContext(model, optimizer, scheduler, crit_reg, crit_cls, mtl, config, device)
+    rng_torch, rng_np, rng_py = torch.get_rng_state(), np.random.get_state(), random.getstate()
+    monkeypatch.setattr(training_engine, "train", drawing_train)
+
+    _measure_loss_scale(ctx, handler, config)
+
+    assert torch.equal(torch.get_rng_state(), rng_torch)
+    after_np = np.random.get_state()
+    assert after_np[0] == rng_np[0] and np.array_equal(after_np[1], rng_np[1])
+    assert after_np[2:] == rng_np[2:]
+    assert random.getstate() == rng_py
+
+
+def test_the_dry_pass_runs_without_training_augmentation(handler, monkeypatch):
+    from views_hydranet.train import training_engine
+
+    real_train = training_engine.train
+    seen = []
+
+    def recording_train(*args, **kwargs):
+        if args[2] is None:  # the dry pass passes no progress bar; training does
+            seen.append(kwargs.get("training_augmentation", True))
+        return real_train(*args, **kwargs)
+
+    monkeypatch.setattr(training_engine, "train", recording_train)
+    _train(handler, loss_normalization="initial", loss_normalization_lessons=1)
+    assert seen and not any(seen)
+
+
+def test_the_windows_differ_between_lessons_in_this_rig(handler):
+    """The precondition that makes the divisor test able to tell lessons and samplers apart."""
+    from views_hydranet.utils.curriculum import CurriculumLearner
+    from views_hydranet.utils.volume_sampler import VolumeSampler
+
+    config = dict(CONFIG)
+    planner, sampler = CurriculumLearner(config, handler), VolumeSampler(handler, config)
+    windows = []
+    for w in range(4):
+        target, threshold = planner.get_lesson(w)
+        batch, _ = sampler.get_batch(target, threshold, batch_size=1)
+        windows.append(batch[0].to_pytorch(torch.device("cpu"), include_identities=False))
+    assert any(not torch.equal(windows[0], x) for x in windows[1:])
+
+
+def test_an_infinite_dry_loss_is_refused(handler, monkeypatch):
+    from views_hydranet.train import training_engine
+
+    real_train = training_engine.train
+
+    def inf_one_task(*args, **kwargs):
+        out = real_train(*args, **kwargs)
+        out["per_task"] = out["per_task"].clone()
+        out["per_task"][4] = float("inf")
+        return out
+
+    monkeypatch.setattr(training_engine, "train", inf_one_task)
+    with pytest.raises(RuntimeError, match="finite and positive"):
+        _train(handler, loss_normalization="initial", loss_normalization_lessons=1)
+
+
+def test_a_dry_pass_with_no_steps_is_refused(handler, monkeypatch):
+    from views_hydranet.train import training_engine
+
+    real_train = training_engine.train
+
+    def no_steps(*args, **kwargs):
+        out = real_train(*args, **kwargs)
+        out["n_steps"] = 0
+        return out
+
+    monkeypatch.setattr(training_engine, "train", no_steps)
+    with pytest.raises(RuntimeError, match="measured nothing"):
+        _train(handler, loss_normalization="initial", loss_normalization_lessons=1)
+
+
+def test_the_probe_measures_on_the_shared_weights(handler, tmp_path, monkeypatch):
+    """The probe must take its parameter set from `_shared_parameters`: replacing that set with
+    only the encoder's first layer must change every probe value."""
+    from views_hydranet.train import training_engine
+
+    _, _, full = _train(handler, tmp_path, trajectory_shared_grad_probe=True)
+    real = training_engine._shared_parameters
+    monkeypatch.setattr(
+        training_engine,
+        "_shared_parameters",
+        lambda model: [(n, p) for n, p in real(model) if n.startswith("enc_conv0")],
+    )
+    sub_dir = tmp_path / "sub"
+    sub_dir.mkdir()
+    _, _, sub = _train(handler, sub_dir, trajectory_shared_grad_probe=True)
+    cols = [f"shared_grad/body/{n}" for n in REG] + [f"shared_grad/gate/{n}" for n in CLS]
+    for col in cols:
+        assert float(sub[0][col]) < float(full[0][col]), col
+
+
+def test_a_bn_recalibration_pass_does_not_measure_divisors(handler, tmp_path, monkeypatch):
+    """A `bn_recal_from` pass trains nothing, so it must not run the dry pass."""
+    from views_hydranet.train import training_engine
+    from views_hydranet.train.training_engine import make
+
+    config = dict(CONFIG)
+    model, _, _, _ = make(config, torch.device("cpu"))
+    artifact = tmp_path / "m.pt"
+    torch.save(model.state_dict(), artifact)
+
+    def must_not_run(*args, **kwargs):
+        raise AssertionError("the dry pass ran on a BN-recalibration pass")
+
+    monkeypatch.setattr(training_engine, "_measure_loss_scale", must_not_run)
+    summary, _, _ = _train(
+        handler,
+        bn_recal_from=str(artifact),
+        loss_normalization="initial",
+        loss_normalization_lessons=1,
+    )
+    assert summary["loss_scale"] is None
+
+
+def test_zero_dry_lessons_is_refused(valid):
+    from pydantic import ValidationError
+
+    from views_hydranet.utils.config_initializer import HydraNetConfig
+
+    valid["loss_normalization"] = "initial"
+    valid["loss_normalization_lessons"] = 0
+    with pytest.raises(ValidationError):
+        HydraNetConfig(**valid)
