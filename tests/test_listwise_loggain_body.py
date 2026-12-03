@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import pytest
 
 torch = pytest.importorskip("torch")
@@ -170,3 +171,54 @@ def test_the_sidecar_records_which_weighting_trained_the_model(tmp_path):
     assert a["loss_reg_listwise_gain"] == "exponential"
     assert b["loss_reg_listwise_gain"] == "log"
     assert b["body"] == BODY
+
+
+# ── added after the independent guard audit (2026-12-03) ─────────────────────────────────────
+
+
+@pytest.mark.parametrize("level", range(19))
+def test_every_level_weight_up_to_the_global_top(level):
+    """The audit found a 'log' weight wrong only at levels 5..17 passed: those are the levels the
+    global grid uses most. Every level 0..18 is pinned."""
+    assert gain_weight(level, "log") == level
+    assert gain_weight(level, "exponential") == 2**level - 1
+
+
+def _reference_eq2(score: np.ndarray, counts: np.ndarray, level_max: int, weight) -> float:
+    """Zhu & Klabjan Eq. 2 on dyadic levels, written independently in numpy, float64."""
+    level = np.array([int(c).bit_length() for c in counts])
+    occupied = sorted(set(level.tolist()))
+
+    def lse(x):
+        m = x.max()
+        return m + np.log(np.exp(x - m).sum())
+
+    total = 0.0
+    for step in range(level_max, 0, -1):
+        if step not in occupied:
+            continue
+        lower = score[level < step]
+        if lower.size == 0:
+            continue
+        log_below = lse(lower)
+        f = score[level == step]
+        total += weight(step) * (f - np.logaddexp(f, log_below)).sum()
+    return -total / level_max
+
+
+@pytest.mark.parametrize("gain", ["log", "exponential"])
+def test_the_loss_matches_an_independent_reference_at_production_scale(gain):
+    """1,024 cells, counts up to 200,000, so every level 0..18 can occur (y_max 262,143)."""
+    rng = np.random.default_rng(7)
+    counts = np.where(
+        rng.random(1024) < 0.7, 0, np.floor(np.exp(rng.uniform(0, np.log(200_000), 1024)))
+    ).astype(np.int64)
+    score = rng.normal(size=1024)
+    crit = ListwiseLevelLoss(y_max=262143.0, gain=gain)
+    got = crit(
+        torch.tensor(score, dtype=torch.float64),
+        torch.log1p(torch.tensor(counts, dtype=torch.float64)),
+    )
+    weight = (lambda r: float(r)) if gain == "log" else (lambda r: float(2**r - 1))
+    assert len({int(c).bit_length() for c in counts}) > 12, "too few levels to test the middle"
+    assert float(got) == pytest.approx(_reference_eq2(score, counts, 18, weight), rel=1e-9)
