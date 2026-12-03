@@ -1,4 +1,4 @@
-"""The one setting that names the regression body, and its five values (ADR-081, issue #633).
+"""The one setting that names the regression body, and its six values (ADR-081, issue #633).
 
 A config names its body with ``body``. Each value is spelled ``<loss>_<activation>_<emit>`` in
 full and matched whole, never split on the underscores (ADR-081 §2). Until 2026-11-20 three
@@ -46,11 +46,21 @@ BODY_NAMES: dict[str, BodyName] = {
     for row in (
         BodyName("mse_softplus_point", "standard", "mse"),
         BodyName("listwise_softplus_point", "standard", "listwise_level"),
+        # Added 2026-12-03 (owner, views-models#729): the ranking loss with each rating level
+        # weighted by its level number r (about log2(1 + deaths)) instead of 2^r - 1 (about the
+        # deaths), so the largest events do not dominate the loss. A valid-but-untried
+        # combination added when an experiment needs it (ADR-081 §2, owner rule 2026-11-24).
+        BodyName("listwise_loggain_softplus_point", "standard", "listwise_level_loggain"),
         BodyName("nll_softplus_nb", "nb", None),
         BodyName("nll_softplus_truncated_nb", "truncated_nb", None),
         BodyName("nll_softplus_mixture_nb", "mixture_nb", None),
     )
 }
+
+#: The regression losses that rank rather than fit a value: their body is the ranking body, they
+#: need `loss_reg_y_max`, a log1p target and one channel per target. One place, so a new ranking
+#: loss cannot be missed by one of the checks that read it.
+RANKING_LOSSES: tuple[str, ...] = ("listwise_level", "listwise_level_loggain")
 
 #: The three settings `body` replaced. A config that writes any of them is refused.
 OLD_BODY_SETTINGS: tuple[str, ...] = ("loss_reg", "output_distribution", "reg_activation")

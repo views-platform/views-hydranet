@@ -100,6 +100,28 @@ TRANSFORMS = ("exp",)
 REMOVED_TRANSFORM_TAG = "archive/listwise-softplus-2026-11-20"
 
 
+#: How each rating level ``r`` is weighted in the loss. ``'exponential'``: ``2^r - 1``, about the
+#: number of deaths in the level (Zhu & Klabjan 2020's gain on dyadic levels). ``'log'``: ``r``
+#: itself, about ``log2(1 + deaths)``, so the largest events weigh about 18 times a single death
+#: instead of about 262,000 times (owner, 2026-12-03, views-models#729).
+GAINS = ("exponential", "log")
+
+#: The gain each ranking loss in ``LOSS_REG_REGISTRY`` is built with. Read by ``build_body`` to
+#: refuse a loss built for another body.
+GAIN_FOR_LOSS = {"listwise_level": "exponential", "listwise_level_loggain": "log"}
+
+
+def gain_weight(level: int, gain: str) -> float:
+    """The weight of rating level ``level`` under ``gain``."""
+    if gain == "exponential":
+        return float(2**level - 1)
+    if gain == "log":
+        return float(level)
+    err_msg = f"gain={gain!r} is not one of {list(GAINS)}."
+    logger.error(err_msg)
+    raise ValueError(err_msg)
+
+
 def check_transform(name: object) -> None:
     """Raise ``ValueError`` unless ``name`` is an implemented transformation.
 
@@ -187,10 +209,15 @@ class ListwiseLevelLoss(nn.Module):
         2026-11-20 (issue #629). See the module docstring.
     """
 
-    def __init__(self, y_max: float, transform: str = "exp") -> None:
+    def __init__(self, y_max: float, transform: str = "exp", gain: str = "exponential") -> None:
         super().__init__()
         check_transform(transform)
         self.transform = transform
+        if gain not in GAINS:
+            err_msg = f"gain={gain!r} is not one of {list(GAINS)}."
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        self.gain = gain
         if not math.isfinite(y_max) or y_max < 1:
             err_msg = (
                 f"y_max={y_max!r} must be a finite count >= 1. Below 1 the level set is {{0}}, a "
@@ -203,10 +230,10 @@ class ListwiseLevelLoss(nn.Module):
         # Raises here, at construction, rather than on the first batch.
         dyadic_levels(torch.zeros(1), self.level_max)
         logger.info(
-            f"ListwiseLevelLoss initialized: transform={transform}, "
+            f"ListwiseLevelLoss initialized: transform={transform}, gain={gain}, "
             f"y_max={y_max}, levels 0..{self.level_max} "
             f"(|R|={self.level_max + 1}, normaliser 1/{self.level_max}), "
-            f"top gain weight {2**self.level_max - 1}"
+            f"top gain weight {gain_weight(self.level_max, gain)}"
         )
 
     def forward(self, input: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
@@ -263,7 +290,7 @@ class ListwiseLevelLoss(nn.Module):
                 continue  # s~_t is empty => P_t(d) = 1 => ln P_t(d) = 0 for every d in c_t
             log_below = torch.logsumexp(torch.stack(lower), dim=0)
             f = log_t[level == step]
-            gain = float(2**step - 1)
-            total = total + gain * (f - torch.logaddexp(f, log_below)).sum()
+            weight = gain_weight(step, self.gain)
+            total = total + weight * (f - torch.logaddexp(f, log_below)).sum()
 
         return (-total / self.level_max).to(input.dtype)

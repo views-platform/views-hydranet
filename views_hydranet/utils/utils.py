@@ -68,6 +68,18 @@ LOSS_REG_REGISTRY: dict[str, Any] = {
             transform=config.get("loss_reg_listwise_transform", "exp"),
         ).to(device),
     },
+    # The same loss with each rating level weighted by its level number r instead of 2^r - 1
+    # (owner, 2026-12-03, views-models#729). Reachable only through
+    # body='listwise_loggain_softplus_point'.
+    "listwise_level_loggain": {
+        "cls": ListwiseLevelLoss,
+        "params": ["loss_reg_y_max"],
+        "factory": lambda config, device: ListwiseLevelLoss(
+            y_max=config["loss_reg_y_max"],
+            transform=config.get("loss_reg_listwise_transform", "exp"),
+            gain="log",
+        ).to(device),
+    },
 }
 
 LOSS_CLASS_REGISTRY: dict[str, Any] = {
