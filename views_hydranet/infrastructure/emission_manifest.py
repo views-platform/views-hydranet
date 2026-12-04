@@ -107,7 +107,8 @@ class EmissionManifest:
     filter would be a judgement about what matters later, made by whoever wrote the filter, and the
     cost of being wrong is paid by someone else months afterwards (ADR-074 §3).
 
-    ``quantities`` maps each emitted TARGET NAME to its quantity — `"forecast"`, `"gate"`, or
+    ``quantities`` maps each emitted TARGET NAME to its quantity — `"forecast"` (a count
+    estimate), `"score"` (a ranking body's raw score, not a count; #685), `"gate"`, or
     `"unrecognised"`. The target name is the key because that is what a reader is holding:
     pipeline-core writes one directory per target, named by the target.
 
