@@ -164,14 +164,14 @@ config uses them. Membership is *currently in use*, not *ever tried*.) The repos
 implemented losses is deliberately wider than this table; see §4 for what that means for the ten
 losses with no row.
 
-| value | width | activation | loss | emits |
-|---|---:|---|---|---|
-| `mse_softplus_point` | 1 | softplus | squared error | a point, no draws |
-| `listwise_softplus_point` | 1 | softplus | listwise ranking | a point, no draws |
-| `listwise_loggain_softplus_point` | 1 | softplus | listwise ranking, level weight `r` | a point, no draws |
-| `nll_softplus_nb` | 2 | softplus | NB likelihood | NB draws |
-| `nll_softplus_truncated_nb` | 2 | softplus | truncated-NB likelihood | truncated-NB draws |
-| `nll_softplus_mixture_nb` | 5 | softplus | mixture-NB likelihood | mixture draws |
+| value | width | activation | loss | emits | forecast in counts |
+|---|---:|---|---|---|---|
+| `mse_softplus_point` | 1 | softplus | squared error | a point, no draws | yes |
+| `listwise_softplus_point` | 1 | softplus | listwise ranking | a point, no draws | no: raw score |
+| `listwise_loggain_softplus_point` | 1 | softplus | listwise ranking, level weight `r` | a point, no draws | no: raw score |
+| `nll_softplus_nb` | 2 | softplus | NB likelihood | NB draws | yes |
+| `nll_softplus_truncated_nb` | 2 | softplus | truncated-NB likelihood | truncated-NB draws | yes |
+| `nll_softplus_mixture_nb` | 5 | softplus | mixture-NB likelihood | mixture draws | yes |
 
 **Adding a row is a deliberate act with an owner and a stated reason. It is not a config edit.**
 
@@ -190,6 +190,18 @@ times, so the largest events no longer dominate the loss. It is a valid-but-untr
 under the rule above. The ranking bodies are listed once, in `RANKING_LOSSES`
 (`views_hydranet/body/vocabulary.py`), so every check that applies to the ranking body applies to
 both. The saved model's sidecar records `loss_reg_listwise_gain`.
+
+*Column added 2026-12-04, decided by Simon (views-platform/views-models#729): "forecast in counts".*
+Each row declares `output_estimates_target`: whether the body's output estimates the target in its
+transformed space (log1p of a count). Only then does the forecast invert the transform (ADR-039
+step 4, `expm1`) to give counts. A ranking body's output is a score whose order is what was
+trained; its size is not a count (*"Where the counts come from"* below). Inverting it overflowed
+float32 above about 88.7 to `+inf` in 37-44% of cells (smoke run 1), and order-only scores such as
+Harrell's C cannot order cells that are all `+inf`. So a ranking body's forecast carries its raw
+score, unchanged. `expm1` is increasing, so the order of every cell whose score was finite is
+unchanged. The property is declared per row, never derived from the loss, so a new row has to
+state it. Implemented in `InferenceOrchestrator._run_inference_pipeline` (one site). Rollout
+feedback (steps 2+) is not changed by this column.
 
 ### Renaming the existing configs
 

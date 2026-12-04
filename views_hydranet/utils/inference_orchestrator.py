@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 import numpy as np
 import torch
 
+from views_hydranet.body.vocabulary import body_name
 from views_hydranet.infrastructure.emission_manifest import OriginRecord
 from views_hydranet.utils.feature_scaler import FeatureScaler
 from views_hydranet.utils.hydranet_inference import HydraNetInference
@@ -355,7 +356,16 @@ class InferenceOrchestrator:
             )
 
         # --- 4. INVERT (ADR 039.4) ---
-        pred_handler = scaler.inverse_transform_volume(pred_handler)
+        # Only a body whose output estimates the target is inverted to counts. A ranking body's
+        # score is emitted as it is: its order is what was trained, and expm1 of it overflows
+        # float32 to +inf (ADR-081 amendment 2026-12-04, views-models#729).
+        if body_name(self.config).output_estimates_target:
+            pred_handler = scaler.inverse_transform_volume(pred_handler)
+        elif origin_idx == 0:
+            logger.info(
+                f"🔢 body={self.config['body']!r} outputs a ranking score, not a count estimate: "
+                "the forecast's regression channels are the raw scores (no inverse transform)."
+            )
 
         # --- 5. COLLAPSE (ADR 039.5) ---
         if self.config.get("evaluation_mode") == "point":
