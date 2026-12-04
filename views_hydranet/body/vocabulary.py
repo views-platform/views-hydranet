@@ -28,11 +28,19 @@ class BodyName:
     otherwise the name of a distribution family. ``loss_name`` is the regression loss in
     ``LOSS_REG_REGISTRY`` that trains a point body; ``None`` for a distribution, which trains on
     its own likelihood.
+
+    ``output_estimates_target`` says whether the body's output is an estimate of the target in the
+    target's transformed space (log1p of a count). Only then does the forecast invert the
+    transform to give counts. A ranking body outputs a score whose ORDER is what was trained; its
+    size is not a count, and inverting it (``expm1``) overflows float32 above ~88.7 to ``+inf``
+    (views-models#729, smoke run 1: 37-44% of cells). Its score is emitted as it is (ADR-081,
+    amendment 2026-12-04). Declared per row, never derived, so a new row has to state it.
     """
 
     value: str
     distribution: str
     loss_name: str | None
+    output_estimates_target: bool
 
     @property
     def has_distribution(self) -> bool:
@@ -44,16 +52,23 @@ class BodyName:
 BODY_NAMES: dict[str, BodyName] = {
     row.value: row
     for row in (
-        BodyName("mse_softplus_point", "standard", "mse"),
-        BodyName("listwise_softplus_point", "standard", "listwise_level"),
+        BodyName("mse_softplus_point", "standard", "mse", output_estimates_target=True),
+        BodyName(
+            "listwise_softplus_point", "standard", "listwise_level", output_estimates_target=False
+        ),
         # Added 2026-12-03 (owner, views-models#729): the ranking loss with each rating level
         # weighted by its level number r (about log2(1 + deaths)) instead of 2^r - 1 (about the
         # deaths), so the largest events do not dominate the loss. A valid-but-untried
         # combination added when an experiment needs it (ADR-081 §2, owner rule 2026-11-24).
-        BodyName("listwise_loggain_softplus_point", "standard", "listwise_level_loggain"),
-        BodyName("nll_softplus_nb", "nb", None),
-        BodyName("nll_softplus_truncated_nb", "truncated_nb", None),
-        BodyName("nll_softplus_mixture_nb", "mixture_nb", None),
+        BodyName(
+            "listwise_loggain_softplus_point",
+            "standard",
+            "listwise_level_loggain",
+            output_estimates_target=False,
+        ),
+        BodyName("nll_softplus_nb", "nb", None, output_estimates_target=True),
+        BodyName("nll_softplus_truncated_nb", "truncated_nb", None, output_estimates_target=True),
+        BodyName("nll_softplus_mixture_nb", "mixture_nb", None, output_estimates_target=True),
     )
 }
 

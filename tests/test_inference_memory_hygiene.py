@@ -44,6 +44,8 @@ MEMORY_CFG = {
     "identity_cols": ["row", "col"],
     "features": ["lr_ged_sb", "lr_ged_ns", "lr_ged_os"],
     "transformations": {"identity": ["lr_ged_sb", "lr_ged_ns", "lr_ged_os"]},
+    # The forecast reads `body` to decide whether to invert to counts (ADR-081, 2026-12-04).
+    "body": "mse_softplus_point",
     "derivations": {
         "binary": [
             {"from": "lr_ged_sb", "to": "by_sb_best", "threshold": 0},
