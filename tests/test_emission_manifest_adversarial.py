@@ -128,9 +128,14 @@ def _ctx(origins=None, orchestrator_config=None, all_targets=None):
     actually used — and is where `resolved_config` must come from. It is deliberately a DIFFERENT
     object from the manager's `configs` property, so a test can tell which one the writer read.
     """
+    config = orchestrator_config if orchestrator_config is not None else {}
+    # Every real run's config names its body, and the writer reads it to label the `lr_` targets
+    # (#685). Set in place, so a test that mutates its own dict afterwards still holds the same
+    # object the writer reads. A test about a missing body passes `body: None` explicitly.
+    config.setdefault("body", "mse_softplus_point")
     orchestrator = SimpleNamespace(
         emitted_origins=list(origins or _origins()),
-        config=orchestrator_config if orchestrator_config is not None else {},
+        config=config,
     )
     return SimpleNamespace(
         orchestrator=orchestrator,

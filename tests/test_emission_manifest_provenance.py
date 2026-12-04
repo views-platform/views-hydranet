@@ -475,3 +475,62 @@ def test_a_defect_inside_the_provenance_block_is_reported_as_a_defect(tmp_path, 
         "a defect inside the provenance block was absorbed as an environmental failure, so the "
         "manifest would record unknown-and-dirty on every run with nothing to say why"
     )
+
+
+# ─── #685: a ranking body's `lr_` output is a score, not a count ────────────
+
+# Written out by hand, not derived from the vocabulary's flag, so a wrong flag cannot also make
+# this list wrong.
+_COUNT_BODIES = (
+    "mse_softplus_point",
+    "nll_softplus_nb",
+    "nll_softplus_truncated_nb",
+    "nll_softplus_mixture_nb",
+)
+_RANKING_BODIES = ("listwise_softplus_point", "listwise_loggain_softplus_point")
+
+
+def test_the_hand_written_lists_cover_every_declared_body():
+    from views_hydranet.body.vocabulary import BODY_NAMES
+
+    assert set(_COUNT_BODIES) | set(_RANKING_BODIES) == set(BODY_NAMES)
+
+
+@pytest.mark.parametrize(
+    ("body", "label"),
+    [(b, "forecast") for b in _COUNT_BODIES] + [(b, "score") for b in _RANKING_BODIES],
+)
+def test_the_forecast_targets_are_labelled_by_what_the_body_outputs(tmp_path, body, label):
+    """A ranking body emits its raw score (0.1.15). Labelled 'forecast', a reader of the manifest
+    would treat it as a count: sum it, threshold it, score it with MSE (#685). The gate label and
+    an unrecognised target are untouched by the body."""
+    fake, predictions = _fake_manager(tmp_path, {})
+    targets = ["lr_sb_best", "lr_ns_best", "by_sb_best", "something_new"]
+    _write(fake, _ctx(orchestrator_config={"body": body}, all_targets=targets))
+
+    quantities = read_manifest(predictions / MANIFEST_FILENAME).quantities
+
+    assert quantities == {
+        "lr_sb_best": label,
+        "lr_ns_best": label,
+        "by_sb_best": "gate",
+        "something_new": "unrecognised",
+    }
+
+
+def test_the_label_follows_the_config_the_run_used_not_the_manager_s(tmp_path):
+    """The manager's merged config says count body; the run used a ranker. The ranker wins."""
+    fake, predictions = _fake_manager(tmp_path, {"body": "mse_softplus_point"})
+    _write(fake, _ctx(orchestrator_config={"body": "listwise_loggain_softplus_point"}))
+
+    assert read_manifest(predictions / MANIFEST_FILENAME).quantities["lr_sb_best"] == "score"
+
+
+def test_a_run_without_a_body_writes_no_manifest_rather_than_guessing_a_label(tmp_path, caplog):
+    """No body, no label: the writer refuses and says so, rather than defaulting to 'forecast'."""
+    fake, predictions = _fake_manager(tmp_path, {})
+    with caplog.at_level("ERROR"):
+        _write(fake, _ctx(orchestrator_config={"body": None}))
+
+    assert not (predictions / MANIFEST_FILENAME).exists()
+    assert "'body' is required" in caplog.text

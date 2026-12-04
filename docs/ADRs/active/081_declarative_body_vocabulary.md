@@ -201,7 +201,9 @@ Harrell's C cannot order cells that are all `+inf`. So a ranking body's forecast
 score, unchanged. `expm1` is increasing, so the order of every cell whose score was finite is
 unchanged. The property is declared per row, never derived from the loss, so a new row has to
 state it. Implemented in `InferenceOrchestrator._run_inference_pipeline` (one site). Rollout
-feedback (steps 2+) is not changed by this column.
+feedback (steps 2+) is not changed by this column. The run's emission manifest (ADR-074) reads
+the same flag: a ranking body's `lr_` targets are labelled `"score"`, not `"forecast"`, so a
+reader of the manifest can tell a score from a count (views-hydranet#685, 0.1.16).
 
 ### Renaming the existing configs
 

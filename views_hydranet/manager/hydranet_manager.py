@@ -60,7 +60,7 @@ class _EvaluationContext(NamedTuple):
     orchestrator: "InferenceOrchestrator"
 
 
-def _quantities_of(all_targets: "list[str]") -> "dict[str, str]":
+def _quantities_of(all_targets: "list[str]", config: dict) -> "dict[str, str]":
     """ADR-074: label each target this run emitted, so a reader need not know the convention.
 
     Maps the TARGET NAME to its quantity, because the target name is what a reader is actually
@@ -73,13 +73,20 @@ def _quantities_of(all_targets: "list[str]") -> "dict[str, str]":
     The prefixes come from `volume_handler`, so renaming one cannot leave this map declaring the
     old spelling. A target matching neither is labelled rather than dropped: an unrecognised
     quantity is a finding, and silence about it is the thing ADR-074 exists to prevent.
+
+    An `lr_` target is a `"forecast"` (a count estimate) only if the body declares that it outputs
+    one. A ranking body emits its raw score (ADR-081, column "forecast in counts"), so its `lr_`
+    targets are labelled `"score"`: a reader must not sum, threshold or calibrate them as counts
+    (#685). The flag is read from `config["body"]`, which raises if the body is missing or unknown.
     """
+    from views_hydranet.body.vocabulary import body_name
     from views_hydranet.utils.volume_handler import BINARY_PREFIX, LINEAR_PREFIX
 
+    body_label = "forecast" if body_name(config).output_estimates_target else "score"
     labels = {}
     for target in all_targets:
         if target.startswith(LINEAR_PREFIX):
-            labels[target] = "forecast"
+            labels[target] = body_label
         elif target.startswith(BINARY_PREFIX):
             labels[target] = "gate"
         else:
@@ -555,7 +562,7 @@ class HydranetManager(ForecastingModelManager):
                 # Derived from the targets this run emitted, grouped by the prefix constants the
                 # rest of the package uses — not a hardcoded literal, which would agree with
                 # nothing and would silently keep omitting any later quantity (ADR-075's body).
-                quantities=_quantities_of(ctx.all_targets),
+                quantities=_quantities_of(ctx.all_targets, ctx.orchestrator.config),
                 origins=tuple(ctx.orchestrator.emitted_origins),
                 # ADR-077 section 2.2: the extent this model declares, read without importing its
                 # configuration. None if it does not state one — recorded as unknown rather than
