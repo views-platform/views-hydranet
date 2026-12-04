@@ -169,5 +169,5 @@ perfect/reversed/constant scores, a brute-force match with ties, refusal of non-
 synthetic files). It is not a copy of metriclab's function but agrees with it: on the 78 month × target × column
 values of the 2026-12-04 test forecast, the largest difference from metriclab's `battery_lib.harrell_c` was
 1.1e-16 (checked 2026-12-04). It reads views-models' step-1 extract (`step1_predictions.parquet`,
-`step1_truth.parquet`), not the predictions directory. Its commit and hash are recorded here when the prereg is
-frozen.
+`step1_truth.parquet`), not the predictions directory. Frozen in views-hydranet commit `8f883813` (branch `research/baseline-scorecard`).
+sha256 at freeze: `harrell_c_step1.py` a4d65aba6130c3d8…, `compare_arms.py` e623591492347cfe….
