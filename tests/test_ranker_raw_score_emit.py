@@ -14,11 +14,15 @@ What these tests pin:
 * a score that the count path turns into ``+inf`` stays finite for the ranker, and the order of
   every finite cell is the same either way;
 * the raw scores reach the PredictionFrame the evaluation reads;
-* a config without ``body`` is refused, not defaulted.
+* a config without ``body`` is refused, not defaulted;
+* added after the independent guard audit (2026-12-04): cell by cell on the emitted frame, against
+  the volume's own cell ledger, over two origins, on both emission paths (batch and streaming), in
+  point mode too; and the forecast reads the DECLARED flag, not one derived from the loss.
 """
 
 from __future__ import annotations
 
+from dataclasses import replace
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -112,6 +116,7 @@ def _posterior() -> np.ndarray:
     post[..., :3, :] = rng.uniform(0.0, 5.0, size=(1, 2, 2, 3, S))
     post[0, 0, 0, 0, :] = [95.0, 120.0, 300.0]  # +inf under expm1 in float32
     post[0, 1, 1, 1, :] = [60.0, 70.0, 80.0]  # finite but huge under expm1
+    post[0, 1, 0, 2, :] = [-1.5, -0.2, -3.0]  # negative: "raw" must mean unchanged, not clipped
     post[..., 3:, :] = rng.uniform(0.0, 1.0, size=(1, 2, 2, 3, S))
     return post
 
@@ -199,3 +204,118 @@ def test_a_config_without_body_is_refused_not_defaulted():
         orch._run_inference_pipeline(
             handler, scaler, inference, handler.shape[0] - 2, 0, 1, TARGETS
         )
+
+
+# ── added after the independent guard audit (2026-12-04) ─────────────────────────────────────
+# Survivors closed: a later origin re-inverted (M11), scores routed to the wrong cell (M26, M30),
+# the streaming path (M29), point mode (M27, M28), a consumer deriving the flag (M08, M09), and a
+# clip at zero (M13, via the negative scores in the fixture).
+
+ORIGIN_OFFSETS = (3, 2)  # two origins, counted back from the end of the 6-month frame
+
+
+def _setup(body: str, **overrides):
+    cfg = {**CFG, "body": body, **overrides}
+    handler = VolumeHandler.from_df(_df(), cfg)
+    scaler = FeatureScaler(cfg)
+    scaler._is_fitted = True
+    orch = InferenceOrchestrator(cfg, MagicMock(spec=torch.nn.Module), torch.device("cpu"))
+    origins = [handler.shape[0] - k for k in ORIGIN_OFFSETS]
+    return handler, scaler, orch, origins
+
+
+def _posteriors() -> list[np.ndarray]:
+    """One posterior per origin, different from each other so a mix-up between origins shows."""
+    first = _posterior()
+    second = first.copy()
+    second[..., :3, :] = second[..., :3, :][:, ::-1, ::-1] + 0.25  # other cells, other values
+    return [first, second]
+
+
+def _unit_grid(handler, origin: int) -> np.ndarray:
+    """The cell id at each (h, w) of the forecast window, read from the volume's own ledger, so the
+    test does not assume how the grid is oriented."""
+    window = handler.slice_time(origin + 1, origin + 2)
+    data = window.data.detach().cpu().numpy() if torch.is_tensor(window.data) else window.data
+    ids = np.take(
+        np.asarray(data),
+        list(window.channel_map).index("priogrid_gid"),
+        axis=window.get_axis_idx("C"),
+    )
+    return np.asarray(ids)[0].astype(int)
+
+
+def _frames(body: str, streaming: bool, **overrides):
+    handler, scaler, orch, origins = _setup(body, **overrides)
+    posts = _posteriors()
+    with (
+        patch("views_hydranet.utils.inference_orchestrator.HydraNetInference") as inf_cls,
+        np.errstate(over="ignore"),
+    ):
+        inf_cls.return_value.generate_posterior_samples.side_effect = [
+            (p.copy(), None) for p in posts
+        ]
+        if streaming:
+            got: dict[int, dict] = {}
+            orch.generate_prediction_frames_streaming(
+                handler,
+                scaler,
+                origins=origins,
+                all_targets=TARGETS,
+                origin_sink=lambda i, d: got.__setitem__(i, d),
+            )
+            frames = [got[i] for i in range(len(origins))]
+        else:
+            frames = orch.generate_prediction_frames(
+                handler, scaler, origins=origins, all_targets=TARGETS
+            )
+    return handler, origins, posts, frames
+
+
+def _expected_by_unit(handler, origin, post, k, transform, point):
+    grid = _unit_grid(handler, origin)
+    vals = post[0, ..., k, :]
+    with np.errstate(over="ignore"):
+        vals = transform(vals)
+    if point:
+        vals = vals.mean(axis=-1, keepdims=True)
+    return {
+        int(grid[h, w]): vals[h, w] for h in range(grid.shape[0]) for w in range(grid.shape[1])
+    }
+
+
+def _check(body, streaming, point):
+    overrides = {"evaluation_mode": "point"} if point else {}
+    handler, origins, posts, frames = _frames(body, streaming, **overrides)
+    raw = not BODY_NAMES[body].output_estimates_target
+    for o, (origin, post, frame) in enumerate(zip(origins, posts, frames)):
+        for k, name in enumerate(TARGETS):
+            transform = (lambda x: x) if (raw or k >= 3) else np.expm1
+            want = _expected_by_unit(handler, origin, post, k, transform, point)
+            pf = frame[name]
+            values = np.asarray(pf.values)
+            units = np.asarray(pf.identifiers["unit"]).astype(int)
+            assert sorted(units.tolist()) == sorted(want), (o, name)
+            for row, unit in enumerate(units):
+                np.testing.assert_allclose(
+                    values[row], want[unit], rtol=1e-6, err_msg=f"origin {o}, {name}, unit {unit}"
+                )
+            if raw and k < 3:
+                assert np.isfinite(values).all(), (o, name)
+
+
+@pytest.mark.parametrize("point", [False, True], ids=["stochastic", "point"])
+@pytest.mark.parametrize("streaming", [False, True], ids=["batch", "streaming"])
+@pytest.mark.parametrize("body", [COUNTER, *RANKERS])
+def test_cell_by_cell_on_the_emitted_frame_over_two_origins(body, streaming, point):
+    _check(body, streaming, point)
+
+
+def test_the_forecast_reads_the_declared_flag_not_the_loss(monkeypatch):
+    """Declare the count body as not estimating its target: its forecast must then be raw. A
+    consumer that derived the flag from the loss name would still invert it."""
+    row = BODY_NAMES[COUNTER]
+    monkeypatch.setitem(BODY_NAMES, COUNTER, replace(row, output_estimates_target=False))
+    out, post = _run(COUNTER)
+    for k, name in enumerate(REG):
+        np.testing.assert_array_equal(out[name], post[..., k, :])
