@@ -1,0 +1,18 @@
+failed or missing: ranker seed 43
+target  counter_gate_mean  counter_gate_sd  counter_gate_n  counter_body_mean  counter_body_sd  counter_body_n  ranker_gate_mean  ranker_gate_sd  ranker_gate_n  ranker_body_mean  ranker_body_sd  ranker_body_n    diff  welch_low  welch_high
+    ns             0.6608           0.0047               5             0.6727           0.0051               5            0.6660          0.0031              4            0.6812          0.0042              4  0.0086     0.0012      0.0159
+    os             0.5944           0.0047               5             0.5975           0.0051               5            0.5979          0.0021              4            0.5966          0.0021              4 -0.0009    -0.0072      0.0054
+    sb             0.6816           0.0029               5             0.6870           0.0034               5            0.6802          0.0039              4            0.6874          0.0029              4  0.0005    -0.0045      0.0055
+target  seed  ranker_minus_counter
+    ns    42               +0.0071
+    ns    44               +0.0082
+    ns    45               +0.0045
+    ns    46               +0.0102
+    os    42               -0.0044
+    os    44               +0.0038
+    os    45               -0.0015
+    os    46               -0.0082
+    sb    42               -0.0046
+    sb    44               +0.0050
+    sb    45               -0.0046
+    sb    46               +0.0044
