@@ -11,7 +11,7 @@ Q1 "how fine can the death bins get": pairs grouped by the true gap g = |log2 y_
 Q2 "how far apart must two predictions be": pairs grouped by the gap in PREDICTED rank, as a
    percentile among that month's y>0 cells (scale-free, so fair to the unitless ranker score).
    Value = share of pairs where the cell ranked higher truly has more deaths.
-Reference: persistence (last month's deaths), same pairs.
+Reference: persistence (last month's deaths) and the mean of the last 12 months, same pairs.
 """
 import sys
 from pathlib import Path
@@ -82,6 +82,8 @@ def main(outdir):
                 add((arm, seed, tg, col), summarise(*pair_rows(ya, X[i][act])))
             prev = np.nan_to_num(hist[tg].loc[m - 1].to_numpy(float))
             add(("persist1", 0, tg, "-"), summarise(*pair_rows(ya, prev[act])))
+            m12 = np.nan_to_num(hist[tg].loc[m - 12:m - 1].to_numpy(float)).mean(0)
+            add(("mean12", 0, tg, "-"), summarise(*pair_rows(ya, m12[act])))
     rows = []
     for (arm, seed, tg, col), d in acc.items():
         for (q, split, b), (s, n) in d.items():

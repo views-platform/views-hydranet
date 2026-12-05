@@ -13,7 +13,7 @@
 > standing in for a measurement we hold is the same error class as
 > `2026-10-20_d3_static_channel_ceiling.md`'s three self-inflicted ones.
 
-**Date:** 2026-09-30 · **Last revised 2026-10-27** · **Status:** ⛔ **LIVING DOCUMENT — expected to carry open rows; not a verdict and not finished.** Consolidation only: **no new measurement by this document** (§0.2 and §5.0 carry tables measured 2026-09-30 by the `models` session, attributed there) ·
+**Date:** 2026-09-30 · **Last revised 2026-10-27; §9e added 2026-12-05** · **Status:** ⛔ **LIVING DOCUMENT — expected to carry open rows; not a verdict and not finished.** Consolidation only: **no new measurement by this document** (§0.2 and §5.0 carry tables measured 2026-09-30 by the `models` session, attributed there) ·
 **Supersedes as the living document:** `reports/2026-08-13_evaluation_pitfalls_and_metric_battery_DRAFT.md`
 (retained as dated provenance; its taxonomy letters A1–I4 are preserved here unrenumbered).
 
@@ -3292,6 +3292,301 @@ not only to the scores a run produces. `y_max` was the first place that bit.
   actually watch — not a statistical one. Report the sweep whole (`C-393`).
 - ⛔ **Nothing here is measured on our own data.** D1–D4 are literature results and code readings.
   The battery has never been computed on a HydraNet forecast.
+  ⚠️ **Out of date since 2026-12-05:** the psychometric (resolution) curve and a top-k death share
+  have now been computed on HydraNet forecasts — see §9e X3 and X7. (The curve had also been computed
+  before D2 was written, as §9c N2.)
+
+---
+
+## §9e — 2026-12-05: what the ranker-versus-counter experiment (#729) taught us about evaluating
+
+**Additive.** Nothing above is edited or removed. Two earlier sentences are now out of date; each
+carries a short dated note pointing here (the D6 bullet, and the header date).
+
+**Source:** `reports/2026-12-02_ranking_pair_prereg/` — the frozen pre-registration `PREREG.md`, the
+result in `results_2026-12-05/`, and the post-hoc work in `posthoc/` (`FINDINGS.md`, the scripts, and
+their `.csv` outputs).
+
+**Population for everything here:**
+- step 1 only, the 13 calibration months 457–469, global land cells;
+- sb, ns and os scored separately;
+- scored value = the mean of the 16 MC draws;
+- two arms:
+  - the **counter**: a count body trained with mean squared error;
+  - the **ranker**: a body trained with the listwise ranking loss on log-weighted levels.
+- Seeds:
+  - the counter has 5 seeds: 42, 43, 44, 45 and 46;
+  - the ranker has 4 seeds, because seed 43 failed when the RunPod balance ran out;
+  - so there are **4 matched seed pairs**.
+- Baselines from observed deaths:
+  - last month's deaths;
+  - the mean of the last 12 months.
+
+**Status:** Only the Harrell's C result was pre-registered. Everything else in §9e is post-hoc and
+was asked for after the frozen result ("throw everything at it"). About 20 measures × 3 targets were
+computed, so single differences can be chance. A difference is called consistent here only when all
+4 seed pairs agree in sign.
+
+---
+
+### X1 ⭐⭐ Harrell's C among cells with deaths is mostly a measure of SMALL events
+
+The pre-registered result was null:
+- The ranker body minus the counter body on C was sb +0.001, ns +0.009 and os −0.001.
+- Both bodies sat slightly above their own gates on sb and ns.
+
+What that null does and does not cover is set by **which pairs C counts**:
+- C counts every pair of cells with deaths equally.
+- In 64% (sb), 74% (ns) and 84% (os) of those pairs, the smaller cell has 1 or 2 deaths.
+
+⇒ **C asks mostly "is a 3-death cell placed above a 1-death cell".** A null on C says the two models
+order small events alike. It says little about the top of the list.
+
+This is the same arithmetic as the "99% zeros" worry Simon raised about C over all cells:
+- Restricting C to cells with deaths removes the zero-vs-non-zero pairs.
+- It does not remove the dominance of the most common kind of pair. Among cells with deaths, the
+  most common pair is small against small.
+
+⇒ **Lesson: before reading a pairwise statistic, count where its pairs come from.** The population
+that dominates the pair count is the population the statistic reports on.
+
+---
+
+### X2 ⭐⭐ AP at percentiles of the non-zero events: a threshold family that follows each target
+
+**The construction:**
+- For each target, pool all cell-months with deaths in the window and take the 50th, 80th and 95th
+  percentile of deaths as thresholds.
+- Score chance-corrected AP (metriclab `ap_star`) at each threshold, month by month, then take the
+  unweighted mean.
+
+The thresholds are therefore **set by each target's own event distribution**, not chosen by hand:
+
+| Target | 50th | 80th | 95th | events at the 95th, per month |
+|---|---|---|---|---|
+| sb | 4 | 16 | 56 | about 16 |
+| ns | 2 | 10 | 42 | about 10 |
+| os | 2 | 5 | 20 | about 5 |
+
+**Counter body vs ranker body, over all cells** (ranker − counter; the count is how many of the 4
+seed pairs favour the ranker):
+
+| Target | 50th | 80th | 95th |
+|---|---|---|---|
+| sb | +0.009 (3/4) | +0.008 (3/4) | +0.010 (3/4) |
+| ns | +0.017 (4/4) | +0.018 (3/4) | +0.002 (3/4) |
+| os | +0.021 (4/4) | +0.016 (4/4) | +0.009 (3/4) |
+
+Among cells with deaths only, the same direction holds at 8 of 9 points. The exception is ns at the
+95th, at −0.005.
+
+**What it showed that C did not:**
+- The ranker's small edge sits at the top of the list, not in the ordering of small events.
+- **Correlation with C** across the 18 model outputs (9 models × body and gate):
+
+  | Target | 50th | 80th | 95th |
+  |---|---|---|---|
+  | sb | 0.92 | 0.84 | 0.57 |
+  | ns | 0.99 | 0.91 | 0.82 |
+  | os | 0.72 | 0.11 | −0.15 |
+
+  The link weakens as the threshold rises, which X1 predicts: C and AP at the 50th look at the same
+  pairs, while AP at the 95th looks at a few cells at the top.
+
+**Limits, so nobody overreads it:**
+- The thresholds are pooled over the evaluation window itself.
+- At the 95th, os has about 5 events a month, so single cells move the number.
+- It has not been through metriclab's validity tests.
+- It is the AP counterpart of `AUC^(α)` over cut points (§9d D3), taken at three fixed points. The
+  full curve would be the principled version.
+
+---
+
+### X3 ⭐⭐⭐ The resolution curve, on new models: it reproduces §9c N2, and it shows where the skill comes from
+
+**The instrument** is Simon's question: how much bigger must one event be than another before the
+model reliably puts them in the right order?
+- Take all pairs of cells that both have deaths in the same month. Drop pairs with equal deaths.
+- Group the pairs by the true gap in **doublings**: |log2 y_i − log2 y_j|.
+- Report the share of pairs ordered correctly. A tie in score counts one half, so 0.5 is a coin toss.
+- This is §9c N2's `ordering_by_separation`. It is also §9d D2's "psychometric curve", which D2 had
+  found no application of in the literature. N2 had in fact already computed it, on the composed
+  forecast.
+
+Script: `posthoc/resolution_curves.py`; output: `resolution_curves.csv`.
+
+**Results** (body, mean over seeds; the seed spread is within about ±0.01 except at the widest gaps):
+
+| Gap in true deaths | sb counter | sb ranker | sb 12-mo mean | ns counter | ns ranker | ns 12-mo mean | os counter | os ranker | os 12-mo mean |
+|---|---|---|---|---|---|---|---|---|---|
+| < ½ doubling | 0.53 | 0.53 | 0.53 | 0.53 | 0.54 | 0.54 | 0.50 | 0.51 | 0.51 |
+| ½–1 | 0.56 | 0.56 | 0.56 | 0.55 | 0.56 | 0.57 | 0.54 | 0.54 | 0.53 |
+| 1–2 (2–4×) | 0.61 | 0.61 | 0.61 | 0.63 | 0.65 | 0.66 | 0.58 | 0.57 | 0.58 |
+| 2–3 (4–8×) | 0.68 | 0.68 | 0.68 | 0.70 | 0.71 | 0.73 | 0.61 | 0.61 | 0.62 |
+| 3–5 (8–32×) | 0.79 | 0.79 | 0.79 | 0.75 | 0.76 | 0.78 | 0.66 | 0.66 | 0.67 |
+| 5–8 (32–256×) | 0.90 | 0.90 | 0.90 | 0.84 | 0.85 | 0.88 | 0.66 | 0.63 | 0.72 |
+
+Measured directly at **about 30×** (gaps of 23–45×), both models together:
+- sb 0.87;
+- ns 0.79;
+- os 0.64.
+
+**What it says:**
+
+1. **N2's factor of ten reproduces**, on different models and on the body rather than the composed
+   forecast.
+   - N2 had 0.72 at 10.7× and 0.81 at 29×.
+   - Here sb gives 0.79 at 8–32× and 0.87 at about 30×.
+   - ⇒ About three in four pairs are right once one event is roughly 8–10 times the other.
+   - This bears on §9c N6's open confound: the ordering is as coarse in the body as in the composed
+     forecast. That does not settle the confound, because the models and the arms differ.
+2. **The two models rise at the same pace.**
+   - sb: no difference at any gap.
+   - ns: the ranker is about +0.01 at every gap from ½ to 8 doublings, 4/4 pairs, and −0.015 above
+     8 doublings, also 4/4.
+   - os: no consistent edge, except the counter at 5–8 doublings, +0.03, 4/4.
+3. ⭐⭐ **And the 12-month mean of past deaths orders these pairs as well as either model** on sb, and
+   better on ns and os at most gaps.
+   - So the skill both models show against a coin toss is real, and it is the skill that recent
+     history already carries.
+   - This agrees with `FINDINGS.md` item 1: neither model beats the 12-month mean on C.
+   - It agrees with the earlier amount-ceiling finding (Read, from project memory, 2026-10: Spearman
+     0.303 for the body vs 0.367 for persistence).
+   - Last month's deaths does worse than the 12-month mean here, because most cells with deaths this
+     month had none last month, and those ties cost it.
+
+**Question 2, the reverse direction: how far apart must two predictions be?**
+- The gap is measured in **predicted rank** (percentile among that month's cells with deaths), so a
+  score without units is treated the same as a count.
+- Both models:
+  - a rank gap of 5–10 points gives about 0.56 right;
+  - 20–40 points gives about 0.67;
+  - more than 40 points gives about 0.80 on sb and ns, and 0.66 on os.
+- ns again shows the ranker about +0.01, 4/4.
+- ⚠️ This half is **not usable for the baselines**. Last month's deaths is zero for most of these
+  cells, so the baseline ties en masse and its rank gaps are meaningless. A tie-aware version is
+  owed before a baseline can be read on this axis.
+
+**Lesson for the battery:** report the resolution curve as standard, with:
+- the 12-month-mean baseline drawn on it;
+- per-row permutation floors, as in N2.
+
+One scalar can summarise it: **the gap at which the curve reaches 0.75**. At present that is about
+8–10× on sb, more on ns, and never reached on os below 256×.
+
+---
+
+### X4 ⭐ A policymaker's version of X3, and the check it needed
+
+Simon asked how the X3 result would be said to someone with no statistics. The wording that came
+out, after one correction:
+
+> Take two areas of about 50 by 50 km that both saw fighting this month. If one will see twice the
+> deaths of the other, the forecast picks the right one about 6 times in 10 — little better than a
+> guess. At about 8 times the deaths it is right about 3 times in 4. At about 30 times the deaths it
+> is right close to 9 times in 10 for fighting between states and rebels, about 4 times in 5 for
+> fighting between armed groups, and only about 2 times in 3 for violence against civilians.
+
+⚠️ **The correction is the lesson.** The first draft said "about 9 in 10 at about 30 times" for all
+violence types. Three things were wrong with it:
+- it carried the sb row to ns and os;
+- it read a 32–256× bin as if it measured "about 30×";
+- measured directly, sb is 0.87, not 0.90.
+
+That is the §5.10 L7 pattern again: a number moved to another population without its population.
+
+⇒ **The plain-language form is a good communication instrument.** A ratio ("N times the deaths")
+plus a frequency ("right X times in 10") needs no statistics to understand. Every number in it still
+has to be measured for each violence type separately.
+
+---
+
+### X5 ⭐ Aggregating a score that has no units: only order-preserving aggregates are fair
+
+Simon asked whether the two models rank countries differently. Cell scores were aggregated to
+country-months. Script: `posthoc/country_months.py`.
+
+**Why the aggregate matters:**
+- The ranker's score has no units, so **a sum or a mean over cells is not meaningful for it**. Any
+  increasing transform of the score is the same ranker, but it changes the sum.
+- The **maximum** over a country's cells does not change under such a transform, so it treats both
+  models alike.
+
+**What the two choices gave:**
+
+| Aggregate | C difference, ranker − counter |
+|---|---|
+| maximum | within ±0.003 on all three targets |
+| sum | ns −0.040, os +0.055 |
+
+⇒ The sum produces differences that come from the arithmetic, not from either model.
+
+**The country-level answer:** the two models give the same country order.
+- Spearman between their country rankings, among countries with deaths: 0.95–0.97.
+- The top countries are the same.
+- Differences of 5 places or more occur almost only in countries with very few deaths.
+
+⇒ **Lesson:** when a forecast's score has no units, every aggregation, comparison or threshold must
+be order-preserving (a maximum, a quantile, a rank), or the result is a property of the aggregate.
+
+---
+
+### X6 ⭐⭐ Seed stability is an evaluation axis, and it separated the arms when nothing else did
+
+- Spearman between two seeds' body maps, all cells:
+  - ranker 0.79 on all three targets;
+  - counter 0.12–0.31.
+- The two arms agree on the hot spots: 80–91% of the top-N cells are shared.
+- The counter's disagreement is in the quiet background, where its order is mostly seed noise.
+
+This was the largest difference between the arms anywhere in the battery. No skill score would have
+shown it, because skill scores are dominated by the hot spots, where the arms agree.
+
+⇒ **Lesson:** a seed-to-seed rank correlation over all cells belongs in the battery. It is a
+property of the model, not of the outcome, so it is not subject to the forecaster's dilemma. It does
+need a careful reading: a stable map is not a right map.
+
+---
+
+### X7 What the rest of the battery added (recorded at its weight: post-hoc, one window)
+
+| Measure | Result |
+|---|---|
+| Occurrence, chance-corrected AP over all cells | ranker better, 4/4 on every target (sb +0.011, ns +0.015, os +0.027). The counter body is worse than its own gate; the ranker body is level with its gate. |
+| Onset (no deaths in the past 12 months) | ranker +0.005 to +0.011, 4/4, but every model is weak (0.02–0.04) |
+| Largest events (AP at 100+ deaths) | last month's deaths beats both models (sb 0.41 vs 0.36 ranker, 0.33 counter) |
+| Isotonic DSC on the deaths scale (Arnold et al. 2024) | sb favours the counter, 0.47 vs 0.44, 4/4; os favours the ranker, 0.15 vs 0.14 |
+| Fractions Skill Score, frequency-matched (Roberts & Lean 2008) | ranker slightly better on sb and os at the 9-cell window, 13/13 months |
+| Do the maps look like reality? | no, for either model: fewer, larger clusters than observed |
+
+⚠️ Two of these point opposite ways on sb: the percentile AP favours the ranker, and the isotonic DSC
+favours the counter. They measure different things:
+- AP asks about membership at the top.
+- DSC asks how much of the deaths' variance the order explains after an in-sample monotone refit.
+
+⇒ This is §9d D2's Mohler point again: top-of-list membership and the order within the list are
+different objectives.
+
+---
+
+### X8 What §9e does not establish
+
+- It is post-hoc, with many measures; only C was pre-registered.
+- It covers one 13-month window and step 1 only.
+- There are 4 matched seed pairs.
+- Most measures here have not been through metriclab's validity tests:
+  - percentile AP;
+  - AP over all cells;
+  - FSS;
+  - cluster counts;
+  - the resolution curve.
+- No permutation floors were computed for X3. N2's floors (0.51–0.53) are on a different
+  population.
+- Nothing here says the ranker is a better forecast. It says:
+  - the two arms order events alike;
+  - the ranker finds where conflict happens a little better, and is far more reproducible across
+    seeds;
+  - neither model orders events by size better than the 12-month mean of past deaths.
 
 ---
 
