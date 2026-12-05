@@ -171,3 +171,7 @@ values of the 2026-12-04 test forecast, the largest difference from metriclab's 
 1.1e-16 (checked 2026-12-04). It reads views-models' step-1 extract (`step1_predictions.parquet`,
 `step1_truth.parquet`), not the predictions directory. Frozen in views-hydranet commit `8f883813` (branch `research/baseline-scorecard`).
 sha256 at freeze: `harrell_c_step1.py` a4d65aba6130c3d8…, `compare_arms.py` e623591492347cfe….
+
+## Outcome link (added 2026-12-05; a cross-link only, not an amendment)
+
+The result is logged as **E-1** in `reports/2026-11-10_ranking_head_dossier/07_experiment_log.md`. The post-hoc battery Simon asked for afterwards is logged as **E-1 post-hoc**, in the same file.
