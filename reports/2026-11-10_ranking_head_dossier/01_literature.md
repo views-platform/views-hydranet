@@ -187,3 +187,36 @@ needed for the cheapest B. The up-front literature budget is **closed**, per the
 `Mohler2020_CrimeRankHotspots.pdf` under "Additional papers found" with the 2020 citation, although
 the file that landed there at the time was Mohler & Porter 2018. The database is correctly
 attributed; the README table is stale. Belongs to the `library` session, not here.
+
+---
+
+## 7 · Update 2026-12-05, after E-1 (`07_experiment_log.md`): what the literature offers next
+
+**Additive.** §6's table is left as written. Two of its rows are now out of date:
+- **(d)** says CORAL/CORN and Deep Hurdle Networks were "not fetched". Deep Hurdle Networks was already in the library as `Kong2020_DeepHurdleNetworks` (C-472–C-475, C-8006–C-8009). CORN and CORAL were ingested on 2026-12-05 at Simon's request:
+  - CORN: `Shi2023_CORNRankConsistentOrdinal`, C-8756–C-8763;
+  - CORAL: `Cao2020_CORALRankConsistentOrdinal`, C-8764–C-8771;
+  - the relations between them: R-4018–R-4025.
+- **"To fetch: nothing"** was reopened by Simon on 2026-12-05.
+
+**What the two ordinal papers add: nothing for our setting** (Read, from the library's reviewed claims):
+- Neither says anything about tied labels, a dominant lowest class, or combining an ordinal head with a hurdle head.
+- CORN's main experiments use class-balanced datasets (C-8759). Its conditional training subsets shrink as the rank rises, and with us the top ranks are the rare large events.
+- CORAL's imbalance weighting (C-8767) is proved only for positive weights. Its results report the best test-set epoch, with no validation set (C-8768).
+- ⇒ Gap (d) stays open: there is still no published combination.
+
+**Loss candidates still open after E-1**, all ingested and none tried:
+
+| Candidate | Source | What it would address | Status in this dossier |
+|---|---|---|---|
+| Regression-compatible ranking: a pointwise loss plus a listwise loss on a monotone transform of the score | `Bai2023_RegressionCompatibleListwise` C-4776–C-4779 | Gives the ranker's score units (deaths) while keeping the order. It makes sums and country totals meaningful and should keep the ranker's occurrence and stability gains. | named in §1 as the trade-off; never proposed as an arm |
+| Soft rank (a differentiable Spearman on the permutahedron) | `Blondel2020_DifferentiableSortingRanking` C-4746–C-4750 | Trains directly on the order among cells with deaths, close to the resolution curve (evaluation report §9e X3) | the declared reserve option (`04` phase 1) |
+| Plackett–Luce sampling of tied labels (ListPL) | `Jagerman2017_LabelAmbiguityListwise` C-4773–C-4775 | Small-vs-small pairs with equal deaths are the commonest pairs. Sampling stops the loss from learning a false order among them. | named in `04` as a watchdog only |
+
+**Already ruled out, so not re-proposed:**
+- A pairwise logistic objective, on theory: Calauzènes 2012, Duchi 2010 (`02 §3.2`).
+- A top-k objective, on the CrimeRank evidence (`02 §3.3`).
+
+⚠️ **The caveat that ranks above all three.** In E-1 post-hoc, **the 12-month mean of past deaths orders event pairs as well as both bodies (sb) or better (ns, os)**. A loss change may therefore not move magnitude ordering at all: the limit may be in the inputs. That is consistent with the amount-ceiling finding of 2026-10 (Read, project memory). **No literature search on inputs** (features that carry size information) has been done.
+
+**Multi-task balancing papers in `incoming/`**, not ingested: GradNorm (1711.02257), RotoGrad (2103.02631), LDC-MTL (2502.08585) and SIMS (2609.12599). They matter only if the regression-compatible-ranking candidate is tried, because it adds a second loss to the body.

@@ -221,3 +221,14 @@ These runs had **no pre-registered criterion**, like runs 1–3, so they carry *
 ## Status note · 2026-12-05
 
 The "Status: NO ENTRIES YET" section near the top was true when written (2026-11-10). It is **out of date since 2026-12-05**: E-1 above is the first experiment entry. The section is left as written, because this log is append-only.
+
+---
+
+## Open after E-1 · 2026-12-05 · candidates and the next comparison (planned, nothing run)
+
+- **Literature candidates** for the next ranking loss are recorded in `01_literature.md` §7, with the caveat that the limit may be in the inputs rather than the loss.
+- **Proposed by Simon, 2026-12-05:** a third arm, the **distributional (NB) body**, 5 seeds. It would be collapsed to its mean and compared with the count model and the ranker on the same step-1 battery. The question is whether the distributional head is better, worse or the same at ordering.
+- Status: **planned**. It needs:
+  - matched configs from views-models;
+  - pods (money, so Simon's decision);
+  - a pre-registration before it runs.
