@@ -397,6 +397,11 @@ class HydraNetConfig(BaseModel):
     # feeds the emit-mean E[y] (historical). Only the fed-back copy changes; the scored cube is
     # unchanged. 'teacher_forced' was removed on 2026-11-20 (#634); see check_rollout_feedback.
     rollout_feedback: str | None = Field(default=None)
+    # ⚠️ EXPERIMENTAL (2026-12-06), and it may be removed: added for ONE experiment, the NB arm of
+    # views-models#729, and accepted by the owner on that condition. It widens the interface
+    # without deepening the code (the writer below already existed), and it means something for
+    # only 3 of the 5 body values. Remove it or replace it with a deeper design after #729:
+    # views-hydranet#690. No other config should use it until then.
     # Write the exact body mean E[Y|body] of a distribution body to disk during evaluation and
     # forecasting: one npz per origin, averaged over the MC-dropout passes, in
     # `data/generated/body_mean_{run_type}_{timestamp}/` (HydranetManager._setup_evaluation,
@@ -1082,7 +1087,8 @@ class HydraNetConfig(BaseModel):
         if self.dump_body_mean and not BODY_NAMES[self.body].has_distribution:
             err_msg = (
                 f"dump_body_mean=True writes the mean of a distribution body; body={self.body!r} "
-                "has no distribution. Use a distribution body or set dump_body_mean to False."
+                "has no distribution. Use a distribution body or set dump_body_mean to False. "
+                "(dump_body_mean is EXPERIMENTAL and may be removed: views-hydranet#690.)"
             )
             logger.error(err_msg)
             raise ValueError(err_msg)

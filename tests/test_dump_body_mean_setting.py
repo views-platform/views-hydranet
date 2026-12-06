@@ -1,5 +1,8 @@
 """`dump_body_mean`: the setting that writes the exact body mean during evaluation (2026-12-06).
 
+⚠️ EXPERIMENTAL, and it may be removed: added for one experiment (the NB arm of views-models#729).
+When it goes, these tests go with it. views-hydranet#690.
+
 Added for the NB arm of views-models#729, which scores the exact NB mean E[Y|body] averaged over
 the MC-dropout passes, not a mean of draws. The writer itself (`HydraNetInference._dump_body_mean`)
 and the proof that it leaves the forecast byte-identical, feedback included, are in

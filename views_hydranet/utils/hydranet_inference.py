@@ -1256,8 +1256,8 @@ class HydraNetInference:
                 # H-SAMPLE: what feeds the next step — a sample (from params) or the mean.
                 # ⛔ For a distribution body this must be 'sample'. Feeding back the mean makes the
                 # forecast bloom over the horizon (C-113; ADR-070). The body-mean dump
-                # (`dump_body_mean`) does not reach this line: it only reads the parameters after
-                # the pass has finished.
+                # (`dump_body_mean`, EXPERIMENTAL, #690) does not reach this line: it only reads
+                # the parameters after the pass has finished.
                 feedback_mag = (
                     self._sample_feedback(output.reg, t1_pred_class, fb_gen)
                     if self.rollout_feedback == "sample"
