@@ -31,9 +31,9 @@ Is the NB body, collapsed to its mean, better, worse or the same at ordering con
 ## 3 · Checks before scoring
 
 1. **The dump was written.** Each model's `body_mean_calibration_*` folder holds one file per origin, 13 or more, and the run's config records `dump_body_mean: True`. A model without them is not scored. *(Changed 2026-12-06 from the entry-script potency check, which route A no longer needs.)*
-2. **Grid to cell.** The dump is a grid (rows × columns), and the scorer maps it to PRIO-GRID ids.
-   - Check: the dumped mean must agree with the delivered draw-based "mean" column, cell by cell, up to sampling noise (high correlation, no systematic offset).
-   - A wrong orientation would show up as near-zero correlation.
+2. **Grid to cell.** The dump is a grid in the model's north-up orientation, so a cell's grid row is `h = 360 − row` and its column `w = col − 1`, with row/col from the pulled frame (`volume_handler.py:339` flips the volume; Checked 2026-12-06). *(Changed 2026-12-06: the first draft said `h = row − 1`, which is wrong.)*
+   - Check: the dumped gate at step 1 must equal the delivered `by_*` draw mean cell by cell (same 16-pass average), and the matching origin must beat its neighbour clearly. Smoke run, month 457: r 1.000000, max difference 3e-08; neighbour origin r 0.918 (Checked by views-models).
+   - The dumped NB mean is NOT compared with the delivered draw-based "mean" column. In the smoke model the NB draws are almost all zero with rare huge ones (views-hydranet#691), so 16 draws cannot track the mean.
 3. **The truth** is identical to E-1's (same sha256 or same per-target maxima and row counts).
 4. **No non-finite values** in the dumped means.
 
@@ -46,4 +46,4 @@ Is the NB body, collapsed to its mean, better, worse or the same at ordering con
 
 ## 5 · Cost
 
-Estimated: E-1's count models took 3h02–3h28 per pod (Read, views-models). views-models estimates NB at 4–12 h per model, nearer the top, because with `'sample'` feedback every forecast step also draws on the CPU. A 30-lesson smoke run with the dump on (about 1 h, Estimated) measures it first. The money and the timing are Simon's.
+Measured on the 30-lesson smoke run (2026-12-06, RTX PRO 4500 SE, 16 vCPU, $0.75/h; Read from views-models' report): training 21 min for 30 lessons; forecast stage 106 min (about 8 min per origin, 13 origins); memory peak 31 GiB of the pod's 87.5 GiB; smoke cost about $1.70. Estimated for a full 300-lesson model: about 4.5–5 h, about $3.50–4; all five about $18–20. The money and the timing are Simon's.
