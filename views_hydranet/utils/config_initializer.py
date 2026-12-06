@@ -397,6 +397,17 @@ class HydraNetConfig(BaseModel):
     # feeds the emit-mean E[y] (historical). Only the fed-back copy changes; the scored cube is
     # unchanged. 'teacher_forced' was removed on 2026-11-20 (#634); see check_rollout_feedback.
     rollout_feedback: str | None = Field(default=None)
+    # Write the exact body mean E[Y|body] of a distribution body to disk during evaluation and
+    # forecasting: one npz per origin, averaged over the MC-dropout passes, in
+    # `data/generated/body_mean_{run_type}_{timestamp}/` (HydranetManager._setup_evaluation,
+    # HydraNetInference._dump_body_mean). False (default) writes nothing. Added 2026-12-06 for the
+    # NB arm of views-models#729, which scores the exact NB mean rather than a mean of draws.
+    # ⛔ It only READS the head's parameters after each pass. It does not change what is fed back
+    # into the recurrent loop: that is `rollout_feedback` above, and for a distribution body it
+    # must stay 'sample'. Feeding back the mean is what made the forecast bloom over the horizon
+    # (C-113, fixed by ADR-070). tests/distributions/test_body_mean_dump.py pins that the forecast
+    # is byte-identical with this on and off.
+    dump_body_mean: bool = Field(default=False)
 
     # 11. Scheduled Sampling (ADR-056): close train/inference gap.
     ss_schedule: str | None = Field(default=None)
@@ -1059,6 +1070,19 @@ class HydraNetConfig(BaseModel):
             err_msg = (
                 f"min_ratio ({self.min_ratio}) must be < max_ratio ({self.max_ratio}). "
                 f"Inverted range breaks curriculum sampling."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        return self
+
+    @model_validator(mode="after")
+    def validate_dump_body_mean(self) -> "HydraNetConfig":
+        # HydraNetInference refuses the same pair, but only when the forecast starts, after the
+        # model has trained. Refuse it here instead, when the config is built.
+        if self.dump_body_mean and not BODY_NAMES[self.body].has_distribution:
+            err_msg = (
+                f"dump_body_mean=True writes the mean of a distribution body; body={self.body!r} "
+                "has no distribution. Use a distribution body or set dump_body_mean to False."
             )
             logger.error(err_msg)
             raise ValueError(err_msg)
