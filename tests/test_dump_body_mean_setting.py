@@ -86,3 +86,32 @@ def test_the_manager_names_a_folder_for_this_run(tmp_path):
 def test_a_forecast_gets_its_own_folder(tmp_path):
     got = _orchestrator_dump_dir(tmp_path, {**_CFG, "dump_body_mean": True}, forecast=True)
     assert got == str(tmp_path / "generated" / "body_mean_forecasting_test_ts")
+
+
+class _Built(Exception):
+    """Raised by the stand-in engine, so the test stops as soon as the engine is built."""
+
+
+@pytest.mark.parametrize(
+    "method", ["generate_prediction_frames", "generate_prediction_frames_streaming"]
+)
+def test_the_orchestrator_hands_the_folder_to_the_engine_that_writes(tmp_path, method):
+    """The manager sets the folder on the orchestrator; the engine built from it does the writing.
+    A guard audit (2026-12-06) found that passing None at this hand-over wrote nothing while every
+    other test stayed green. Both evaluation paths are pinned."""
+    from views_hydranet.utils import inference_orchestrator as mod
+
+    seen = {}
+
+    def _engine(*args, **kwargs):
+        seen.update(kwargs)
+        raise _Built
+
+    orchestrator = mod.InferenceOrchestrator(_CFG, MagicMock(), torch.device("cpu"), MagicMock())
+    orchestrator.body_mean_dump_dir = str(tmp_path / "dump")
+    args = [MagicMock(), MagicMock(), [0], ["lr_sb"]]
+    if method.endswith("streaming"):
+        args.append(MagicMock())
+    with patch.object(mod, "HydraNetInference", side_effect=_engine), pytest.raises(_Built):
+        getattr(orchestrator, method)(*args)
+    assert seen["body_mean_dump_dir"] == str(tmp_path / "dump")
