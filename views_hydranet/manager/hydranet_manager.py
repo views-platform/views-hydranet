@@ -403,6 +403,19 @@ class HydranetManager(ForecastingModelManager):
             "classification_targets", []
         )
         orchestrator = InferenceOrchestrator(self.configs, model, self.device, visualizer=viz)
+        if self.configs.get("dump_body_mean", False):
+            # ⚠️ EXPERIMENTAL setting, may be removed (views-hydranet#690); see its field comment.
+            # The exact body mean, one npz per origin (HydraNetInference._dump_body_mean). This
+            # only reads the forecast; what is fed back into the recurrent loop is
+            # `rollout_feedback`.
+            run_type = "forecasting" if forecast else self.configs["run_type"]
+            folder = f"body_mean_{run_type}_{self.run_timestamp}"
+            dump_dir = self._model_path.data_generated / folder
+            orchestrator.body_mean_dump_dir = str(dump_dir)
+            logger.warning(
+                f"dump_body_mean (EXPERIMENTAL, may be removed: views-hydranet#690): writing the "
+                f"body mean to {dump_dir}"
+            )
 
         return _EvaluationContext(
             handler=handler,

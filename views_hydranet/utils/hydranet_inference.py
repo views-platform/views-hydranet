@@ -1254,6 +1254,10 @@ class HydraNetInference:
                     acc_params.append(t1_pred)  # activated params, pre-emit
                 t1_pred = self._emit_magnitude(t1_pred, t1_pred_class)  # #101: hurdle-NB E[y]
                 # H-SAMPLE: what feeds the next step — a sample (from params) or the mean.
+                # ⛔ For a distribution body this must be 'sample'. Feeding back the mean makes the
+                # forecast bloom over the horizon (C-113; ADR-070). The body-mean dump
+                # (`dump_body_mean`, EXPERIMENTAL, #690) does not reach this line: it only reads
+                # the parameters after the pass has finished.
                 feedback_mag = (
                     self._sample_feedback(output.reg, t1_pred_class, fb_gen)
                     if self.rollout_feedback == "sample"
@@ -1550,6 +1554,9 @@ class HydraNetInference:
                         # gate = classifier P(y>0) (sigmoid(cls)); reused for the composed body and
                         # the gate cube below.
                         prob_thwc = prob_zstack.transpose(0, 2, 3, 1)  # [T,H,W,n_cls]
+                        # The dump READS params_zstack after the pass has finished, including its
+                        # feedback steps. It writes a file and nothing else; the feedback was
+                        # already chosen inside predict() by `rollout_feedback`.
                         if self.body_mean_dump_dir is not None:
                             mu_d = self._body_mean_field(params_zstack)
                             if _dump_mu is None:

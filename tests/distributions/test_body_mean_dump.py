@@ -76,8 +76,13 @@ def test_dump_on_is_byte_identical_to_dump_off(tmp_path):
     class of failure cannot recur here: same seed, same handler, cube byte-identical.
     """
     handler = _mock_handler(_FEATURES)
-    mag_off, prob_off = _make_inference(None).generate_posterior_samples(handler, origin=1)
-    mag_on, prob_on = _make_inference(tmp_path).generate_posterior_samples(handler, origin=1)
+    off, on = _make_inference(None), _make_inference(tmp_path)
+    # The second step of this 2-step forecast is built from what step 1 fed back. That must be a
+    # sample, not the mean: feeding back the mean makes the forecast bloom (C-113; ADR-070). So
+    # this equality also says the dump leaves the fed-back samples alone.
+    assert off.rollout_feedback == on.rollout_feedback == "sample"
+    mag_off, prob_off = off.generate_posterior_samples(handler, origin=1)
+    mag_on, prob_on = on.generate_posterior_samples(handler, origin=1)
 
     np.testing.assert_array_equal(mag_on, mag_off)
     np.testing.assert_array_equal(prob_on, prob_off)

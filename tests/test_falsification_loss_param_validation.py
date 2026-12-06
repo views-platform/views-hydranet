@@ -55,7 +55,8 @@ class TestF5_CICFieldCountDrift:
         # #729 (2026-12-03): +loss_normalization, +loss_normalization_lessons,
         # +trajectory_shared_grad_probe -> 97
         # #729 (2026-12-03): +trajectory_fixed_windows -> 98
-        CIC_CLAIMED_COUNT = 98
+        # #729 NB arm (2026-12-06): +dump_body_mean -> 99
+        CIC_CLAIMED_COUNT = 99
         actual = len(HydraNetConfig.model_fields)
         assert actual == CIC_CLAIMED_COUNT, (
             f"CIC §3 claims {CIC_CLAIMED_COUNT} fields but HydraNetConfig has {actual}. "
