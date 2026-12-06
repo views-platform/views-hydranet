@@ -1,6 +1,8 @@
-# PREREG (DRAFT 2026-12-06, not frozen): does a distributional (NB) body order conflict cells better or worse than the count body and the ranker? (exploratory)
+# PREREG (FROZEN 2026-12-06, exploratory, soft): does a distributional (NB) body order conflict cells better or worse than the count body and the ranker? (exploratory)
 
-**Status:** DRAFT, written 2026-12-06. It is not frozen until Simon says yes. No NB model for this comparison exists yet.
+**Status:** FROZEN 2026-12-06 by Simon, as an EXPLORATORY plan, "frozen the same way as soft ice is frozen". It exists to choose which road to go down, and it will not be reported anywhere. It may still change if the exploration needs it, but every change is recorded below with its date and reason. If these results are ever to be reported, the experiment is run again under a strict, fully frozen prereg.
+
+**Changes after freezing:** none yet.
 
 **Character:** exploratory, like the first comparison (`reports/2026-12-02_ranking_pair_prereg/PREREG.md`, frozen 2026-12-04; result logged as E-1 in `reports/2026-11-10_ranking_head_dossier/07_experiment_log.md`). No single number decides it.
 
