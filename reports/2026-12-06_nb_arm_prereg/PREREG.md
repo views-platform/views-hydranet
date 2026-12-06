@@ -17,11 +17,11 @@ Is the NB body, collapsed to its mean, better, worse or the same at ordering con
 | Item | Decision | Source |
 |---|---|---|
 | Arm | 5 NB models, seeds 42–46, `body: nll_softplus_nb` (the plain NB, not truncated or mixture). | Simon (5 runs, NB); session (which NB value) |
-| Matched to | the E-1 count models, line for line. Only `body` changes, plus whatever setting the count body has and the NB body cannot read. views-models lists every differing line before launch. | session |
-| Everything else as E-1 | calibration partition (train 121–456, test 457–504), 300 lessons, normalisation `'initial'`/10, `forecast_composition: 'self_zeroed'`, `body_supervision: 'all'`, the same views-hydranet version as E-1 (0.1.16) unless a newer one is needed, `n_posterior_samples: 16`, `evaluation_mode: 'stochastic'`. | session, following E-1 |
+| Matched to | the E-1 count models, line for line. Three lines differ (views-models, Checked on the v0.1.16 tag, 2026-12-06): `body: nll_softplus_nb`; `forecast_composition: 'soft_gate'` (the package refuses an NB body with `self_zeroed`, ADR-069); `rollout_feedback: 'sample'` (the count configs say `'mean'` because a point body has nothing to draw; an NB model fed back its mean blooms over the horizon, C-113/ADR-070). Plus `dump_body_mean: True` (below). | session; feedback line Simon 2026-12-06 |
+| Everything else as E-1 | calibration partition (train 121–456, test 457–504), 300 lessons, normalisation `'initial'`/10, `forecast_composition` as above, `body_supervision: 'all'`, views-hydranet 0.1.17 (0.1.16 plus `dump_body_mean`, views-hydranet#688; nothing else in it touches training), `n_posterior_samples: 16`, `evaluation_mode: 'stochastic'`. | session, following E-1 |
 | What is scored per cell | **The exact NB mean, not draws.** In each of the 16 MC-dropout passes, the NB mean follows exactly from the head's parameters. The scored value is the average of those 16 means, the same treatment as the other two arms (one number per pass, averaged over 16). **No head draws are used.** | Simon, 2026-12-06, after discussion |
 | Why not the delivered "mean" column | For NB, that column averages the forecast's random draws, which adds noise. Noise reorders cells, and ordering is what is scored. | session (Checked in `hydranet_inference.py`: the body-mean dump exists for exactly this reason) |
-| How the exact mean is obtained | views-hydranet's body-mean dump (`HydraNetInference._dump_body_mean`). It writes the un-composed NB mean averaged over all passes, one file per origin. It is not a config setting. It is turned on in a forecast-only re-run from the saved model by a small entry script, like `reports/2026-09-06_ensemble_roster_dossier/tools/roster_arm_entry.py` (Read: written 2026-09, not yet tested on the current package). | session |
+| How the exact mean is obtained | views-hydranet's body-mean dump (`HydraNetInference._dump_body_mean`), switched on by the new config setting `dump_body_mean: True` (views-hydranet#688, release 0.1.17). The normal evaluate stage writes the un-composed NB mean, averaged over all 16 passes, one npz per origin, to `data/generated/body_mean_calibration_{timestamp}/`. No second forecast pass. It only reads the head's parameters; what is fed back stays a sample (test: forecast byte-identical with it on and off). *(Changed 2026-12-06: the first draft said a forecast-only re-run by an entry script; Simon chose the config setting.)* | Simon (route A), 2026-12-06 |
 | Gate | The NB model's gate is scored like the body, exactly as in E-1. | session, following E-1 |
 | Steps, months, averaging | Step 1 only, origins 457–469. C per month among cells with observed y > 0, then the unweighted mean over the 13 months. sb, ns and os separately. | following E-1 |
 | What is read | **OPEN, for Simon.** Option A: Harrell's C only, as in E-1. Option B: Harrell's C plus a named list from the E-1 post-hoc battery, now declared before the run (for example occurrence AP over all cells, the resolution curve, seed-to-seed Spearman, and AP at the 50/80/95th percentile). | open |
@@ -30,7 +30,7 @@ Is the NB body, collapsed to its mean, better, worse or the same at ordering con
 
 ## 3 · Checks before scoring
 
-1. **The override reached inference.** The entry script must refuse to run if the dump directory is not set on the object inference uses. The 2026-09 script already does this ("POTENCY" check).
+1. **The dump was written.** Each model's `body_mean_calibration_*` folder holds one file per origin, 13 or more, and the run's config records `dump_body_mean: True`. A model without them is not scored. *(Changed 2026-12-06 from the entry-script potency check, which route A no longer needs.)*
 2. **Grid to cell.** The dump is a grid (rows × columns), and the scorer maps it to PRIO-GRID ids.
    - Check: the dumped mean must agree with the delivered draw-based "mean" column, cell by cell, up to sampling noise (high correlation, no systematic offset).
    - A wrong orientation would show up as near-zero correlation.
@@ -46,4 +46,4 @@ Is the NB body, collapsed to its mean, better, worse or the same at ordering con
 
 ## 5 · Cost
 
-Estimated: the training cost of E-1's count models, five pods, plus one forecast-only pass per model with the dump on. The money and the timing are Simon's.
+Estimated: E-1's count models took 3h02–3h28 per pod (Read, views-models). views-models estimates NB at 4–12 h per model, nearer the top, because with `'sample'` feedback every forecast step also draws on the CPU. A 30-lesson smoke run with the dump on (about 1 h, Estimated) measures it first. The money and the timing are Simon's.
