@@ -1,0 +1,40 @@
+check 2 sb: 76 cells missing in history; deaths there in the complete pull: 0; max |history - complete pull| elsewhere: 0.0
+check 2 ns: 76 cells missing in history; deaths there in the complete pull: 0; max |history - complete pull| elsewhere: 0.0
+check 2 os: 76 cells missing in history; deaths there in the complete pull: 0; max |history - complete pull| elsewhere: 0.0
+check 1 counter 42 sb: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 42 ns: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 42 os: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 42 sb: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 42 ns: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 42 os: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 43 sb: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 43 ns: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 43 os: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 44 sb: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 44 ns: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 44 os: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 44 sb: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 44 ns: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 44 os: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 45 sb: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 45 ns: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 45 os: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 45 sb: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 45 ns: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 45 os: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 46 sb: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 46 ns: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 46 os: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 46 sb: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 46 ns: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 46 os: max |parquet - E-1 mean| = 0.00e+00
+done sb step 1
+done sb step 18
+done sb step 36
+done ns step 1
+done ns step 18
+done ns step 36
+done os step 1
+done os step 18
+done os step 36
+check 4: max |step-1 C - E-1 C| = 0.00e+00

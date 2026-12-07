@@ -280,3 +280,35 @@ NB vs count: no consistent difference. NB vs ranker: ns is negative in 4/4 seeds
 - Why NB loses on occurrence. Not checked. One untested possibility: the scored NB mean is the body alone, without the gate multiplied in (the prereg's choice).
 - Anything about the gate-composed design (#679).
 - It is exploratory: one 13-month window, 5 NB seeds against 5 count and 4 ranker seeds, and the secondary measures are many numbers.
+
+---
+
+## E-3 · 2026-12-07 · ranker vs count body at steps 1, 18, 36 (E-1 models, delivered forecasts) · EXPLORATORY (soft freeze) — READ, NOT DECIDED
+
+**Pre-registration:** `reports/2026-12-07_ranker_horizon_prereg/PREREG.md`, frozen 2026-12-07 (commit 7890596). One change before any result: check 2 extended to 76 cells missing from the history file (recorded in the file).
+
+**Driver / artifacts:** `reports/2026-12-07_ranker_horizon_prereg/scoring/horizon.py` (commit b40d03f, before any result) → `scoring/results_2026-12-07/`. Local CPU, about 1.5 h. All five checks passed: step-1 parquet values equal E-1's scored values (max difference 0.0, 9 models); truth equal to E-1's and to a complete pull; months line up; no non-finite values; step-1 C reproduces E-1 exactly (max difference 0.0).
+
+**Read-out** (body; mean over 13 months, then over seeds; ranker − count paired by seed 42/44/45/46; "4/4" = every pair same sign):
+
+| measure | target | step 1 | step 18 | step 36 |
+|---|---|---|---|---|
+| C, y > 0 (count / ranker) | sb | 0.687 / 0.687 | 0.637 / 0.531 (0/4 ranker ahead) | 0.561 / 0.504 (0/4) |
+| | ns | 0.673 / 0.681 (4/4) | 0.600 / 0.526 (0/4) | 0.567 / 0.514 (0/4) |
+| | os | 0.598 / 0.597 | 0.562 / 0.538 (0/4) | 0.510 / 0.518 (3/4) |
+| occurrence AP*(y ≥ 1), all cells | sb | 0.664 / 0.674 (4/4) | 0.428 / 0.109 (0/4) | 0.274 / 0.031 (0/4) |
+| | ns | 0.528 / 0.545 (3/4) | 0.288 / 0.023 (0/4) | 0.281 / 0.005 (0/4) |
+| | os | 0.237 / 0.269 (4/4) | 0.098 / 0.023 (0/4) | 0.065 / 0.008 (0/4) |
+| seed stability (Spearman) | sb | 0.31 / 0.79 | 0.26 / 0.72 | 0.26 / 0.53 |
+| | ns | 0.12 / 0.79 | 0.06 / 0.64 | 0.06 / 0.50 |
+| | os | 0.24 / 0.79 | 0.20 / 0.68 | 0.20 / 0.45 |
+
+AP at the 50/80/95th percentiles and resolution follow the same pattern: ranker ahead or level at step 1, behind in 0/4 seed pairs at steps 18 and 36 on almost every point. References at the origin: the 12-month mean is level with or above the count body at steps 18 and 36.
+
+**Why, partly checked:** both forecasts explode over the horizon (seed 42, sb, first origin: count body max 2.6 million per cell at step 36; ranker mean 72 million per cell). The ranker explodes far more. Hypothesis, not checked: the ranker's output is a ranking score, not a death count, but the rollout feeds it back as if it were deaths. Tracked as views-hydranet#692.
+
+**Reading (not a verdict):** the ranker's step-1 advantage does not survive the rollout as built. This is most likely a defect in how a ranking body is rolled out, not evidence about ranking itself.
+
+**Decision:** Simon's.
+
+**⛔ What this does NOT establish:** that ranking fails beyond step 1 (the rollout feedback is the likely cause, #692); anything about the gate (#679); any step other than 1, 18, 36.
