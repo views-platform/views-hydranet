@@ -1,0 +1,40 @@
+nb seed 42: loaded; checks 2, 3, 4 passed
+nb seed 43: loaded; checks 2, 3, 4 passed
+nb seed 44: loaded; checks 2, 3, 4 passed
+nb seed 45: loaded; checks 2, 3, 4 passed
+nb seed 46: loaded; checks 2, 3, 4 passed
+nb seed 42: loaded; checks 2, 3, 4 passed
+nb seed 43: loaded; checks 2, 3, 4 passed
+nb seed 44: loaded; checks 2, 3, 4 passed
+nb seed 45: loaded; checks 2, 3, 4 passed
+nb seed 46: loaded; checks 2, 3, 4 passed
+nb seed 42: loaded; checks 2, 3, 4 passed
+nb seed 43: loaded; checks 2, 3, 4 passed
+nb seed 44: loaded; checks 2, 3, 4 passed
+nb seed 45: loaded; checks 2, 3, 4 passed
+nb seed 46: loaded; checks 2, 3, 4 passed
+nb seed 42: loaded; checks 2, 3, 4 passed
+nb seed 43: loaded; checks 2, 3, 4 passed
+nb seed 44: loaded; checks 2, 3, 4 passed
+nb seed 45: loaded; checks 2, 3, 4 passed
+nb seed 46: loaded; checks 2, 3, 4 passed
+                         mean     std  count
+target column arm                           
+ns     body   counter  0.6727  0.0051      5
+              nb       0.6715  0.0084      5
+              ranker   0.6812  0.0042      4
+       gate   counter  0.6608  0.0047      5
+              nb       0.6618  0.0077      5
+              ranker   0.6660  0.0031      4
+os     body   counter  0.5975  0.0051      5
+              nb       0.5953  0.0028      5
+              ranker   0.5966  0.0021      4
+       gate   counter  0.5944  0.0047      5
+              nb       0.5953  0.0051      5
+              ranker   0.5979  0.0021      4
+sb     body   counter  0.6870  0.0034      5
+              nb       0.6843  0.0044      5
+              ranker   0.6874  0.0029      4
+       gate   counter  0.6816  0.0029      5
+              nb       0.6801  0.0050      5
+              ranker   0.6802  0.0039      4

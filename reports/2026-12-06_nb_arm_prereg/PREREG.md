@@ -2,7 +2,9 @@
 
 **Status:** FROZEN 2026-12-06 by Simon, as an EXPLORATORY plan, "frozen the same way as soft ice is frozen". It exists to choose which road to go down, and it will not be reported anywhere. It may still change if the exploration needs it, but every change is recorded below with its date and reason. If these results are ever to be reported, the experiment is run again under a strict, fully frozen prereg.
 
-**Changes after freezing:** none yet.
+**Changes after freezing:** none.
+
+**Result:** logged as E-2 in `reports/2026-11-10_ranking_head_dossier/07_experiment_log.md` (2026-12-07). Scorer `scoring/nb_arm.py`, results `scoring/results_2026-12-07/`.
 
 **Character:** exploratory, like the first comparison (`reports/2026-12-02_ranking_pair_prereg/PREREG.md`, frozen 2026-12-04; result logged as E-1 in `reports/2026-11-10_ranking_head_dossier/07_experiment_log.md`). No single number decides it.
 

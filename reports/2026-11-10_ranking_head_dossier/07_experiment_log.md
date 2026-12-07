@@ -232,3 +232,51 @@ The "Status: NO ENTRIES YET" section near the top was true when written (2026-11
   - matched configs from views-models;
   - pods (money, so Simon's decision);
   - a pre-registration before it runs.
+
+---
+
+## E-2 · 2026-12-07 · NB arm, step-1 Harrell's C plus four declared secondary measures, 5 of 5 models · EXPLORATORY (soft freeze) — READ, NOT DECIDED
+
+⚠️ **Status word.** As in E-1, the pre-registration has no verdict rule, so none of CONFIRMS, FALSIFIED or INCONCLUSIVE applies. It is an exploratory plan, frozen "the same way as soft ice is frozen" (Simon, 2026-12-06): it chooses a road and is not reported anywhere. Reporting it would need a rerun under a strict prereg.
+
+**Pre-registration:** `reports/2026-12-06_nb_arm_prereg/PREREG.md`, frozen 2026-12-06 (commit e2fbde9). Readout option B (commit 5c8b3c7). Changes after freezing: none.
+
+**The one variable:** the body is the NB distribution (`nll_softplus_nb`), scored on its exact mean (the 16-pass average of the NB mean from the body-mean dump, views-hydranet#688). Three config lines differ from E-1's count models, all forced by the NB body: `forecast_composition: 'soft_gate'` (ADR-069), `rollout_feedback: 'sample'` (ADR-070), and `dump_body_mean: True` (experimental, views-hydranet#690). The E-1 count models and rankers were reused, not retrained.
+
+**Driver / artifacts:**
+- views-models `feat/729-nb-arm` @ 46ea0e7d, views-hydranet 0.1.17. Seeds 42–46 (calm, keen, mellow, nimble, quiet).
+- Pods: RTX PRO 4500, 2026-12-07 00:20Z → 06:14Z. Wall time per model 4.6–5.8 h (Read from the pod logs). Cost about $19 in total at $0.75/h (Estimated from those hours).
+- Deliveries: `pod_deliverables/2026-12-06_nb_realrun/`.
+- Scorer: `reports/2026-12-06_nb_arm_prereg/scoring/nb_arm.py` (sha256 f9cfa7ed…). It reuses the E-1 scripts unchanged (`harrell_c_step1.py`, `posthoc/deep_battery.py`, `resolution_curves.py`, `ap_percentiles.py`).
+- Results: `reports/2026-12-06_nb_arm_prereg/scoring/results_2026-12-07/`.
+- Checks before scoring, all passed: the dump has 16 passes and finite values for every model; the truth is identical to E-1's; the dumped gate equals the delivered gate mean (max difference < 1e-5); E-1's 54 C values were reproduced exactly by the new scorer (max difference 0.0).
+
+**Primary read-out:** Harrell's C among cells with y > 0, step 1, months 457–469, C per month then the mean over 13 months; mean ± SD over seeds. Differences are paired by seed (NB minus other, same seed).
+
+| target | NB gate | NB body | count body | ranker body | NB − count, per seed (42–46) | NB − ranker, per seed (42, 44, 45, 46) |
+|---|---|---|---|---|---|---|
+| sb | 0.680 | 0.684 ± 0.004 | 0.687 | 0.687 | −0.001, +0.002, −0.009, −0.005, −0.000 (mean −0.003) | +0.003, −0.014, +0.000, −0.005 (mean −0.004) |
+| ns | 0.662 | 0.672 ± 0.008 | 0.673 | 0.681 | +0.005, −0.008, −0.004, +0.002, −0.001 (mean −0.001) | −0.002, −0.012, −0.003, −0.011 (mean −0.007) |
+| os | 0.595 | 0.595 ± 0.003 | 0.598 | 0.597 | −0.004, +0.001, −0.003, +0.002, −0.008 (mean −0.002) | +0.001, −0.007, +0.004, +0.000 (mean −0.001) |
+
+NB vs count: no consistent difference. NB vs ranker: ns is negative in 4/4 seeds, about −0.007; sb and os mixed.
+
+**Declared secondary measures** (body columns; mean over months, then over seeds; consistent = every seed pair agrees in sign):
+
+| Measure | Result |
+|---|---|
+| (1) Finding where deaths occur: chance-corrected AP for y ≥ 1, all cells | **NB worse than both, every seed, every target.** sb 0.609 vs count 0.664 / ranker 0.674; ns 0.496 vs 0.528 / 0.545; os 0.122 vs 0.237 / 0.270. On os NB is below the 12-month-mean reference (0.145). |
+| (2) Seed-to-seed stability: Spearman between two seeds' maps, all cells | NB 0.74 / 0.74 / 0.65 (sb/ns/os), ranker 0.79 / 0.79 / 0.79, count 0.30 / 0.12 / 0.24. One value per arm, so no sign test. |
+| (3) Resolution: share of y > 0 pairs ordered correctly, by true gap in log2 deaths | NB vs count: no consistent difference. NB vs ranker: ns worse 4/4 for gaps 0–3 log2, by about 0.01; otherwise mixed. |
+| (4) AP at the 50/80/95th percentile of non-zero events, all cells | NB worse at 50th and 80th on every target vs both (all seeds, except ns 80th vs count, 4/5). 95th: os worse vs both (all seeds); sb worse vs ranker 4/4 and vs count 4/5; ns better 4/5 vs count and 3/4 vs ranker, not consistent. Among y > 0 cells the gaps shrink; vs ranker NB stays consistently worse except ns 95th. |
+
+**Reading (not a verdict):** the NB body is worse than both other bodies at finding **where** conflict happens. It is the same as the count body and slightly worse than the ranker at ordering **sizes**. Its map is far more seed-stable than the count body's, close to the ranker's. For Simon's question ("should we continue building on the ranker?"), it gives no reason to switch to the NB body.
+
+**Decision:** Simon's. As read on 2026-12-07: keep building on the ranker.
+
+**⛔ What this does NOT establish:**
+- Anything about the NB model's spread (calibration, CRPS): no draws were scored.
+- Anything beyond step 1. The NB draws put a large mass at zero (views-hydranet#691), which matters for feedback beyond step 1.
+- Why NB loses on occurrence. Not checked. One untested possibility: the scored NB mean is the body alone, without the gate multiplied in (the prereg's choice).
+- Anything about the gate-composed design (#679).
+- It is exploratory: one 13-month window, 5 NB seeds against 5 count and 4 ranker seeds, and the secondary measures are many numbers.
