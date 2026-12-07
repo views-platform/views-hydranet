@@ -2,7 +2,8 @@
 
 **Status:** FROZEN 2026-12-07 by Simon (yes to each of points 1–4), as an EXPLORATORY plan, "the same way as soft ice is frozen" (as E-2): it chooses a road, is not reported anywhere, and every change after freezing is recorded below with its date and reason.
 
-**Changes after freezing:** none yet.
+**Changes after freezing:**
+- 2026-12-07, before any result: check 2 extended. The history file has no rows for 76 of the 64,818 cells. Those cells are now compared with a complete pull (the NB run's `calibration_datafactory_df.parquet`, months 121–504): zero deaths there in every scored month, so they are scored as zero. The history file also has to equal that pull exactly in every other cell. Both held (Checked). Reason: the plan did not foresee the missing cells.
 
 **Where each line comes from:**
 - **Simon** = said by Simon in the hydranet session, 2026-12-07.
