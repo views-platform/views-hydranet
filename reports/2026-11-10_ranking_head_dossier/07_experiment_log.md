@@ -384,3 +384,14 @@ Run as planned, no changes (`positive_family.py`, log `run_step3.log`, results `
 - **Tail counts (test months, per seed):** observed ≥ 10: sb 560–640, ns 210–250, os 56–123; ≥ 100: sb 23–98, ns 13–28, os 1–11; ≥ 1000: sb 0–7. Expected / observed at ≥ 10: lognormal 0.87–1.09, extended GPD 0.95–1.17, shifted NB 1.06–1.44, truncated NB 1.00–1.43. At ≥ 100 the counts are too small to separate families (all between 0.1 and 4.8).
 - **Fitted tail index of the extended GPD:** median per target and step 0.44–0.91; some groups above 1 (sb step 36 up to 2.6), where the distribution has no finite mean.
 - Reading: the NB shape is the wrong shape for "how many, given at least one", at every step and target. The lognormal fits best or ties, with no infinite-mean risk. Shifted vs truncated NB is a toss-up (truncated better for sb, worse for ns/os).
+
+### Note 2026-12-11: NB tail test step 4 — the gate's calibration error is mostly fixable after training
+Run as planned, no changes (`gate_recal.py`, log `run_step4.log`, results `results_2026-12-11/step4/gate_recal.csv`). Checked before running: the Platt fit recovers a = −1, b = 0.5 on synthetic data.
+- **Expected / observed non-zero cells on the 6 test origins, active / quiet** (mean over 5 seeds):
+  - raw gate: sb 1.05 / 3.84 (step 1), 0.80 / 2.08 (18), 0.98 / 0.89 (36); ns 0.77 / 2.30, 0.64 / 1.35, 0.58 / 0.78; os 1.14 / 2.31, 0.81 / 1.05, 0.78 / 0.78.
+  - Platt per state: sb 0.98 / 1.22, 1.02 / 1.13, 1.06 / 0.92; ns 1.00 / 1.03, 0.97 / 1.20, 0.92 / 1.02; os 1.08 / 1.00, 0.99 / 0.81, 0.93 / 0.88.
+- **Reading rule** (both states within 20% and log score better than raw in all seeds): met in 39 of 45 seed cases. Missed: sb step 1, quiet cells at 1.22 in all 5 seeds; ns step 18, one seed at 1.20.
+- **Log score:** per-state Platt beats the raw gate in all 45 seed cases (sb step 1: 0.0104 → 0.0095, about 9%) and beats a single Platt fit in all 45 (smaller, 1–4%).
+- **Ordering (chance-corrected AP, all cells):** per-state Platt changes it slightly: sb 0.686 → 0.690 (step 1), ns 0.501 → 0.516 (step 1); os step 36 0.120 → 0.120.
+- **Fitted slopes:** b mostly 0.75–1.3; quiet cells get a lower intercept than active cells at sb step 1 in all 5 seeds (e.g. −1.46 vs −0.59 for seed 42).
+- Reading: the over-firing in quiet cells is mostly a calibration offset by state; a two-number correction per state and step, fitted after training, removes most of it. That the per-state fit beats one fit in every seed says the error depends on the state, which separate start / continue logits would model; how much better they would ORDER cells this test cannot show (AP gain from state alone is small).

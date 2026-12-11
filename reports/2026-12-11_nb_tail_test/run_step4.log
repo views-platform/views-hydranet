@@ -1,0 +1,106 @@
+check 2 sb: 76 cells missing in history; deaths there in the complete pull: 0; max |history - complete pull| elsewhere: 0.0
+check 2 ns: 76 cells missing in history; deaths there in the complete pull: 0; max |history - complete pull| elsewhere: 0.0
+check 2 os: 76 cells missing in history; deaths there in the complete pull: 0; max |history - complete pull| elsewhere: 0.0
+check NB step 1 = E-2 cache, seed 42 sb: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 42 ns: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 42 os: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 43 sb: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 43 ns: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 43 os: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 44 sb: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 44 ns: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 44 os: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 45 sb: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 45 ns: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 45 os: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 46 sb: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 46 ns: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 46 os: mu 0.0e+00, gate 0.0e+00
+done sb 1 42: platt [-0.69  1.14] active [-0.59  1.01] quiet [-1.46  0.99]
+done sb 1 43: platt [0.22 1.21] active [0.25 1.1 ] quiet [-0.89  1.  ]
+done sb 1 44: platt [-0.27  1.12] active [-0.26  0.91] quiet [-0.56  1.14]
+done sb 1 45: platt [-0.04  1.32] active [-0.06  1.11] quiet [-0.44  1.29]
+done sb 1 46: platt [0.04 1.16] active [0.   0.97] quiet [-0.28  1.15]
+done sb 18 42: platt [-0.12  1.13] active [-0.05  1.03] quiet [-1.08  0.94]
+done sb 18 43: platt [0.97 1.24] active [0.98 1.15] quiet [-0.39  0.98]
+done sb 18 44: platt [0.55 1.18] active [0.41 0.95] quiet [0.17 1.16]
+done sb 18 45: platt [0.75 1.38] active [0.64 1.16] quiet [-0.04  1.25]
+done sb 18 46: platt [0.98 1.23] active [0.85 1.08] quiet [0.59 1.19]
+done sb 36 42: platt [-0.57  0.86] active [-0.49  0.81] quiet [-1.11  0.76]
+done sb 36 43: platt [0.28 0.95] active [0.33 0.92] quiet [-0.27  0.86]
+done sb 36 44: platt [0.03 0.95] active [-0.14  0.75] quiet [0.27 1.02]
+done sb 36 45: platt [0.19 1.11] active [0.07 0.93] quiet [0.09 1.11]
+done sb 36 46: platt [0.31 0.97] active [0.15 0.81] quiet [0.37 1.  ]
+done ns 1 42: platt [0.3  1.13] active [0.3  0.99] quiet [-1.27  0.85]
+done ns 1 43: platt [0.84 1.23] active [0.73 0.95] quiet [-1.44  0.83]
+done ns 1 44: platt [0.61 1.27] active [0.33 0.85] quiet [-0.47  1.15]
+done ns 1 45: platt [0.44 1.19] active [0.36 0.91] quiet [-1.06  0.96]
+done ns 1 46: platt [0.26 1.12] active [0.21 0.93] quiet [-0.57  1.01]
+done ns 18 42: platt [0.05 0.94] active [0.   0.78] quiet [-1.19  0.74]
+done ns 18 43: platt [0.93 1.11] active [0.79 0.92] quiet [-0.91  0.8 ]
+done ns 18 44: platt [0.73 1.18] active [0.04 0.68] quiet [0.44 1.18]
+done ns 18 45: platt [0.64 1.12] active [0.44 0.9 ] quiet [-0.31  0.98]
+done ns 18 46: platt [0.33 1.01] active [0.08 0.77] quiet [0.02 0.98]
+done ns 36 42: platt [0.03 0.87] active [0.16 0.83] quiet [-1.02  0.7 ]
+done ns 36 43: platt [0.75 1.  ] active [0.87 0.92] quiet [-0.83  0.74]
+done ns 36 44: platt [0.85 1.15] active [0.14 0.69] quiet [0.94 1.2 ]
+done ns 36 45: platt [0.66 1.06] active [0.59 0.94] quiet [-0.06  0.95]
+done ns 36 46: platt [0.42 0.97] active [0.34 0.88] quiet [0.22 0.95]
+done os 1 42: platt [-0.46  1.07] active [-0.64  0.81] quiet [-0.55  1.09]
+done os 1 43: platt [0.26 1.17] active [-0.07  0.87] quiet [-0.13  1.14]
+done os 1 44: platt [-0.21  1.14] active [-0.49  0.84] quiet [-0.2   1.17]
+done os 1 45: platt [0.04 1.17] active [-0.13  0.92] quiet [-0.55  1.09]
+done os 1 46: platt [0.42 1.21] active [0.12 0.95] quiet [-0.    1.16]
+done os 18 42: platt [-0.08  1.04] active [-0.38  0.84] quiet [0.   1.06]
+done os 18 43: platt [0.94 1.2 ] active [0.64 1.05] quiet [0.87 1.2 ]
+done os 18 44: platt [0.41 1.16] active [-0.07  0.92] quiet [0.77 1.23]
+done os 18 45: platt [0.5  1.15] active [0.47 1.08] quiet [0.07 1.08]
+done os 18 46: platt [0.97 1.2 ] active [0.68 1.05] quiet [0.79 1.17]
+done os 36 42: platt [-0.35  0.91] active [-0.93  0.59] quiet [-0.13  0.96]
+done os 36 43: platt [0.63 1.07] active [-0.04  0.8 ] quiet [0.8  1.11]
+done os 36 44: platt [0.16 1.04] active [-0.58  0.7 ] quiet [0.63 1.12]
+done os 36 45: platt [0.22 1.02] active [-0.18  0.82] quiet [0.15 1.02]
+done os 36 46: platt [0.58 1.05] active [-0.02  0.8 ] quiet [0.6  1.06]
+                         logscore   brier      AP  ratio_active  ratio_quiet
+target step version                                                         
+ns     1    platt          0.0079  0.0020  0.5013        0.8853       1.7199
+            platt_state    0.0076  0.0020  0.5160        1.0018       1.0297
+            raw            0.0081  0.0021  0.5013        0.7658       2.3005
+       18   platt          0.0084  0.0021  0.3533        0.8462       1.5987
+            platt_state    0.0082  0.0020  0.3601        0.9653       1.1986
+            raw            0.0086  0.0021  0.3533        0.6438       1.3531
+       36   platt          0.0110  0.0026  0.3565        0.8276       1.2189
+            platt_state    0.0108  0.0025  0.3595        0.9221       1.0179
+            raw            0.0114  0.0027  0.3565        0.5848       0.7804
+os     1    platt          0.0057  0.0012  0.2475        0.9593       1.2280
+            platt_state    0.0057  0.0012  0.2517        1.0847       1.0000
+            raw            0.0060  0.0013  0.2475        1.1413       2.3088
+       18   platt          0.0076  0.0015  0.1600        0.9474       0.8584
+            platt_state    0.0076  0.0015  0.1604        0.9947       0.8147
+            raw            0.0076  0.0015  0.1600        0.8082       1.0543
+       36   platt          0.0099  0.0019  0.1198        0.9007       0.8949
+            platt_state    0.0098  0.0019  0.1195        0.9260       0.8764
+            raw            0.0099  0.0019  0.1198        0.7778       0.7810
+sb     1    platt          0.0097  0.0026  0.6861        0.9252       1.6762
+            platt_state    0.0095  0.0025  0.6902        0.9764       1.2206
+            raw            0.0104  0.0026  0.6861        1.0490       3.8442
+       18   platt          0.0119  0.0032  0.5762        0.9586       1.4803
+            platt_state    0.0117  0.0031  0.5809        1.0203       1.1253
+            raw            0.0123  0.0033  0.5762        0.7992       2.0759
+       36   platt          0.0171  0.0042  0.3684        1.0121       1.0145
+            platt_state    0.0170  0.0042  0.3701        1.0601       0.9190
+            raw            0.0174  0.0042  0.3684        0.9814       0.8908
+log-score gain (positive = better), mean / min / max over seeds:
+            state_vs_raw                   state_vs_platt                  
+                    mean      min      max           mean      min      max
+target step                                                                
+ns     1         0.00045  0.00019  0.00073        0.00030  0.00015  0.00042
+       18        0.00038  0.00015  0.00063        0.00020  0.00010  0.00035
+       36        0.00058  0.00037  0.00107        0.00016  0.00002  0.00030
+os     1         0.00030  0.00017  0.00041        0.00004  0.00003  0.00006
+       18        0.00006  0.00001  0.00011        0.00002  0.00001  0.00004
+       36        0.00011  0.00005  0.00020        0.00003  0.00002  0.00006
+sb     1         0.00090  0.00045  0.00148        0.00014  0.00010  0.00016
+       18        0.00063  0.00042  0.00100        0.00017  0.00012  0.00026
+       36        0.00035  0.00011  0.00059        0.00009  0.00002  0.00019
+EXIT 0

@@ -86,3 +86,14 @@ Simon: "I want test 2 first as planned". Question: is the gate's error (3.4× to
 - **Read on test origins:** (1) binary log score and Brier score, all cells; (2) expected / observed non-zero cells, per state; (3) chance-corrected AP (`battery_lib.ap_star`, y ≥ 1, all cells), which (b) cannot change but (c) can, because it reorders quiet against active cells.
 - **Reading rule:** if (c) brings both states within 20% of observed and improves the log score in all 5 seeds, the calibration error is fixable after training. If (c) beats (b) clearly, the error depends on the state, which is what separate start / continue logits would model.
 - **What it cannot show:** whether start / continue logits trained inside the network would order cells better than this gate does. It only tests calibration.
+
+## Result of step 4 · 2026-12-11 · the gate's calibration error is mostly fixable after training
+Run as planned, no changes (`gate_recal.py`, log `run_step4.log`, results `results_2026-12-11/step4/gate_recal.csv`). Checked before running: the Platt fit recovers a = −1, b = 0.5 on synthetic data.
+- **Expected / observed non-zero cells on the 6 test origins, active / quiet** (mean over 5 seeds):
+  - raw gate: sb 1.05 / 3.84 (step 1), 0.80 / 2.08 (18), 0.98 / 0.89 (36); ns 0.77 / 2.30, 0.64 / 1.35, 0.58 / 0.78; os 1.14 / 2.31, 0.81 / 1.05, 0.78 / 0.78.
+  - Platt per state: sb 0.98 / 1.22, 1.02 / 1.13, 1.06 / 0.92; ns 1.00 / 1.03, 0.97 / 1.20, 0.92 / 1.02; os 1.08 / 1.00, 0.99 / 0.81, 0.93 / 0.88.
+- **Reading rule** (both states within 20% and log score better than raw in all seeds): met in 39 of 45 seed cases. Missed: sb step 1, quiet cells at 1.22 in all 5 seeds; ns step 18, one seed at 1.20.
+- **Log score:** per-state Platt beats the raw gate in all 45 seed cases (sb step 1: 0.0104 → 0.0095, about 9%) and beats a single Platt fit in all 45 (smaller, 1–4%).
+- **Ordering (chance-corrected AP, all cells):** per-state Platt changes it slightly: sb 0.686 → 0.690 (step 1), ns 0.501 → 0.516 (step 1); os step 36 0.120 → 0.120.
+- **Fitted slopes:** b mostly 0.75–1.3; quiet cells get a lower intercept than active cells at sb step 1 in all 5 seeds (e.g. −1.46 vs −0.59 for seed 42).
+- Reading: the over-firing in quiet cells is mostly a calibration offset by state; a two-number correction per state and step, fitted after training, removes most of it. That the per-state fit beats one fit in every seed says the error depends on the state, which separate start / continue logits would model; how much better they would ORDER cells this test cannot show (AP gain from state alone is small).
