@@ -50,3 +50,10 @@ Every bin that holds events of ≥ 100 deaths (48 bin × seed × target cases) h
 Simon: yes to step 2. The model's theta is not saved (the dump holds mu and the gate only), and getting it exactly would mean changing views-hydranet and rerunning the models. Instead, from the 16 delivered step-1 draws per cell (the forecast's own predictive distribution, gate included, MC-dropout spread included):
 (i) the forecast's expected number of cell-months ≥ t per top-5% bin (mean over the 16 draws) against the observed number;
 (ii) the theta that best explains the draws per bin, with each cell's dumped gate and mu fixed: P(0) = 1 − g + g·p^theta, P(y > 0) = g·NB(y | mu, theta). Approximate: each draw comes from its own pass's mu and theta, not the 16-pass mean, which makes this theta lower (more dispersed) than the head's.
+
+## Result of step 2 · 2026-12-11 · the shortfall is mostly level, not tail shape
+Top 5% of cells by mu, step 1, 13 months, forecast count = mean over the 16 delivered draws (Checked):
+- sb: observed / forecast cell-months ≥ 1: about 4,100 / 1,400–1,800; ≥ 10: 1,225 / 510–720; ≥ 100: 65 / 17–26; ≥ 300: 12 / 1–2.
+- ns: ≥ 1: 2,500 / 280–620; ≥ 100: 51 / 4–15.
+- os: ≥ 1: 1,070 / 130–240; ≥ 100: 4 / 2–6.
+So the forecast is short by a similar factor at every threshold (sb about 2.5× at ≥ 1, about 3× at ≥ 100), worse only at the very top. The theta that best explains the draws is inside or above the range step 1b needed in most bins (sb 15 of 16, ns 12 of 18, os 14 of 14), i.e. not too dispersed and sometimes not dispersed enough. Reading: in the cells where conflict happens, the forecast says "something happens" far too rarely (the zero mass, #691); the tail shape is a smaller, second problem.
