@@ -57,3 +57,12 @@ Top 5% of cells by mu, step 1, 13 months, forecast count = mean over the 16 deli
 - ns: ≥ 1: 2,500 / 280–620; ≥ 100: 51 / 4–15.
 - os: ≥ 1: 1,070 / 130–240; ≥ 100: 4 / 2–6.
 So the forecast is short by a similar factor at every threshold (sb about 2.5× at ≥ 1, about 3× at ≥ 100), worse only at the very top. The theta that best explains the draws is inside or above the range step 1b needed in most bins (sb 15 of 16, ns 12 of 18, os 14 of 14), i.e. not too dispersed and sometimes not dispersed enough. Reading: in the cells where conflict happens, the forecast says "something happens" far too rarely (the zero mass, #691); the tail shape is a smaller, second problem.
+
+## Step 3 · 2026-12-11 · which distribution fits the positive deaths? (planned before running)
+Simon: "yes start with test 1". Question: which family best describes deaths given deaths > 0, out of sample, conditioned on the model's forecast?
+- **Data:** cell-months with y > 0 at steps 1, 18, 36; 13 origins; sb/ns/os; the conditioning value is the dumped NB mean mu (16-pass mean) of each of the 5 NB models (E-2), analysed per seed.
+- **Groups:** 10 equal-count groups of log mu among the positive cell-months (10, not 20: os has about 1,250 positives per step, 20 groups would leave about 30 per group to fit).
+- **Split:** fit on origins 1st, 3rd, ..., 13th (7 origins), score on the other 6. Alternating, so a trend over time does not favour one half.
+- **Families, fitted by maximum likelihood per group (on the fit origins):** (a) zero-truncated NB (mu, theta); (b) shifted NB: y − 1 ~ NB(m, theta); (c) discretised lognormal truncated to y ≥ 1: P(y) ∝ Φ((ln(y+1) − m)/s) − Φ((ln y − m)/s); (d) discrete extended GPD (Naveau 2016 type 1, discretised as in Ahmad, Gaetan & Naveau): y − 1 has P(z) = G(z+1) − G(z), G(x) = [1 − (1 + ξx/σ)^(−1/ξ)]^κ, ξ > 0.
+- **Read:** (1) held-out mean log score per family (summed over groups, divided by the number of test positives); the difference to the shifted NB, mean over 5 seeds and its seed range; a difference counts as consistent only if all 5 seeds agree in sign. (2) Tail: expected (sum over test cell-months of P(Y ≥ t)) vs observed counts at t = 10, 100, 1000.
+- **What it cannot show:** how a retrained body would do. mu comes from a body trained with zeros, so the groups are imperfect; that is the same for all four families, so the comparison between families is fair, the absolute fit is not.
