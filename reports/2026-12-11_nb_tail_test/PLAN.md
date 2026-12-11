@@ -77,3 +77,12 @@ Run as planned, no changes (`positive_family.py`, log `run_step3.log`, results `
 - **Tail counts (test months, per seed):** observed ≥ 10: sb 560–640, ns 210–250, os 56–123; ≥ 100: sb 23–98, ns 13–28, os 1–11; ≥ 1000: sb 0–7. Expected / observed at ≥ 10: lognormal 0.87–1.09, extended GPD 0.95–1.17, shifted NB 1.06–1.44, truncated NB 1.00–1.43. At ≥ 100 the counts are too small to separate families (all between 0.1 and 4.8).
 - **Fitted tail index of the extended GPD:** median per target and step 0.44–0.91; some groups above 1 (sb step 36 up to 2.6), where the distribution has no finite mean.
 - Reading: the NB shape is the wrong shape for "how many, given at least one", at every step and target. The lognormal fits best or ties, with no infinite-mean risk. Shifted vs truncated NB is a toss-up (truncated better for sb, worse for ns/os).
+
+## Step 4 · 2026-12-11 · can the gate's calibration be fixed after training? (planned before running)
+Simon: "I want test 2 first as planned". Question: is the gate's error (3.4× too many conflict cells in quiet cells at step 1, too few in active cells later) a calibration error that a simple fit after training removes?
+- **Data:** the dumped gate (16-pass mean) of the 5 NB models (E-2), steps 1/18/36, 13 origins, all cells, sb/ns/os; truth y > 0. State: "active" = any deaths in the 12 months before the origin, else "quiet" (as in the gate-overfire note).
+- **Split:** fit on origins 1st, 3rd, ..., 13th; score on the other 6 (as step 3).
+- **Three versions of the gate, per seed, target and step:** (a) raw gate; (b) one Platt fit: logit p' = a + b·logit g, fitted by maximum likelihood on all fit-origin cells; (c) Platt per state: separate (a, b) for active and quiet cells.
+- **Read on test origins:** (1) binary log score and Brier score, all cells; (2) expected / observed non-zero cells, per state; (3) chance-corrected AP (`battery_lib.ap_star`, y ≥ 1, all cells), which (b) cannot change but (c) can, because it reorders quiet against active cells.
+- **Reading rule:** if (c) brings both states within 20% of observed and improves the log score in all 5 seeds, the calibration error is fixable after training. If (c) beats (b) clearly, the error depends on the state, which is what separate start / continue logits would model.
+- **What it cannot show:** whether start / continue logits trained inside the network would order cells better than this gate does. It only tests calibration.
