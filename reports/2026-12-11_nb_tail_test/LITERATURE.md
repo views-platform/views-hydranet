@@ -23,3 +23,14 @@ Bodentien 2024: hurdle never beats plain NB on CRPS (country-month). Fritz 2024:
 
 ## Not in the library
 Cannon 2008 (Bernoulli–gamma rainfall; only cited inside Cannon 2015); single-cell RNA count models (scVI, DCA, Svensson 2020).
+
+## Added 2026-12-11: four papers from incoming/deephud (not ingested)
+- Cannon 2008 (Bernoulli–gamma network): hurdle, one joint likelihood; the gate is forced because a gamma cannot be zero.
+- Svensson 2020, Lopez 2018 (scVI), Eraslan 2019 (DCA): when the NB's mean is right, a plain NB explains the zeros (Svensson: predicted vs observed zeros Spearman 0.98–1 on control data; Eraslan: NB and ZINB fit comparably on 92%-zero data, NB advised). Extra zeros signal unmodelled variation in the mean. Diagnostic: bin by predicted mean, compare NB-predicted with observed zero rate.
+- All four train the zero and size parts in ONE likelihood; none multiplies separately trained parts as we do.
+
+## Our earlier hurdle attempts (review of reports/, 2026-12-11)
+- No record shows a failure caused by "never learns that conflict can start or end". A hurdle gate separated re-firing from going quiet with AUC 0.72–0.77 (`reports/2026-06-28_gate_resolution_dossier/04_*`). The "never comes down" finding (2026-06-24) measured an exploding body times a hedging gate.
+- Only two attempts were real hurdles (gate on all cells, soft composition, truncated body on positives): `truncated_nb` (2026-08-24) and `gated_truncNB` (2026-10-13). Both failed because the gate over-fires, worst over the horizon (8–22× too many active cells at step 18), and because the truncated body's loss is about 35× the gate's on the shared trunk under the frozen 0.5/1.0 balance. The 2026-08 log calls the double-counted zero "an accidental brake" on that over-firing gate.
+- Most earlier attempts (June–July) emitted one point value P·E[y|y>0], were scored at horizon 1 only, and carried bugs (dead ReLU, expm1 runaway).
+- The per-regime split (stable zero / escalation / de-escalation) pre-registered for the 2026-07-28 window sweep was never reported.
