@@ -104,12 +104,30 @@ def load_truth(cells):
     return wide
 
 
-def main(out: Path):
-    out.mkdir(parents=True, exist_ok=True)
+def cell_ids():
     t1 = pd.read_parquet(B / "calm" / "calm_counter" / "step1" / "step1_truth.parquet", columns=["priogrid_id"])
-    cells = np.sort(t1.priogrid_id.unique())
+    return np.sort(t1.priogrid_id.unique())
+
+
+def main(out: Path):
+    cells = cell_ids()
     hist = load_truth(cells)
     fc = load_forecasts(cells)
+    cm = score(fc, hist, ("counter", "ranker"), out)
+    worst = 0.0  # check 4: step 1 reproduces E-1's per-month C exactly
+    for (arm, seed), g in cm[(cm.step == 1) & cm.arm.isin(["counter", "ranker"])].groupby(["arm", "seed"]):
+        e1 = pd.read_csv(E1 / "results_2026-12-05" / f"{arm}_seed{seed}.csv")
+        e1 = e1[e1.column == "body"].set_index(["target", "month_id"]).C
+        mine = g.set_index(["target", "month"]).C
+        worst = max(worst, float(np.abs(mine.values - e1.loc[mine.index].values).max()))
+    print(f"check 4: max |step-1 C - E-1 C| = {worst:.2e}")
+    if worst > 1e-12:
+        raise SystemExit("check 4 failed")
+
+
+def score(fc, hist, arms, out: Path):
+    """Score forecasts fc[(arm, seed, tg, step)] -> (13, ncell) against hist; write the five CSVs; return C per month."""
+    out.mkdir(parents=True, exist_ok=True)
     rows_c, rows_ap, rows_pct, res, stab = [], [], [], {}, []
     for tg in TARGETS:
         w = hist[tg]
@@ -136,7 +154,7 @@ def main(out: Path):
                         s0, n0 = acc.get(key, (0.0, 0))
                         acc[key] = (s0 + s_, n0 + n_)
                 res[(arm, seed, tg, k)] = acc
-            for arm in ("counter", "ranker"):
+            for arm in arms:
                 seeds = sorted(s for (a, s) in scored if a == arm)
                 vals = [np.mean([stats.spearmanr(scored[(arm, a)][i], scored[(arm, b)][i])[0] for i in range(13)])
                         for a, b in combinations(seeds, 2)]
@@ -144,15 +162,6 @@ def main(out: Path):
             print(f"done {tg} step {k}", flush=True)
     cm = pd.DataFrame(rows_c)
     cm.to_csv(out / "C_months.csv", index=False)
-    worst = 0.0  # check 4: step 1 reproduces E-1's per-month C exactly
-    for (arm, seed), g in cm[(cm.step == 1) & cm.arm.isin(["counter", "ranker"])].groupby(["arm", "seed"]):
-        e1 = pd.read_csv(E1 / "results_2026-12-05" / f"{arm}_seed{seed}.csv")
-        e1 = e1[e1.column == "body"].set_index(["target", "month_id"]).C
-        mine = g.set_index(["target", "month"]).C
-        worst = max(worst, float(np.abs(mine.values - e1.loc[mine.index].values).max()))
-    print(f"check 4: max |step-1 C - E-1 C| = {worst:.2e}")
-    if worst > 1e-12:
-        raise SystemExit("check 4 failed")
     pd.DataFrame(rows_ap).to_csv(out / "AP_occ_months.csv", index=False)
     pd.DataFrame(rows_pct).to_csv(out / "ap_percentiles_months.csv", index=False)
     pd.DataFrame(stab).to_csv(out / "seed_stability.csv", index=False)
@@ -162,6 +171,7 @@ def main(out: Path):
             e = G_EDGES if q == "Q1" else P_EDGES
             rr.append(dict(model=arm, seed=seed, target=tg, step=k, question=q, split=split, lo=e[b], hi=e[b + 1], n_pairs=n_, share_right=s_ / n_ if n_ else np.nan))
     pd.DataFrame(rr).to_csv(out / "resolution_curves.csv", index=False)
+    return cm
 
 
 if __name__ == "__main__":

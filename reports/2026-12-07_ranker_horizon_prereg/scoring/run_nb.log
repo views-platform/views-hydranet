@@ -1,0 +1,57 @@
+check 2 sb: 76 cells missing in history; deaths there in the complete pull: 0; max |history - complete pull| elsewhere: 0.0
+check 2 ns: 76 cells missing in history; deaths there in the complete pull: 0; max |history - complete pull| elsewhere: 0.0
+check 2 os: 76 cells missing in history; deaths there in the complete pull: 0; max |history - complete pull| elsewhere: 0.0
+check 1 counter 42 sb: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 42 ns: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 42 os: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 42 sb: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 42 ns: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 42 os: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 43 sb: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 43 ns: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 43 os: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 44 sb: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 44 ns: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 44 os: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 44 sb: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 44 ns: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 44 os: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 45 sb: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 45 ns: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 45 os: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 45 sb: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 45 ns: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 45 os: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 46 sb: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 46 ns: max |parquet - E-1 mean| = 0.00e+00
+check 1 counter 46 os: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 46 sb: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 46 ns: max |parquet - E-1 mean| = 0.00e+00
+check 1 ranker 46 os: max |parquet - E-1 mean| = 0.00e+00
+check NB step 1 = E-2 cache, seed 42 sb: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 42 ns: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 42 os: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 43 sb: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 43 ns: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 43 os: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 44 sb: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 44 ns: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 44 os: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 45 sb: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 45 ns: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 45 os: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 46 sb: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 46 ns: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 46 os: mu 0.0e+00, gate 0.0e+00
+done sb step 1
+done sb step 18
+done sb step 36
+done ns step 1
+done ns step 18
+done ns step 36
+done os step 1
+done os step 18
+done os step 36
+check counter = E-3: max |C diff| = 5.6e-17
+counter check failed
+ERROR conda.cli.main_run:execute(47): `conda run python nb_horizon.py results_nb_2026-12-11` failed. (See above for error)

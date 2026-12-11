@@ -312,3 +312,23 @@ AP at the 50/80/95th percentiles and resolution follow the same pattern: ranker 
 **Decision:** Simon's.
 
 **⛔ What this does NOT establish:** that ranking fails beyond step 1 (the rollout feedback is the likely cause, #692); anything about the gate (#679); any step other than 1, 18, 36.
+
+---
+
+## E-3 post-hoc · 2026-12-11 · NB model over the horizon (steps 1, 18, 36) · NOT PRE-REGISTERED, NO VERDICT
+
+Simon asked: "how much does the NB fall off as we go through the horizon?" Scored with the E-3 scorer (`horizon.score`, split from `horizon.main` after E-3) by `reports/2026-12-07_ranker_horizon_prereg/scoring/nb_horizon.py` → `scoring/results_nb_2026-12-11/`. NB columns from the body-mean dump, all 36 steps: `nb_body` (mu), `nb_gate`, `nb_model` (gate × mu). Checks: NB step 1 equals the E-2 cache exactly; count-body results equal E-3's (max difference 5.6e-17, float rounding; the check's threshold was 0 and was set to 1e-12 afterwards).
+
+Mean over 13 months, then over seeds (count body 5 seeds, NB 5 seeds); references taken at the origin:
+
+| measure | target | count body (1 / 18 / 36) | NB model, gate × mu (1 / 18 / 36) | 12-month mean at origin (1 / 18 / 36) |
+|---|---|---|---|---|
+| C, y > 0 | sb | 0.687 / 0.637 / 0.561 | 0.685 / 0.643 / 0.560 | 0.688 / 0.643 / 0.566 |
+| | ns | 0.673 / 0.600 / 0.567 | 0.674 / 0.610 / 0.591 | 0.694 / 0.633 / 0.609 |
+| | os | 0.598 / 0.562 / 0.510 | 0.598 / 0.564 / 0.497 | 0.606 / 0.563 / 0.507 |
+| occurrence AP*(y ≥ 1) | sb | 0.664 / 0.428 / 0.274 | 0.659 / 0.580 / 0.387 | 0.599 / 0.528 / 0.329 |
+| | ns | 0.528 / 0.288 / 0.281 | 0.528 / 0.343 / 0.340 | 0.442 / 0.298 / 0.286 |
+| | os | 0.237 / 0.098 / 0.065 | 0.232 / 0.161 / 0.108 | 0.145 / 0.099 / 0.075 |
+| seed stability | sb / ns / os | 0.30→0.26 / 0.12→0.06 / 0.24→0.20 | 0.78 / 0.81 / 0.74, unchanged over steps | — |
+
+Reading (post-hoc, suggests only): both fall off with the horizon. The NB model holds "where" clearly better than the count body at steps 18 and 36 (occurrence AP higher in 4/5 or 5/5 seeds on every target) and stays above the 12-month mean there; on ordering sizes (C) the two are level and neither beats the 12-month mean. The count body's loss at 18–36 includes its rollout explosion (#694).
