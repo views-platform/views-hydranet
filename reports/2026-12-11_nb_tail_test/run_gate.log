@@ -1,0 +1,47 @@
+check 2 sb: 76 cells missing in history; deaths there in the complete pull: 0; max |history - complete pull| elsewhere: 0.0
+check 2 ns: 76 cells missing in history; deaths there in the complete pull: 0; max |history - complete pull| elsewhere: 0.0
+check 2 os: 76 cells missing in history; deaths there in the complete pull: 0; max |history - complete pull| elsewhere: 0.0
+check NB step 1 = E-2 cache, seed 42 sb: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 42 ns: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 42 os: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 43 sb: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 43 ns: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 43 os: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 44 sb: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 44 ns: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 44 os: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 45 sb: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 45 ns: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 45 os: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 46 sb: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 46 ns: mu 0.0e+00, gate 0.0e+00
+check NB step 1 = E-2 cache, seed 46 os: mu 0.0e+00, gate 0.0e+00
+                    expected  observed  ratio   min   max
+target step group                                        
+ns     1    active   8556.04     11200   0.76  0.61  0.87
+            all     13029.34     13175   0.99  0.83  1.09
+            quiet    4473.30      1975   2.26  1.83  3.13
+       18   active   5567.70      8500   0.66  0.47  0.79
+            all      9124.57     11410   0.80  0.61  0.92
+            quiet    3556.87      2910   1.22  0.98  1.74
+       36   active   5567.52      9135   0.61  0.44  0.73
+            all      9122.60     13735   0.66  0.51  0.76
+            quiet    3555.07      4600   0.77  0.62  1.10
+os     1    active   4404.81      4040   1.09  0.88  1.36
+            all      9467.93      6230   1.52  1.27  1.74
+            quiet    5063.12      2190   2.31  2.00  2.58
+       18   active   2713.06      3350   0.81  0.62  1.07
+            all      6637.16      6700   0.99  0.81  1.14
+            quiet    3924.10      3350   1.17  1.00  1.35
+       36   active   2714.66      3355   0.81  0.62  1.07
+            all      6639.35      8045   0.83  0.67  0.95
+            quiet    3924.69      4690   0.84  0.71  0.96
+sb     1    active  19965.17     18790   1.06  0.92  1.29
+            all     28148.17     21170   1.33  1.10  1.62
+            quiet    8183.00      2380   3.44  2.54  4.70
+       18   active  15046.62     19035   0.79  0.66  1.04
+            all     21874.11     22545   0.97  0.77  1.25
+            quiet    6827.49      3510   1.95  1.37  2.84
+       36   active  15049.91     15825   0.95  0.79  1.25
+            all     21876.36     23155   0.94  0.75  1.22
+            quiet    6826.45      7330   0.93  0.66  1.36

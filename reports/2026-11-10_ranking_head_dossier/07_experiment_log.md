@@ -346,3 +346,19 @@ Reading (post-hoc, suggests only): both fall off with the horizon. The NB model 
   - shelving the ranking problem and keeping the NB;
   - the NB tail: whether the two NB parameters, read from the same last layer (a single 3×3 conv over 32 channels, softplus each; `HydraBNrecurrentUnet_06_LSTM4.py:213`), are too coupled, or whether the NB family itself is too light-tailed. Test step 1 started 2026-12-11 (below). If the family cannot do it, candidates: beta-negative binomial, generalised NB (NB-P), NB mixture;
   - whether to bring back the zero-truncated NB as the body (hurdle form), discarded earlier because its predictions exploded where conflict was never observed.
+
+### Note 2026-12-11: the NB models' gate does not over-fire over the horizon (post-hoc)
+
+Simon: "yes do the tests". Script `2026-12-11_nb_tail_test/gate_overfire.py`, log `run_gate.log`, rows `results_2026-12-11/gate_overfire.csv`. Five NB models of E-2, 13 origins, steps 1/18/36. Expected non-zero cells = sum of the dumped gate (16-pass mean); observed = cells with deaths > 0. "Quiet" = no deaths in the 12 months before the origin. Step-1 gate equals the E-2 cache (18 checks, all 0).
+
+Ratio expected/observed, pooled over seeds and origins (seed range in brackets):
+
+| target | step | all cells | active | quiet |
+|---|---|---|---|---|
+| sb | 1 | 1.33 (1.10–1.62) | 1.06 | 3.44 |
+| sb | 18 | 0.97 (0.77–1.25) | 0.79 | 1.95 |
+| sb | 36 | 0.94 (0.75–1.22) | 0.95 | 0.93 |
+| ns | 1 / 18 / 36 | 0.99 / 0.80 / 0.66 | 0.76 / 0.66 / 0.61 | 2.26 / 1.22 / 0.77 |
+| os | 1 / 18 / 36 | 1.52 / 0.99 / 0.83 | 1.09 / 0.81 / 0.81 | 2.31 / 1.17 / 0.84 |
+
+Reading: in total the gate is within about ±35% at every step, against 8–22× too many at step 18 in the earlier hurdle runs (truncated_nb 2026-08-24, gated_truncNB 2026-10-13). It over-fires in quiet cells at step 1 (sb 3.4×) and fires too little in active cells later. The gate's sums at steps 18 and 36 are almost identical (sb 21,874 vs 21,876): the gate stops changing after about step 18. Over-firing is therefore not a reason to rule out a hurdle on this model.
