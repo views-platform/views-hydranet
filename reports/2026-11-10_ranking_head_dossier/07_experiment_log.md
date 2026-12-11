@@ -374,3 +374,13 @@ Simon: "I expect the gate gets zeros versus non-zeros better than the body ... c
 | os | 1 / 18 / 36 | 0.257 / 0.180 / 0.121 | 0.122 / 0.068 / 0.051 | 0.232 / 0.161 / 0.108 | 0.145 / 0.099 / 0.075 | all seeds > 0 (0.053–0.172) |
 
 Reading (Simon, 2026-12-11: "really important"): the gate separates zero from non-zero better than the NB body at every step and target; multiplying in the body's zeros does not improve occurrence and mostly lowers it. With the gate-overfire note above: the gate alone has about the right count, the composed forecast about 2.5× too few non-zero cells (tail test step 2). Direction: the body should not produce zeros; the gate should own them.
+### Note 2026-12-11: NB tail test step 3 — the NB family fits the positive deaths worst; the discretised lognormal best
+Run as planned, no changes (`positive_family.py`, log `run_step3.log`, results `results_2026-12-11/step3/`). Checked before running: each family's probabilities sum to 1, tail functions equal direct sums, shifted NB wins on synthetic shifted-NB data.
+- **Held-out mean log score per positive cell-month, minus the shifted NB's** (mean over 5 seeds; in brackets the seed range):
+  - discretised lognormal: sb +0.023 / +0.030 / +0.135 (steps 1/18/36); ns +0.079 / +0.035 / +0.022; os +0.095 / +0.029 / +0.045. All 45 seed cases > 0.
+  - discrete extended GPD: sb +0.025 / +0.031 / +0.130; ns +0.070 / +0.024 / +0.018; os +0.053 / +0.016 / +0.036. All 45 > 0.
+  - zero-truncated NB: sb +0.005 / +0.017 / +0.029 (better than shifted NB); ns −0.025 / −0.001 / −0.016; os −0.022 / −0.031 / −0.063 (worse).
+- **Lognormal vs extended GPD:** lognormal ahead in all seeds for ns and os at every step and sb step 36 (+0.004 to +0.043); sb steps 1 and 18 within ±0.006, sign not consistent.
+- **Tail counts (test months, per seed):** observed ≥ 10: sb 560–640, ns 210–250, os 56–123; ≥ 100: sb 23–98, ns 13–28, os 1–11; ≥ 1000: sb 0–7. Expected / observed at ≥ 10: lognormal 0.87–1.09, extended GPD 0.95–1.17, shifted NB 1.06–1.44, truncated NB 1.00–1.43. At ≥ 100 the counts are too small to separate families (all between 0.1 and 4.8).
+- **Fitted tail index of the extended GPD:** median per target and step 0.44–0.91; some groups above 1 (sb step 36 up to 2.6), where the distribution has no finite mean.
+- Reading: the NB shape is the wrong shape for "how many, given at least one", at every step and target. The lognormal fits best or ties, with no infinite-mean risk. Shifted vs truncated NB is a toss-up (truncated better for sb, worse for ns/os).

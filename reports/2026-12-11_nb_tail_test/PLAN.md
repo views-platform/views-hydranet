@@ -66,3 +66,14 @@ Simon: "yes start with test 1". Question: which family best describes deaths giv
 - **Families, fitted by maximum likelihood per group (on the fit origins):** (a) zero-truncated NB (mu, theta); (b) shifted NB: y − 1 ~ NB(m, theta); (c) discretised lognormal truncated to y ≥ 1: P(y) ∝ Φ((ln(y+1) − m)/s) − Φ((ln y − m)/s); (d) discrete extended GPD (Naveau 2016 type 1, discretised as in Ahmad, Gaetan & Naveau): y − 1 has P(z) = G(z+1) − G(z), G(x) = [1 − (1 + ξx/σ)^(−1/ξ)]^κ, ξ > 0.
 - **Read:** (1) held-out mean log score per family (summed over groups, divided by the number of test positives); the difference to the shifted NB, mean over 5 seeds and its seed range; a difference counts as consistent only if all 5 seeds agree in sign. (2) Tail: expected (sum over test cell-months of P(Y ≥ t)) vs observed counts at t = 10, 100, 1000.
 - **What it cannot show:** how a retrained body would do. mu comes from a body trained with zeros, so the groups are imperfect; that is the same for all four families, so the comparison between families is fair, the absolute fit is not.
+
+## Result of step 3 · 2026-12-11 · the NB family fits the positive deaths worst; the discretised lognormal best
+Run as planned, no changes (`positive_family.py`, log `run_step3.log`, results `results_2026-12-11/step3/`). Checked before running: each family's probabilities sum to 1, tail functions equal direct sums, shifted NB wins on synthetic shifted-NB data.
+- **Held-out mean log score per positive cell-month, minus the shifted NB's** (mean over 5 seeds; in brackets the seed range):
+  - discretised lognormal: sb +0.023 / +0.030 / +0.135 (steps 1/18/36); ns +0.079 / +0.035 / +0.022; os +0.095 / +0.029 / +0.045. All 45 seed cases > 0.
+  - discrete extended GPD: sb +0.025 / +0.031 / +0.130; ns +0.070 / +0.024 / +0.018; os +0.053 / +0.016 / +0.036. All 45 > 0.
+  - zero-truncated NB: sb +0.005 / +0.017 / +0.029 (better than shifted NB); ns −0.025 / −0.001 / −0.016; os −0.022 / −0.031 / −0.063 (worse).
+- **Lognormal vs extended GPD:** lognormal ahead in all seeds for ns and os at every step and sb step 36 (+0.004 to +0.043); sb steps 1 and 18 within ±0.006, sign not consistent.
+- **Tail counts (test months, per seed):** observed ≥ 10: sb 560–640, ns 210–250, os 56–123; ≥ 100: sb 23–98, ns 13–28, os 1–11; ≥ 1000: sb 0–7. Expected / observed at ≥ 10: lognormal 0.87–1.09, extended GPD 0.95–1.17, shifted NB 1.06–1.44, truncated NB 1.00–1.43. At ≥ 100 the counts are too small to separate families (all between 0.1 and 4.8).
+- **Fitted tail index of the extended GPD:** median per target and step 0.44–0.91; some groups above 1 (sb step 36 up to 2.6), where the distribution has no finite mean.
+- Reading: the NB shape is the wrong shape for "how many, given at least one", at every step and target. The lognormal fits best or ties, with no infinite-mean risk. Shifted vs truncated NB is a toss-up (truncated better for sb, worse for ns/os).
