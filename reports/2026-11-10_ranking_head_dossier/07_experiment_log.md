@@ -332,3 +332,17 @@ Mean over 13 months, then over seeds (count body 5 seeds, NB 5 seeds); reference
 | seed stability | sb / ns / os | 0.30→0.26 / 0.12→0.06 / 0.24→0.20 | 0.78 / 0.81 / 0.74, unchanged over steps | — |
 
 Reading (post-hoc, suggests only): both fall off with the horizon. The NB model holds "where" clearly better than the count body at steps 18 and 36 (occurrence AP higher in 4/5 or 5/5 seeds on every target) and stays above the 12-month mean there; on ordering sizes (C) the two are level and neither beats the 12-month mean. The count body's loss at 18–36 includes its rollout explosion (#694).
+
+---
+
+## Notes · 2026-12-07 → 2026-12-11 · decisions and findings between E-2 and the tail test
+
+- **`dump_body_mean` kept for now** (Simon, 2026-12-07). Recorded on views-hydranet#690, which stays open so it is revisited.
+- **E-3 is not a fair test of the ranker beyond step 1** (Simon, 2026-12-11): the ranker's output is not a count, so feeding it back as the next month's input cannot resemble the real data-generating process. He had said so before; the session ran it anyway. Tracked as #692.
+- **The count body explodes in rollout in 1 of 5 seeds** (`calm`, seed 42: at step 36 the sb mean per cell is a median 47 over the 13 starts against a truth of 0.123; ns 6×; os fine), `quiet` drifts to about 2×, the other three stay near the truth. The NB models never explode; they sit below the truth (#691). Checked on all 13 starts and all three targets. Tracked as #694. The ADR-070 sample-feedback fix covers distributional bodies only; a point body still feeds back its mean.
+- **Correction to the E-2 reading:** "the NB loses at placement" holds for the NB *body* alone. The NB *gate* is level with the ranker body on occurrence AP at step 1 (sb 0.672 vs 0.674, ns 0.520 vs 0.545, os 0.257 vs 0.269; Checked). So the NB model as a whole is close to the ranker at step 1; the ranker's placement advantage is over the count body, not over the NB model.
+- **Open directions named by Simon, 2026-12-11, not started:**
+  - a direct multi-step forecaster instead of the autoregressive rollout, for the next HydraNet rather than this one; first an evaluation of what it would take;
+  - shelving the ranking problem and keeping the NB;
+  - the NB tail: whether the two NB parameters, read from the same last layer (a single 3×3 conv over 32 channels, softplus each; `HydraBNrecurrentUnet_06_LSTM4.py:213`), are too coupled, or whether the NB family itself is too light-tailed. Test step 1 started 2026-12-11 (below). If the family cannot do it, candidates: beta-negative binomial, generalised NB (NB-P), NB mixture;
+  - whether to bring back the zero-truncated NB as the body (hurdle form), discarded earlier because its predictions exploded where conflict was never observed.
