@@ -27,3 +27,15 @@ In the bins that hold the large events, no theta gets the expected count at t �
 - Anything beyond step 1.
 - Whether a different `mu` would fix it: `mu` is fixed at the model's value.
 - Anything about the model's own theta (not saved; that is step 2).
+
+## Result of step 1 as planned · 2026-12-11 · INCONCLUSIVE
+
+Script `tail_test.py`, output `results_2026-12-11/grid.csv` (5 seeds × 3 targets × 20 bins × 41 theta values). All large events (≥ 100 deaths) fall in the top mu bin (sb, os) or the top few (ns).
+
+- **Best-likelihood theta, pooled over bins, observed / expected cell-months:**
+  - sb: about 1 up to 30 deaths; 0.45–2.9 at ≥ 300; 3–104 at ≥ 1000 (only 2 such cell-months);
+  - ns: 1.2–2.4 at ≥ 100; 2.6–8.7 at ≥ 300;
+  - os: the reverse, expected far above observed (0.04–0.12 at ≥ 100).
+- **The planned criterion was too loose; a flaw in this plan.** "Expected zeros within 10% of observed zeros" allows about 3,800 cell-months of slack in a bin of 42,132 with about 38,000 zeros. That is almost as many as all the non-zero cell-months (about 4,100 in the sb top bin). Under it, sb and os look feasible in all 5 seeds; ns is not feasible at ≥ 100 in the top bin in 4 of 5 seeds.
+- **With a strict version** (expected *non-zero* cell-months within 10% of observed), no theta works in the sb top bin even for the share of non-zero cells. With mu fixed, that bin's means are the problem before the tail is: the bin spans a wide range of mu.
+- Reading: step 1 as designed cannot separate "the family is too light" from "the model's mu is off in the top bin". The sb/ns extreme events are underpredicted at the likelihood-best theta. os goes the other way.
