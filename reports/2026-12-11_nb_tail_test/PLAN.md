@@ -42,3 +42,6 @@ Script `tail_test.py`, output `results_2026-12-11/grid.csv` (5 seeds × 3 target
 
 ## Change · 2026-12-11 · step 1b (Simon: "I just want a valid test")
 Reason: step 1 could not separate the tail from the model's means (above). Step 1b: only the top 5% of cell-months by mu (where every large event sits), cut into 20 equal-count bins. In each bin, search a scale c on the model's mu (0.1–10, 21 values) and theta (41 values). Pass for a bin: some (c, theta) gives expected non-zero cell-months within 10% of observed AND expected counts ≥ observed at every threshold ≥ 100 that has events. A bin that fails means no NB following the model's ordering produces the observed tail there.
+
+## Result of step 1b · 2026-12-11 · the NB family is NOT the limit at step 1
+Every bin that holds events of ≥ 100 deaths (48 bin × seed × target cases) has some (scale, theta) that passes. With the model's own mean (scale 1), 14 of 48 pass. Passing theta values are small (sb 0.016–0.4, ns 0.006–0.16, os 0.0006–0.04), often with the mean scaled up (up to 10×). So an NB can produce the observed tail; the model's mean in the top cells and/or its theta are what fall short. Next: step 2, compare with the model's own theta.
