@@ -45,3 +45,8 @@ Reason: step 1 could not separate the tail from the model's means (above). Step 
 
 ## Result of step 1b · 2026-12-11 · the NB family is NOT the limit at step 1
 Every bin that holds events of ≥ 100 deaths (48 bin × seed × target cases) has some (scale, theta) that passes. With the model's own mean (scale 1), 14 of 48 pass. Passing theta values are small (sb 0.016–0.4, ns 0.006–0.16, os 0.0006–0.04), often with the mean scaled up (up to 10×). So an NB can produce the observed tail; the model's mean in the top cells and/or its theta are what fall short. Next: step 2, compare with the model's own theta.
+
+## Change · 2026-12-11 · step 2 uses the delivered draws
+Simon: yes to step 2. The model's theta is not saved (the dump holds mu and the gate only), and getting it exactly would mean changing views-hydranet and rerunning the models. Instead, from the 16 delivered step-1 draws per cell (the forecast's own predictive distribution, gate included, MC-dropout spread included):
+(i) the forecast's expected number of cell-months ≥ t per top-5% bin (mean over the 16 draws) against the observed number;
+(ii) the theta that best explains the draws per bin, with each cell's dumped gate and mu fixed: P(0) = 1 − g + g·p^theta, P(y > 0) = g·NB(y | mu, theta). Approximate: each draw comes from its own pass's mu and theta, not the 16-pass mean, which makes this theta lower (more dispersed) than the head's.
