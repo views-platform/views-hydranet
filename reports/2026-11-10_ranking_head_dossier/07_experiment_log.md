@@ -362,3 +362,15 @@ Ratio expected/observed, pooled over seeds and origins (seed range in brackets):
 | os | 1 / 18 / 36 | 1.52 / 0.99 / 0.83 | 1.09 / 0.81 / 0.81 | 2.31 / 1.17 / 0.84 |
 
 Reading: in total the gate is within about ±35% at every step, against 8–22× too many at step 18 in the earlier hurdle runs (truncated_nb 2026-08-24, gated_truncNB 2026-10-13). It over-fires in quiet cells at step 1 (sb 3.4×) and fires too little in active cells later. The gate's sums at steps 18 and 36 are almost identical (sb 21,874 vs 21,876): the gate stops changing after about step 18. Over-firing is therefore not a reason to rule out a hurdle on this model.
+
+### Note 2026-12-11: the gate finds occurrences better than the NB body, at every step (post-hoc)
+
+Simon: "I expect the gate gets zeros versus non-zeros better than the body ... can we just check that". Read from the existing post-hoc run `2026-12-07_ranker_horizon_prereg/scoring/results_nb_2026-12-11/AP_occ_months.csv` (E-2 NB models, scorer `horizon.score`, `battery_lib.ap_star`, y >= 1, all cells). Mean over 13 months and 5 seeds; the body is ranked by its 16-pass NB mean (theta not dumped, so this is close to, not exactly, ranking by the body's own P(Y>0)).
+
+| target | step | gate | NB body | gate × body | mean12 | gate − body, seed range |
+|---|---|---|---|---|---|---|
+| sb | 1 / 18 / 36 | 0.672 / 0.591 / 0.398 | 0.609 / 0.533 / 0.353 | 0.659 / 0.580 / 0.387 | 0.599 / 0.528 / 0.329 | all seeds > 0 (0.021–0.108) |
+| ns | 1 / 18 / 36 | 0.520 / 0.339 / 0.339 | 0.496 / 0.325 / 0.321 | 0.528 / 0.343 / 0.340 | 0.442 / 0.298 / 0.286 | step 18 all > 0; steps 1, 36 one seed slightly < 0 |
+| os | 1 / 18 / 36 | 0.257 / 0.180 / 0.121 | 0.122 / 0.068 / 0.051 | 0.232 / 0.161 / 0.108 | 0.145 / 0.099 / 0.075 | all seeds > 0 (0.053–0.172) |
+
+Reading (Simon, 2026-12-11: "really important"): the gate separates zero from non-zero better than the NB body at every step and target; multiplying in the body's zeros does not improve occurrence and mostly lowers it. With the gate-overfire note above: the gate alone has about the right count, the composed forecast about 2.5× too few non-zero cells (tail test step 2). Direction: the body should not produce zeros; the gate should own them.
