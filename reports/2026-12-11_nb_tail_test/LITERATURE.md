@@ -34,3 +34,9 @@ Cannon 2008 (Bernoulli–gamma rainfall; only cited inside Cannon 2015); single-
 - Only two attempts were real hurdles (gate on all cells, soft composition, truncated body on positives): `truncated_nb` (2026-08-24) and `gated_truncNB` (2026-10-13). Both failed because the gate over-fires, worst over the horizon (8–22× too many active cells at step 18), and because the truncated body's loss is about 35× the gate's on the shared trunk under the frozen 0.5/1.0 balance. The 2026-08 log calls the double-counted zero "an accidental brake" on that over-firing gate.
 - Most earlier attempts (June–July) emitted one point value P·E[y|y>0], were scored at horizon 1 only, and carried bugs (dead ReLU, expm1 runaway).
 - The per-regime split (stable zero / escalation / de-escalation) pre-registered for the 2026-07-28 window sweep was never reported.
+
+## Added 2026-12-11 (evening): how to make the body produce no zeros
+Simon asked for the most principled, most state-of-the-art and most robust ways, judged separately. Two subagent readings, full text with Read/Inferred labels:
+- `LIT_positive_part.md`: which distribution for Y | Y > 0 (check script `ztnb_check.py`).
+- `LIT_training_hurdle.md`: how to train and use the hurdle (joint loss, loss balance, extrapolation, gate calibration, feedback, scoring).
+Summary given to Simon in the session, 2026-12-11.
