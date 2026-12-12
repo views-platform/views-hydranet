@@ -69,6 +69,7 @@ TABLES = {
         {
             "calibration": {"train": (300, 313), "test": (314, 321)},
             "validation": {"train": (300, 321), "test": (322, 329)},
+            "forecasting": {"train": (300, 340), "test": (341, 344)},
         },
         n_steps=3,
     ),
@@ -346,6 +347,7 @@ def test_training_twice_on_the_same_data_gives_the_same_weights(trained, tmp_pat
     [
         "test_longer_than_forecast",
         "gap_before_the_test_set",
+        "validation_beside_calibration",
         "forecasting_file_with_later_months",
         "wide_grid",
     ],
@@ -425,8 +427,26 @@ def test_training_stops_when_the_entry_has_no_training_range(entry, tmp_path):
 
 @pytest.mark.parametrize(
     "broken_range",
-    [None, (300,), (300, 313, 321), "300-313", "31", ("first", "last")],
-    ids=["none", "one_month", "three_months", "text", "two_characters", "words"],
+    [
+        None,
+        (300,),
+        (300, 313, 321),
+        "300-313",
+        "31",
+        ("first", "last"),
+        (300.0, 313.0),
+        (300, "313"),
+    ],
+    ids=[
+        "none",
+        "one_month",
+        "three_months",
+        "text",
+        "two_characters",
+        "words",
+        "decimals",
+        "number_and_text",
+    ],
 )
 def test_training_stops_when_the_training_range_is_not_two_months(broken_range, tmp_path):
     """A range that cannot be read as (first month, last month) is refused, never interpreted."""
