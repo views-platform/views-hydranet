@@ -228,6 +228,10 @@ these archived scripts stop running as they are (two call it directly:
 
 Decided already: every past result carries an asterisk; reruns are chosen after the fix (2026-12-12).
 
+**Decided 2026-12-12, row 2 (forecasting):** Simon: "Yes. The forecasting models - using the forecasting partition - should be trained up the last month in the forecasting partition." [he wrote "petition"; read as partition]
+- Consequence for F5: forecasting uses the same rule as the other run types, the training end of its own partition entry. It does not pass "no bound". One rule for all three run types.
+- Open detail for the build (session's note, not Simon's): with the command-line month override, the forecasting frame ends at the override month, before the partition's training end (`views_pipeline_core/data/partitions.py:91-92`, Checked). The build must find how the override reaches views-hydranet and treat the override month as the training end in that case; test calendar C7 gets a second variant for it.
+
 ## 10 · Sources that the library does not hold
 
 Citations from the reviewers' memory, **unverified**. The first group would have answered a question
