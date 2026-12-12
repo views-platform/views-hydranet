@@ -87,6 +87,7 @@ TABLES = {
     "gap_before_the_test_set": Table(
         "calibration", {"calibration": {"train": (500, 509), "test": (513, 518)}}, n_steps=3
     ),
+    # Its data file also runs past the last test month, as a stale or wrongly fetched file would.
     "validation_beside_calibration": Table(
         "validation",
         {
@@ -94,6 +95,7 @@ TABLES = {
             "validation": {"train": (300, 321), "test": (322, 329)},
         },
         n_steps=3,
+        file_ends_at=333,
     ),
     "forecasting": Table(
         "forecasting",
@@ -104,15 +106,17 @@ TABLES = {
         n_steps=3,
     ),
     # A forecasting data file normally ends at the last training month. This one does not, as a
-    # stale or wrongly fetched file would not: the cut must hold for forecasting too.
+    # stale or wrongly fetched file would not: the cut must hold for forecasting too. Its test
+    # range does not start right after training, so "the last training month" and "the month
+    # before the first test month" are different months.
     "forecasting_file_with_later_months": Table(
         "forecasting",
         {
             "calibration": {"train": (150, 158), "test": (159, 164)},
-            "forecasting": {"train": (150, 167), "test": (168, 171)},
+            "forecasting": {"train": (150, 167), "test": (170, 173)},
         },
         n_steps=3,
-        file_ends_at=171,
+        file_ends_at=173,
     ),
     # The same for calibration: a file that runs past the last test month.
     "calibration_file_with_later_months": Table(
@@ -489,7 +493,27 @@ def months_of(frames_by_target: dict) -> list:
 
 
 def evaluate(run: Run) -> list:
-    """Evaluate the trained model through the real manager. One list of months per origin."""
+    """Evaluate the trained model the way a real run does. One list of months per origin.
+
+    A real run takes the streaming path: each origin's forecast is handed over as soon as it is
+    made. Only the reading of the saved model and the writing of the run record are replaced.
+    """
+    handed_over = []
+
+    def take(index: int, frames_by_target: dict) -> None:
+        handed_over.append((index, months_of(frames_by_target)))
+
+    with (
+        patch.object(run.manager, "_load_model_artifact", return_value=run.model),
+        patch.object(run.manager, "_write_emission_manifest"),
+    ):
+        run.manager._evaluate_model_artifact_streaming("standard", None, take)
+    assert [index for index, _ in handed_over] == list(range(len(handed_over)))
+    return [months for _, months in handed_over]
+
+
+def evaluate_in_memory(run: Run) -> list:
+    """The path a sweep takes: the model is passed in, all forecasts come back together."""
     by_target = run.manager._evaluate_sweep("standard", run.model)
     n_origins = {len(frames) for frames in by_target.values()}
     assert len(n_origins) == 1, f"the targets disagree on the number of origins: {n_origins}"
@@ -522,6 +546,12 @@ def test_evaluation_scores_exactly_the_test_months(name, trained):
     assert all(month > table.train[1] for months in scored for month in months)
 
 
+@pytest.mark.parametrize("name", ["test_longer_than_forecast", "validation_beside_calibration"])
+def test_a_sweep_scores_the_same_months_as_a_normal_run(name, trained):
+    scored = evaluate_in_memory(trained(name))
+    assert scored == every_forecast_that_fits_in_the_test_set(TABLES[name])
+
+
 @pytest.mark.parametrize("name", FORECAST)
 def test_the_forecast_covers_the_months_right_after_the_training_range(name, trained):
     table = TABLES[name]
@@ -549,6 +579,14 @@ def test_evaluation_stops_when_the_entry_has_no_test_range(tmp_path):
     run.manager._config[table.run_type] = {"train": table.train}
     with pytest.raises(ValueError, match="partition table"):
         evaluate(run)
+
+
+def test_a_forecast_stops_when_the_entry_has_no_training_range(tmp_path):
+    table = TABLES["forecasting_file_with_later_months"]
+    run = train(table, tmp_path)
+    run.manager._config[table.run_type] = {"test": table.test}
+    with pytest.raises(ValueError, match="partition table"):
+        forecast(run)
 
 
 def test_the_data_cannot_be_loaded_without_saying_where_it_ends(tmp_path):
