@@ -57,6 +57,11 @@ def test_a_flipped_volume_has_the_same_months():
     np.testing.assert_array_equal(handler.flip("W").month_ids(), np.arange(50, 55))
 
 
+def test_a_time_channel_that_does_not_hold_whole_months_is_refused():
+    with pytest.raises(ValueError, match="not a whole month"):
+        handler_for([100.0, 101.0, 101.5]).month_ids()
+
+
 def test_a_step_whose_cells_disagree_on_the_month_is_refused():
     handler = handler_for(range(431, 440))
     handler.data[4, 1, 2, 0] = 999.0

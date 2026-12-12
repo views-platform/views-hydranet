@@ -712,7 +712,13 @@ class VolumeHandler:
         """The month number of every step on the time axis, read from the time channel.
 
         This is what the volume holds, not what a config says it should hold (#695). Every cell of
-        a step carries the same month; a step whose cells disagree is refused.
+        a step carries the same month; a step whose cells disagree, or whose month is not a whole
+        number, is refused.
+
+        ⚠️ It cannot see a month that was missing from the data file. ``from_df`` numbers the
+        steps from the first to the last month it was given and leaves a missing month as zeros.
+        That is checked on the data frame, before the volume is built
+        (``HydranetManager._run_data_pipeline``).
         """
         t_idx = self.get_axis_idx("T")
         c_idx = self.get_axis_idx("C")
@@ -734,7 +740,16 @@ class VolumeHandler:
             )
             logger.error(err_msg)
             raise ValueError(err_msg)
-        return np.rint(lowest).astype(np.int64)
+        months = np.rint(lowest)
+        if not np.array_equal(months, lowest):
+            step = int(np.flatnonzero(months != lowest)[0])
+            err_msg = (
+                f"VolumeHandler Contract Violation: time step {step} holds {lowest[step]} in its "
+                f"'{self.time_col}' channel, which is not a whole month number."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        return months.astype(np.int64)
 
     @property
     def data(self) -> Union[np.ndarray, "torch.Tensor"]:

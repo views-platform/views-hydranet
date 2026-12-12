@@ -15,7 +15,7 @@ import json
 import logging
 import os
 from datetime import datetime
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -37,6 +37,26 @@ from views_hydranet.utils.utils import LOSS_REG_REGISTRY
 from views_hydranet.utils.volume_handler import VolumeHandler
 
 logger = logging.getLogger(__name__)
+
+
+def package_version() -> str:
+    """The version of the views-hydranet code that is running, for a saved model's record (#595).
+
+    The installed distribution's version is the answer only when the running code IS the
+    installed copy. Run from a checkout (``PYTHONPATH``, an editable install), the installed
+    metadata can be any older version, so the record says that instead of naming a version that
+    did not train the model. It never raises: it is called after a finished training run.
+    """
+    import views_hydranet
+
+    running_from = Path(views_hydranet.__file__).resolve().parent
+    try:
+        installed = distribution("views-hydranet")
+    except PackageNotFoundError:
+        return "source tree, not an installed package (no installed distribution)"
+    if Path(str(installed.locate_file("views_hydranet"))).resolve() == running_from:
+        return installed.version
+    return f"source tree, not the installed package (installed: {installed.version})"
 
 
 def train_model_artifact(
@@ -106,7 +126,7 @@ def train_model_artifact(
         train_months = getattr(model, "train_months", None)
         config_snapshot["train_months"] = None if train_months is None else list(train_months)
         # #595: the version of this package that trained and saved the model.
-        config_snapshot["package_version"] = version("views-hydranet")
+        config_snapshot["package_version"] = package_version()
         # ADR-081 (#633): persist the body; reload builds the head from it. A record written before
         # #633 states the three old settings instead and is read by `model_artifact_fetcher`.
         from views_hydranet.body.vocabulary import body_name

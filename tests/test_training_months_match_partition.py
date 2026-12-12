@@ -19,7 +19,8 @@ and the config carries it under the run type's name, as a real run's config does
 
 import json
 from dataclasses import dataclass
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -27,7 +28,9 @@ import pandas as pd
 import pytest
 import torch
 
+import views_hydranet
 from views_hydranet.manager.hydranet_manager import HydranetManager
+from views_hydranet.train import train_model
 from views_hydranet.train.train_model import train_model_artifact
 from views_hydranet.utils.config_initializer import ConfigInitializer, HydraNetConfig
 from views_hydranet.utils.curriculum import CurriculumLearner
@@ -526,13 +529,76 @@ def test_the_trained_model_carries_the_months_it_was_trained_on(name, trained):
     assert run.model.train_months == TABLES[name].train
 
 
+def without_months(frame: pd.DataFrame, months: list) -> pd.DataFrame:
+    return frame[~frame.index.get_level_values("month_id").isin(months)]
+
+
+def test_training_stops_when_a_month_is_missing_inside_the_data(tmp_path):
+    """The first and the last month are right, so the months the volume reports look right too:
+    a volume numbers its steps from first to last and fills a missing month with zeros."""
+    table = TABLES["test_longer_than_forecast"]
+    gone = [table.train[0] + 3, table.train[0] + 4]
+    with (
+        patch("views_hydranet.manager.hydranet_manager.train_model_artifact") as training,
+        pytest.raises(ValueError, match="has no rows for 2 month") as stopped,
+    ):
+        train(table, tmp_path, without_months(make_frame(table), gone))
+    assert str(gone) in str(stopped.value)
+    training.assert_not_called()
+
+
+def test_evaluation_stops_when_a_month_is_missing_inside_the_data(tmp_path):
+    table = TABLES["test_longer_than_forecast"]
+    run = train(table, tmp_path)
+    gappy = without_months(make_frame(table), [table.test[0] + 1])
+    gappy.to_parquet(tmp_path / f"{table.run_type}_viewser_df.parquet")
+    with pytest.raises(ValueError, match="has no rows for 1 month"):
+        evaluate(run)
+
+
+def test_a_run_stops_when_the_data_holds_no_month_it_may_use(tmp_path):
+    table = TABLES["test_longer_than_forecast"]
+    later = (table.train[1] + 1, table.frame[1])
+    with pytest.raises(ValueError, match="holds no month at or before"):
+        train(table, tmp_path, make_frame(table, later))
+
+
+def installed_as(monkeypatch, where, number="9.9.9"):
+    """Make the package look installed at `where`, with version `number`."""
+    found = SimpleNamespace(version=number, locate_file=lambda name: where)
+    monkeypatch.setattr(train_model, "distribution", lambda name: found)
+
+
+RUNNING_FROM = views_hydranet.__path__[0]
+
+
 @pytest.mark.parametrize("name", ["test_longer_than_forecast", "forecasting"])
-def test_the_saved_model_records_its_training_months_and_the_package_version(name, tmp_path):
+def test_the_saved_model_records_its_training_months_and_the_package_version(
+    name, tmp_path, monkeypatch
+):
+    installed_as(monkeypatch, RUNNING_FROM)
     table = TABLES[name]
     train(table, tmp_path)
     record = saved_record(tmp_path)
     assert record["train_months"] == list(table.train)
-    assert record["package_version"] == version("views-hydranet")
+    assert record["package_version"] == "9.9.9"
+
+
+def test_the_record_names_no_version_when_the_code_did_not_run_from_the_installed_package(
+    tmp_path, monkeypatch
+):
+    """Run from a checkout, the installed package can be any older version. Its number in the
+    record would name code that did not train the model."""
+    installed_as(monkeypatch, tmp_path / "site-packages" / "views_hydranet")
+    assert train_model.package_version() == (
+        "source tree, not the installed package (installed: 9.9.9)"
+    )
+
+    def not_installed(name):
+        raise PackageNotFoundError(name)
+
+    monkeypatch.setattr(train_model, "distribution", not_installed)
+    assert train_model.package_version().startswith("source tree, not an installed package")
 
 
 def test_the_record_is_measured_on_the_data_and_not_copied_from_the_config(tmp_path):
