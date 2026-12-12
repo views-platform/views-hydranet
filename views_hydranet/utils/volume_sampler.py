@@ -18,6 +18,10 @@ class VolumeSampler:
     """
     Mechanical tool for extracting spatiotemporal windows from a global VolumeHandler.
     Strictly follows instructions (target, threshold) provided by the strategic planner.
+
+    Every window spans ALL months of the handler it is given. The sampler never cuts in time:
+    the handler must already hold the training months and nothing else. The manager cuts it at
+    the partition's last training month (#695).
     """
 
     def __init__(self, handler: VolumeHandler, config: Dict[str, Any]):
@@ -54,15 +58,6 @@ class VolumeSampler:
             )
         self._select_anchor = entry["fn"]
         self.min_events = config["min_events"]
-
-    def get_train_volume(self) -> VolumeHandler:
-        """Slices off the test horizon while preserving the Ledger."""
-        steps = self.config["steps"]
-        if not steps:
-            return self.handler
-
-        total_t = self.handler.data.shape[self.handler.get_axis_idx("T")]
-        return self.handler.slice_time(0, total_t - len(steps))
 
     def _generate_window(
         self,
@@ -123,7 +118,7 @@ class VolumeSampler:
         Also returns the count of available 'busy' cells for logging.
         """
         # 1. Peek at qualified count for transparency
-        train_vh = self.get_train_volume()
+        train_vh = self.handler
         try:
             target_idx = train_vh.channel_map.index(target_name)
         except ValueError:

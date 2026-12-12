@@ -1811,8 +1811,7 @@ def training_loop(
     _fixed_set = _fixed_windows(handler, config, int(_n_fixed)) if _n_fixed else None
 
     # 1. Determine total steps upfront for a unified progress bar
-    train_vol_shape = sampler.get_train_volume().shape
-    seq_len = train_vol_shape[0]
+    seq_len = handler.shape[0]
     total_iterations = config["total_lessons"] * config["windows_per_lesson"] * (seq_len - 1)
 
     loss_history = []

@@ -79,12 +79,15 @@ class TestGreen:
         sampler = VolumeSampler(sampler_handler, _make_config())
         assert sampler is not None
 
-    def test_green_train_volume_excludes_horizon(self, sampler_handler):
-        """Train volume T shrinks by len(steps)."""
-        sampler = VolumeSampler(sampler_handler, _make_config(steps=[1, 2, 3]))
-        train_vh = sampler.get_train_volume()
-        expected_t = T - 3
-        assert train_vh.shape[0] == expected_t
+    @pytest.mark.parametrize("steps", [[], [1], [1, 2, 3]])
+    def test_green_window_spans_every_month_of_the_handler(self, sampler_handler, steps):
+        """The sampler never cuts in time (#695): whatever the forecast length, a window holds
+        every month of the handler it was given. Cutting at the partition's last training month
+        is the manager's job."""
+        sampler = VolumeSampler(sampler_handler, _make_config(steps=steps))
+        batch, _ = sampler.get_batch(TARGET, threshold=1, batch_size=1)
+        np.testing.assert_array_equal(batch[0].data[:, 0, 0, 0], sampler_handler.data[:, 0, 0, 0])
+        assert batch[0].shape[0] == T
 
     def test_green_batch_count(self, sampler_handler):
         """get_batch(batch_size=2) returns list of 2."""
@@ -124,12 +127,6 @@ class TestBeige:
         batch, _ = sampler.get_batch(TARGET, threshold=1, batch_size=1)
         assert batch[0].shape[1] == H
         assert batch[0].shape[2] == W
-
-    def test_beige_empty_steps_returns_full_volume(self, sampler_handler):
-        """steps=[] -> get_train_volume returns full T."""
-        sampler = VolumeSampler(sampler_handler, _make_config(steps=[]))
-        train_vh = sampler.get_train_volume()
-        assert train_vh.shape[0] == T
 
     def test_beige_no_busy_cells_random_fallback(self, sampler_handler):
         """Extreme threshold -> still returns batch via random fallback."""
@@ -203,16 +200,18 @@ class TestGreenCurriculumSamplerInteraction:
 
     def test_curriculum_high_threshold_triggers_fallback(self, sampler_handler):
         """
-        C-25 interaction test: curriculum naturally produces a threshold
-        that exceeds all cell activity, forcing sampler random-anchor fallback.
+        C-25 interaction test: a threshold above every cell's activity forces the sampler's
+        random-anchor fallback.
 
-        Uses roof_ratio=2.0 so the curriculum's own threshold = 2 * subject_max,
-        guaranteeing zero qualified cells without hardcoding a magic number.
+        The threshold is the curriculum's own busiest cell plus one, so no cell can reach it.
+
+        Until #695 this test took the curriculum's threshold as it came, and that threshold was
+        out of reach only because of the defect: the curriculum counted events over all months
+        of the handler while the sampler looked at a handler with the last `len(steps)` months
+        cut off. Both now read the same months, and the test below pins that.
         """
         from views_hydranet.utils.curriculum import CurriculumLearner
 
-        # Curriculum config: roof_ratio=2.0 makes threshold = 2 * subject_max
-        # at max intensity, which exceeds the maximum possible activity count
         curriculum_cfg = {
             "total_lessons": 10,
             "windows_per_lesson": 3,
@@ -226,11 +225,9 @@ class TestGreenCurriculumSamplerInteraction:
         curriculum = CurriculumLearner(curriculum_cfg, sampler_handler)
         sampler = VolumeSampler(sampler_handler, _make_config())
 
-        # At step 0 (max intensity), threshold = max_ratio * roof_ratio * subject_max
-        # = 1.0 * 2.0 * subject_max = 2 * subject_max → exceeds all activity
-        target, threshold = curriculum.get_lesson(0)
+        target, _ = curriculum.get_lesson(0)
+        threshold = int(curriculum.subject_maxima[target]) + 1
 
-        # Use the curriculum-provided threshold (not a magic number)
         batch, qualified = sampler.get_batch(target, threshold=threshold, batch_size=2)
 
         # Curriculum threshold exceeds any cell's activity → zero qualified
@@ -240,6 +237,30 @@ class TestGreenCurriculumSamplerInteraction:
         )
         # But batch should still be produced (random fallback)
         assert len(batch) == 2, f"Expected 2 windows from random fallback, got {len(batch)}"
+
+    def test_the_curriculums_hardest_threshold_is_reachable_in_the_samplers_data(
+        self, sampler_handler
+    ):
+        """The curriculum and the sampler count events over the same months (#695), so the
+        busiest cell the curriculum found is a cell the sampler can find too."""
+        from views_hydranet.utils.curriculum import CurriculumLearner
+
+        curriculum_cfg = {
+            "total_lessons": 10,
+            "windows_per_lesson": 3,
+            "min_ratio": 0.0,
+            "max_ratio": 1.0,
+            "slope_ratio": 0.5,
+            "roof_ratio": 1.0,
+            "min_events": 1,
+        }
+        curriculum = CurriculumLearner(curriculum_cfg, sampler_handler)
+        sampler = VolumeSampler(sampler_handler, _make_config())
+
+        threshold = int(curriculum.subject_maxima[TARGET])
+        _, qualified = sampler.get_batch(TARGET, threshold=threshold, batch_size=1)
+
+        assert qualified > 0
 
 
 # ---------------------------------------------------------------------------
@@ -381,9 +402,5 @@ class TestBeigeGeometricOverflow:
         window = batch[0]
         assert window.shape[1] == H
         assert window.shape[2] == W
-        # Data should match the full training volume (minus horizon steps)
-        train_vh = sampler.get_train_volume()
-        np.testing.assert_array_equal(
-            window.data[:, :, :, :],
-            train_vh.data[:, :, :, :],
-        )
+        # The window is the whole handler: every cell and every month.
+        np.testing.assert_array_equal(window.data, sampler_handler.data)

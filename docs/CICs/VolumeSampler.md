@@ -28,7 +28,7 @@ The `VolumeSampler` is the **Lens** of the HydraNet pipeline. Its primary purpos
 - **Anchor Selection (ADR-049):** Responsible for selecting geographic anchor coordinates via a configurable sampling strategy. The strategy is resolved from `SAMPLING_STRATEGY_REGISTRY` at construction time based on `config["sampling_strategy"]` (required, no default). `"threshold"` preserves the original hard-threshold behaviour. Alternative strategies (`power_law`, `boltzmann`, `sigmoid`) provide smooth probability distributions over the activity grid. See ADR-049 for mathematical definitions and selection guide.
 - **Deterministic Extraction:** Guarantees that spatial jitter and patch selection are deterministic for a given random seed and index.
 - **Absolute Anchoring:** Ensures that the `spatial_offset` of every extracted patch is correctly adjusted to preserve its global geographic identity.
-- **Training Volume Preparation:** Provides `get_train_volume()` to slice off the test horizon from the global volume while preserving the Ledger.
+- **No Cut in Time (#695):** Every extracted patch spans all months of the handler the sampler was given. The sampler never slices the time axis. The handler must already hold the training months and nothing else: `HydranetManager._train_model_artifact` cuts the data at the last training month of the run type's partition before the volume is built. (Until 2026-12 a method `get_train_volume()` dropped the last `len(steps)` months instead. That equals the partition's training range only when the test set is exactly as long as the forecast, and it let calibration models train on test months. It is removed.)
 
 ---
 

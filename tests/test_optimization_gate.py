@@ -114,7 +114,6 @@ class TestGreenOptimizationGate:
             planner.get_lesson.return_value = ("f1", 5)
 
             sampler = MockSampler.return_value
-            sampler.get_train_volume.return_value = handler
             sampler.get_batch.return_value = ([handler], 1)
 
             training_loop(config, model, criterion, optimizer, scheduler, handler, device)

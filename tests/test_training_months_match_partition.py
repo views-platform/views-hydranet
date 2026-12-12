@@ -300,10 +300,16 @@ def test_the_curriculum_counts_training_months_only(name, trained):
     in_training = frame[frame.month_id <= table.train[1]]
 
     def most_active_cell(rows: pd.DataFrame) -> dict:
-        return {
-            feature: float((rows[feature] != 0).groupby(rows.priogrid_gid).sum().max())
-            for feature in FEATURES
-        }
+        """Per subject, the largest number of months with an event in any one cell.
+
+        The curriculum's subjects are the three counts and their three occurrence flags. A flag
+        is set exactly when its count is above zero, so the two have the same number.
+        """
+        maxima = {}
+        for feature, flag in zip(FEATURES, OCCURRENCE):
+            months_with_event = (rows[feature] != 0).groupby(rows.priogrid_gid).sum()
+            maxima[feature] = maxima[flag] = float(months_with_event.max())
+        return maxima
 
     expected = most_active_cell(in_training)
     assert expected != most_active_cell(frame), "the frame cannot tell the two counts apart"

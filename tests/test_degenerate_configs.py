@@ -130,7 +130,6 @@ class TestBeigeMinimumViableTraining:
         criterion = (nn.MSELoss(), nn.BCEWithLogitsLoss(), mtl)
 
         mock_sampler = MagicMock()
-        mock_sampler.get_train_volume.return_value = MagicMock(shape=handler.shape)
         mock_sampler.get_batch.return_value = ([handler], 1)
 
         mock_planner = MagicMock()

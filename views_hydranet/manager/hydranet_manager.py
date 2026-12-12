@@ -126,7 +126,8 @@ class HydranetManager(ForecastingModelManager):
             Visual diagnostics engine for biopsy calls.
         partition_bound : int, optional
             If set, filters the DataFrame to ``time_col <= partition_bound``
-            before constructing the VolumeHandler (evaluation path).
+            before constructing the VolumeHandler. Training passes the last training month,
+            evaluation the last test month.
 
         Returns
         -------
@@ -186,7 +187,7 @@ class HydranetManager(ForecastingModelManager):
         # DIAGNOSTIC: Stage 2 (Transformation)
         viz.biopsy_dataframe(df, "Stage 2: Scaled DataFrame", features=plot_feats)
 
-        # Partition slicing (evaluation only)
+        # Partition slicing: the last month this run may use
         if partition_bound is not None:
             time_col = self.configs.get("time_col", "month_id")
             df = df[df[time_col] <= partition_bound]
@@ -232,6 +233,27 @@ class HydranetManager(ForecastingModelManager):
         # Authoritative Run Timestamp (ADR 026 / Visual Diagnostics)
         self.run_timestamp = datetime.now().strftime("%d%m%y_%H%M")
         logger.info(f"🕒 HydranetManager: Initialized run with timestamp {self.run_timestamp}")
+
+    def _partition_months(self, part: str) -> tuple[int, int]:
+        """First and last month of this run type's ``"train"`` or ``"test"`` range.
+
+        Read from the config, which carries the model's partition table under the run type's
+        name: ``config["calibration"]["train"] == (first, last)``. A run whose config does not say
+        which months it may use stops here.
+        """
+        run_type = self.configs["run_type"]
+        try:
+            first, last = self.configs[run_type][part]
+        except (KeyError, TypeError) as error:
+            err_msg = (
+                f"The config has no '{part}' month range for the run type '{run_type}'. It must "
+                f"carry the model's partition table (config_partitions.py) under "
+                f"config['{run_type}']['{part}'] as (first month, last month). Refusing to run "
+                f"without it: the months a run may use are never guessed."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg) from error
+        return int(first), int(last)
 
     def prepare_actuals_df(self, df: pd.DataFrame) -> pd.DataFrame:
         """
@@ -283,7 +305,11 @@ class HydranetManager(ForecastingModelManager):
         self._run_preflight_check()
 
         viz = VisualDiagnostics(self.configs, run_timestamp=self.run_timestamp)
-        handler, scaler, sniffer = self._run_data_pipeline(viz)
+        # Training ends where the partition says (#695). The data is cut at the last training
+        # month before the volume is built, so no later month reaches the sampler, the curriculum
+        # statistics or the weights.
+        _, train_last = self._partition_months("train")
+        handler, scaler, sniffer = self._run_data_pipeline(viz, partition_bound=train_last)
 
         # 5. Train
 
