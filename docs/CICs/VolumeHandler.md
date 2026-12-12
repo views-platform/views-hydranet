@@ -76,7 +76,7 @@ The `VolumeHandler` is the **Custodian** of spatiotemporal data. Its primary pur
 handler = VolumeHandler.from_df(df, config)
 
 # Temporal slicing and dimension reduction
-train_vh = handler.slice_time(0, total_t - len(steps))
+first_months = handler.slice_time(0, n_months)
 point_vh = pred_handler.collapse_to_point(method="arithmetic_mean")
 
 # Wrapping raw model outputs back into a Custodian

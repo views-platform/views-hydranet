@@ -25,6 +25,7 @@ The `HydranetManager` is the **Orchestrator** of the HydraNet pipeline. Its prim
 ## 3. Responsibilities and Guarantees
 
 - **Lifecycle Management:** Guarantees the correct sequence of operations for `Training`, `Evaluation`, and `Forecasting`.
+- **Training Ends Where the Partition Says (#695):** `_train_model_artifact` reads the run type's training range from the config (`config[run_type]["train"]`, the model's partition table) through `_partition_months("train")` and cuts the data at its last month before the volume is built. No month after it reaches the sampler, the curriculum statistics or the weights. A config without that entry stops the run with a `ValueError`.
 - **Dependency Handshake:** Responsible for initializing specialized components and performing the "Checksum" validation (ADR-009).
 - **Stateless Orchestration:** Guarantees that the manager does not store transformed data as internal state; data must flow through methods as `VolumeHandler` objects.
 - **Contract Enforcement:** Ensures that all inbound data and outbound predictions satisfy the VIEWS pipeline contracts.
@@ -80,7 +81,8 @@ actuals_df = manager.prepare_actuals_df(raw_df)
 # manager._evaluate_model_artifact_streaming()  → streaming evaluation via origin_sink callback
 # manager._evaluate_sweep(eval_type, model)→ sweep-iteration evaluation (in-memory model) → Dict[str, List[PF]]
 # manager._forecast_model_artifact()       → operational forecast → Dict[str, PF]
-# manager._run_data_pipeline(viz)          → shared data ingestion → (VolumeHandler, FeatureScaler, DataSniffer)
+# manager._run_data_pipeline(viz, partition_bound=last_month)  → shared data ingestion, cut at last_month → (VolumeHandler, FeatureScaler, DataSniffer)
+# manager._partition_months("train")       → (first, last) month of the run type's training range, from the config
 ```
 
 ---

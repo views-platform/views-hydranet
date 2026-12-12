@@ -322,8 +322,9 @@ def _apply_input_noise(
 
     ACCUMULATING, because rollout error accumulates and the paper's own ablation found random-walk
     noise beat i.i.d.: `keep` carries forward, so a dropped cell **stays dropped**. The caller
-    resets it every `time_steps` steps — a training window is 348 steps while deployment rolls 36,
-    and accumulating unbounded would leave 0.796^347 ~ 1e-35 of the input.
+    resets it every `time_steps` steps — a calibration training window is 336 steps (months
+    121-456; it was 348 before #695) while deployment rolls 36, and accumulating unbounded would
+    leave 0.796^335 ~ 1e-33 of the input.
 
     Only removes. It cannot manufacture occurrence (M45's lever), and it writes 0, where
     `log1p(0) = 0` is on-manifold — so the negative-log-count hazard cannot arise.
@@ -1811,8 +1812,7 @@ def training_loop(
     _fixed_set = _fixed_windows(handler, config, int(_n_fixed)) if _n_fixed else None
 
     # 1. Determine total steps upfront for a unified progress bar
-    train_vol_shape = sampler.get_train_volume().shape
-    seq_len = train_vol_shape[0]
+    seq_len = handler.shape[0]
     total_iterations = config["total_lessons"] * config["windows_per_lesson"] * (seq_len - 1)
 
     loss_history = []

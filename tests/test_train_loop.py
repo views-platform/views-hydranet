@@ -190,7 +190,6 @@ class TestBeige:
         from unittest.mock import patch
 
         mock_sampler = MagicMock()
-        mock_sampler.get_train_volume.return_value = MagicMock(shape=toy_handler.shape)
         mock_sampler.get_batch.return_value = ([toy_handler], 9)
 
         mock_planner = MagicMock()
@@ -244,7 +243,6 @@ class TestBeige:
         criterion = (nn.MSELoss(), nn.BCEWithLogitsLoss(), mtl)
 
         mock_sampler = MagicMock()
-        mock_sampler.get_train_volume.return_value = MagicMock(shape=toy_handler.shape)
         mock_sampler.get_batch.return_value = ([toy_handler], 9)
 
         mock_planner = MagicMock()

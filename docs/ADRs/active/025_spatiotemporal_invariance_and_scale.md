@@ -29,7 +29,8 @@ We enforce a strict asymmetry between training and inference scales, governed by
 ### 4. The Full Temporal Range Law
 *   **Invariant:** When sampling windows (tubes) for training, the Sampler MUST operate over the **Full Temporal Duration** of the provided training history.
 *   **Constraint:** Random sub-ranging (sampling a subset of months) is currently prohibited as it has not demonstrated performance improvements. 
-*   **Handshake:** The `VolumeSampler` must always use `history.slice_time(0, total_t)` (minus the test horizon) for extraction.
+*   **Handshake:** The `VolumeSampler` must always extract over every month of the history it is given. That history is the training history: the manager cuts the data at the last training month of the run type's partition before it reaches the sampler.
+*   **Amended 2026-12-12 (#695):** this line used to read "`history.slice_time(0, total_t)` (minus the test horizon)", and the sampler subtracted the forecast length (`len(steps)`) itself. The test set is longer than the forecast, so training reached into the test set. The sampler no longer subtracts anything.
 
 ## Consequences
 

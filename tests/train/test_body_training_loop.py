@@ -103,7 +103,12 @@ def _train(name, monkeypatch):
     torch.manual_seed(cfg["torch_seed"])
     model, criterion, optimizer, scheduler = make(cfg, device)
     initial = {k: v.clone() for k, v in model.state_dict().items()}
-    training_loop(cfg, model, criterion, optimizer, scheduler, _varied_handler(cfg), device)
+    # The weights were recorded when the sampler still dropped the last `len(steps)` months of
+    # whatever it was given (#695). The sampler no longer cuts, so the same months are cut here
+    # by hand, and the recorded weights stay as they were.
+    handler = _varied_handler(cfg)
+    handler = handler.slice_time(0, handler.shape[0] - len(cfg["steps"]))
+    training_loop(cfg, model, criterion, optimizer, scheduler, handler, device)
     assert used, "the loop never ran a training step"
     assert len(used) == len(seen) and all(u is b for u, b in zip(used, seen, strict=True)), (
         "a training step did not receive the body `train()` built"

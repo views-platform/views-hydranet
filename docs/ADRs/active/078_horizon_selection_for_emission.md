@@ -39,8 +39,9 @@ list, and every cell of the posterior becomes a row. The only per-origin gate an
 visualisation one, limited to the first origin.
 
 **The step list appears to select horizons and does not.** Inside this repository only its *length*
-is consumed — by the training-window slice, by a checksum against the declared count, and by the
-reproducibility record. The values are read nowhere on the inference path, and nothing checks that
+is consumed — by a checksum against the declared count, by the number of evaluation origins, and by
+the reproducibility record. (Until #695, 2026-12-12, the training-window slice consumed it too: it
+dropped the last `len(steps)` months. Training now ends at the partition's last training month.) The values are read nowhere on the inference path, and nothing checks that
 they are contiguous.
 
 So a configuration declaring a sparse step list produces that many **consecutive** horizons. What

@@ -20,6 +20,7 @@ from views_hydranet.manager.hydranet_manager import HydranetManager
 # Minimal config sufficient for the manager paths under test
 _CFG = {
     "run_type": "calibration",
+    "calibration": {"train": (1, 6), "test": (7, 10)},
     "model": "HydraBNUNet06_LSTM4",
     "time_col": "month_id",
     "id_col": "priogrid_gid",
@@ -123,7 +124,11 @@ class TestGreenArtifactMethodsDelegateToSharedPipeline:
             mock_pipeline.return_value = (MagicMock(), MagicMock(), MagicMock())
 
             mgr._train_model_artifact()
+            # Training hands the pipeline the partition's last training month (#695).
             mock_pipeline.assert_called_once()
+            assert mock_pipeline.call_args.kwargs == {
+                "partition_bound": _CFG["calibration"]["train"][1]
+            }
 
     def test_setup_evaluation_delegates(self, tmp_path):
         mgr = _mock_manager(tmp_path)
