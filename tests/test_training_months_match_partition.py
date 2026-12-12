@@ -41,6 +41,7 @@ class Table:
     n_steps: int
     height: int = 8
     width: int = 8
+    file_ends_at: int | None = None  # set when the data file runs past what the run type gets
 
     @property
     def train(self) -> tuple[int, int]:
@@ -59,7 +60,7 @@ class Table:
         because its test months lie in the future.
         """
         last = self.train[1] if self.run_type == "forecasting" else self.test[1]
-        return self.train[0], last
+        return self.train[0], self.file_ends_at or last
 
 
 TABLES = {
@@ -99,6 +100,18 @@ TABLES = {
         },
         n_steps=3,
     ),
+    # A forecasting data file normally ends at the last training month. This one does not, as a
+    # stale or wrongly fetched file would not: the cut must hold for forecasting too.
+    "forecasting_file_with_later_months": Table(
+        "forecasting",
+        {
+            "calibration": {"train": (150, 158), "test": (159, 164)},
+            "forecasting": {"train": (150, 167), "test": (168, 171)},
+        },
+        n_steps=3,
+        file_ends_at=171,
+    ),
+    # The grid is wider than the window, so WHERE a window is placed can differ between runs.
     "wide_grid": Table(
         "calibration",
         {"calibration": {"train": (9, 20), "test": (21, 27)}},
@@ -106,7 +119,7 @@ TABLES = {
         width=16,
     ),
 }
-WITH_TEST_MONTHS = [name for name, table in TABLES.items() if table.run_type != "forecasting"]
+WITH_LATER_MONTHS = [name for name, t in TABLES.items() if t.frame[1] > t.train[1]]
 
 
 def make_config(table: Table) -> dict:
@@ -232,13 +245,14 @@ class Run:
     """What one training run did."""
 
     window_months: list  # the month numbers of every window that was drawn
-    curriculum_maxima: dict  # the maxima the curriculum actually used
+    curriculum_maxima: list  # the maxima of every curriculum that was set up
     weights: dict
 
 
 def train(table: Table, root, frame: pd.DataFrame | None = None, config: dict | None = None):
     """Write the frame to disk, train through the real manager, report what happened."""
     frame = make_frame(table) if frame is None else frame
+    root.mkdir(parents=True, exist_ok=True)
     frame.to_parquet(root / f"{table.run_type}_viewser_df.parquet")
     manager = _Manager(make_config(table) if config is None else config, root)
 
@@ -262,9 +276,9 @@ def train(table: Table, root, frame: pd.DataFrame | None = None, config: dict | 
     ):
         model = manager._train_model_artifact()
 
-    assert len(learners) == 1
+    assert learners, "no curriculum was set up"
     weights = {name: value.clone() for name, value in model.state_dict().items()}
-    return Run(window_months, dict(learners[0].subject_maxima), weights)
+    return Run(window_months, [dict(learner.subject_maxima) for learner in learners], weights)
 
 
 def same_weights(one: dict, other: dict) -> bool:
@@ -293,27 +307,32 @@ def test_every_training_window_holds_exactly_the_training_months(name, trained):
         np.testing.assert_array_equal(months, np.arange(first, last + 1))
 
 
-@pytest.mark.parametrize("name", WITH_TEST_MONTHS)
+def most_active_cell_in_training(table: Table) -> dict:
+    """Per subject, the largest number of TRAINING months with an event in any one cell.
+
+    The curriculum's subjects are the three counts and their three occurrence flags. A flag is
+    set exactly when its count is above zero, so the two have the same number.
+    """
+    return most_active_cell(table, up_to=table.train[1])
+
+
+def most_active_cell(table: Table, up_to: int) -> dict:
+    rows = make_frame(table).reset_index()
+    rows = rows[rows.month_id <= up_to]
+    maxima = {}
+    for feature, flag in zip(FEATURES, OCCURRENCE):
+        months_with_event = (rows[feature] != 0).groupby(rows.priogrid_gid).sum()
+        maxima[feature] = maxima[flag] = float(months_with_event.max())
+    return maxima
+
+
+@pytest.mark.parametrize("name", WITH_LATER_MONTHS)
 def test_the_curriculum_counts_training_months_only(name, trained):
     table = TABLES[name]
-    frame = make_frame(table).reset_index()
-    in_training = frame[frame.month_id <= table.train[1]]
-
-    def most_active_cell(rows: pd.DataFrame) -> dict:
-        """Per subject, the largest number of months with an event in any one cell.
-
-        The curriculum's subjects are the three counts and their three occurrence flags. A flag
-        is set exactly when its count is above zero, so the two have the same number.
-        """
-        maxima = {}
-        for feature, flag in zip(FEATURES, OCCURRENCE):
-            months_with_event = (rows[feature] != 0).groupby(rows.priogrid_gid).sum()
-            maxima[feature] = maxima[flag] = float(months_with_event.max())
-        return maxima
-
-    expected = most_active_cell(in_training)
-    assert expected != most_active_cell(frame), "the frame cannot tell the two counts apart"
-    assert trained(name).curriculum_maxima == expected
+    expected = most_active_cell_in_training(table)
+    whole_file = most_active_cell(table, up_to=table.frame[1])
+    assert expected != whole_file, "the data cannot tell the two counts apart"
+    assert trained(name).curriculum_maxima == [expected]
 
 
 def test_training_twice_on_the_same_data_gives_the_same_weights(trained, tmp_path):
@@ -322,7 +341,15 @@ def test_training_twice_on_the_same_data_gives_the_same_weights(trained, tmp_pat
     assert same_weights(trained(name).weights, train(TABLES[name], tmp_path).weights)
 
 
-@pytest.mark.parametrize("name", ["test_longer_than_forecast", "gap_before_the_test_set"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "test_longer_than_forecast",
+        "gap_before_the_test_set",
+        "forecasting_file_with_later_months",
+        "wide_grid",
+    ],
+)
 def test_months_after_the_training_range_never_change_the_weights(name, trained, tmp_path):
     table = TABLES[name]
     frame = make_frame(table)
@@ -341,18 +368,70 @@ def test_the_first_and_the_last_training_month_change_the_weights(name, which, t
     assert not same_weights(trained(name).weights, train(table, tmp_path, frame).weights)
 
 
-def test_training_on_a_frame_cut_by_hand_gives_the_same_weights(trained, tmp_path):
+def test_months_after_the_training_range_never_change_the_loss_normalisation(tmp_path):
+    """With `loss_normalization: "initial"` (the setting of the models in use), a pass before
+    training measures the size of each loss on windows of its own, from a sampler and a curriculum
+    of its own. The result is divided into the loss, so it reaches the weights."""
+    table = TABLES["test_longer_than_forecast"]
+    config = {
+        **make_config(table),
+        "loss_normalization": "initial",
+        "loss_normalization_lessons": 1,
+    }
+    frame = make_frame(table)
+    changed = frame
+    for month in range(table.train[1] + 1, table.frame[1] + 1):
+        changed = with_changed_month(changed, month)
+    one = train(table, tmp_path / "one", frame, dict(config))
+    other = train(table, tmp_path / "other", changed, dict(config))
+
+    assert len(one.curriculum_maxima) > 1, "the pass before training did not run"
+    assert all(m == most_active_cell_in_training(table) for m in one.curriculum_maxima)
+    for months in one.window_months:
+        np.testing.assert_array_equal(months, np.arange(table.train[0], table.train[1] + 1))
+    assert same_weights(one.weights, other.weights)
+
+
+@pytest.mark.parametrize("name", ["test_longer_than_forecast", "wide_grid"])
+def test_training_on_a_frame_cut_by_hand_gives_the_same_weights(name, trained, tmp_path):
     """The months after the training range can be removed from the data without any effect."""
-    name = "test_longer_than_forecast"
     table = TABLES[name]
     frame = make_frame(table)
     cut = frame[frame.index.get_level_values("month_id") <= table.train[1]]
     assert same_weights(trained(name).weights, train(table, tmp_path, cut).weights)
 
 
-def test_training_stops_when_the_config_has_no_partition_for_the_run_type(tmp_path):
-    table = TABLES["test_longer_than_forecast"]
+@pytest.mark.parametrize(
+    "name", ["test_longer_than_forecast", "validation_beside_calibration", "forecasting"]
+)
+def test_training_stops_when_the_config_has_no_partition_for_the_run_type(name, tmp_path):
+    """The entries of the other run types stay in the config. None of them may be used instead."""
+    table = TABLES[name]
     config = make_config(table)
     del config[table.run_type]
-    with pytest.raises(ValueError, match="partition"):
+    assert any(other in config for other in ("calibration", "validation", "forecasting"))
+    with pytest.raises(ValueError, match="partition table"):
+        train(table, tmp_path, config=config)
+
+
+@pytest.mark.parametrize("entry", [None, {}, {"test": (314, 321)}], ids=["none", "empty", "test"])
+def test_training_stops_when_the_entry_has_no_training_range(entry, tmp_path):
+    table = TABLES["test_longer_than_forecast"]
+    config = make_config(table)
+    config[table.run_type] = entry
+    with pytest.raises(ValueError, match="partition table"):
+        train(table, tmp_path, config=config)
+
+
+@pytest.mark.parametrize(
+    "broken_range",
+    [None, (300,), (300, 313, 321), "300-313", "31", ("first", "last")],
+    ids=["none", "one_month", "three_months", "text", "two_characters", "words"],
+)
+def test_training_stops_when_the_training_range_is_not_two_months(broken_range, tmp_path):
+    """A range that cannot be read as (first month, last month) is refused, never interpreted."""
+    table = TABLES["test_longer_than_forecast"]
+    config = make_config(table)
+    config[table.run_type] = {"train": broken_range, "test": table.test}
+    with pytest.raises(ValueError, match="partition table"):
         train(table, tmp_path, config=config)

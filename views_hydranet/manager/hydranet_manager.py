@@ -8,6 +8,7 @@ It handles spatiotemporal data volumes and implements rolling-origin evaluation.
 
 import gc
 import logging
+import numbers
 import subprocess
 from datetime import datetime
 from importlib.metadata import version
@@ -242,18 +243,26 @@ class HydranetManager(ForecastingModelManager):
         which months it may use stops here.
         """
         run_type = self.configs["run_type"]
-        try:
-            first, last = self.configs[run_type][part]
-        except (KeyError, TypeError) as error:
+        entry = self.configs.get(run_type)
+        months = entry.get(part) if isinstance(entry, dict) else None
+        # Two whole numbers and nothing else. A string is refused on purpose: "12" would
+        # otherwise read as the months 1 and 2.
+        usable = (
+            isinstance(months, (tuple, list))
+            and len(months) == 2
+            and all(isinstance(month, numbers.Integral) for month in months)
+        )
+        if not usable:
             err_msg = (
-                f"The config has no '{part}' month range for the run type '{run_type}'. It must "
-                f"carry the model's partition table (config_partitions.py) under "
-                f"config['{run_type}']['{part}'] as (first month, last month). Refusing to run "
-                f"without it: the months a run may use are never guessed."
+                f"The config has no usable '{part}' month range for the run type '{run_type}' "
+                f"(found: {months!r}). It must carry the model's partition table "
+                f"(config_partitions.py) under config['{run_type}']['{part}'] as "
+                f"(first month, last month). Refusing to run without it: the months a run may "
+                f"use are never guessed."
             )
             logger.error(err_msg)
-            raise ValueError(err_msg) from error
-        return int(first), int(last)
+            raise ValueError(err_msg)
+        return int(months[0]), int(months[1])
 
     def prepare_actuals_df(self, df: pd.DataFrame) -> pd.DataFrame:
         """

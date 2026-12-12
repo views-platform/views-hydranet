@@ -28,8 +28,9 @@ jobs:
           activate-environment: views-hydranet-env
       # #695: named on its own line so that the build fails if this file is ever removed or
       # collects nothing (pytest exit codes 4 and 5). It is what proves that training uses
-      # exactly the months the partition's training range names.
-      - run: conda run -n views-hydranet-env python -m pytest tests/test_training_months_match_partition.py -q
+      # exactly the months the partition's training range names. Collected only here; the tests
+      # themselves run once, in the next step.
+      - run: conda run -n views-hydranet-env python -m pytest tests/test_training_months_match_partition.py --collect-only -q
       - run: |
           conda run -n views-hydranet-env python -m pytest tests/ \
             --ignore=tests/test_falsification_all_risks_identified.py \
