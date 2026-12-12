@@ -246,6 +246,10 @@ What this fixes in the plan:
 - **Change to part 7's plan:** calendar C9 copied the real numbers (121-456 / 457-504 / 36) into a views-hydranet test. That copy goes stale when views-models moves the partitions (it did on 2026-06-09). C9 is dropped. The real table is checked where it is used: guard G1 runs on every training run with the real config.
 - **Checked 2026-12-12 in views-models (`98cfcbd4`):** every model folder has its own copy of `config_partitions.py` (192 copies, 10 variants). The 37 HydraNet model folders all state the same ranges (121-456 / 457-504, 121-504 / 505-552), in 3 file variants. Nothing makes the copies agree. Not ours to change; candidate for the views-models issue in row 8.
 
+**Decided 2026-12-12, row 4 (saved model without a record of its training months):** Simon: "Yes we should refuse." Evaluation and forecasting refuse such a model. Every model saved before the fix is in this group.
+
+**Note from Simon, 2026-12-12 (run log / model card):** he wants a run log or model card in views-pipeline-core at some point. His caution: a run log is the truth about what was logged during training, not about what was trained; the two must be the same, and a run log alone does not guarantee that. Consequence for G1 and G2: the months written into the model's record are measured on the data that training draws its windows from, never copied from the config, and G1 stops the run when the measured months differ from the partition's training range. A later run log can copy from that record.
+
 ## 10 · Sources that the library does not hold
 
 Citations from the reviewers' memory, **unverified**. The first group would have answered a question
