@@ -232,6 +232,20 @@ Decided already: every past result carries an asterisk; reruns are chosen after 
 - Consequence for F5: forecasting uses the same rule as the other run types, the training end of its own partition entry. It does not pass "no bound". One rule for all three run types.
 - Open detail for the build (session's note, not Simon's): with the command-line month override, the forecasting frame ends at the override month, before the partition's training end (`views_pipeline_core/data/partitions.py:91-92`, Checked). The build must find how the override reaches views-hydranet and treat the override month as the training end in that case; test calendar C7 gets a second variant for it.
 
+**Decided 2026-12-12, row 3 (guards G1–G5):** Simon: "Yes."
+
+**Simon's statement of the partitions, 2026-12-12 (the specification the fix is built to):** calibration and validation each split into a training set and a test set; the test set is the last 48 months of the partition and the rest is training. Forecasting has no test set: the whole partition is training. Validation is calibration plus 48 months: its training set is the full calibration partition, its test set the next 48 months.
+
+**Requirement from Simon, 2026-12-12 (no month counts in the code):** "48 should also not be hard coded anywhere here. Everything need to ensure that the partitions are correct and that we can test that they are correct should be derivable [...] from one or more of the config files that gets defined in views models. [...] I don't want any month count and stuff hard-coded inside this model class. That'll just break down the road."
+
+What this fixes in the plan:
+
+- **Package code** reads three things and computes the rest. From the model's `config_partitions.py`: the training range and the test range of the run type. From `config_hyperparameters.py`: `steps` (and `time_steps`, which the config check already ties to `len(steps)`, `config_initializer.py:742`). From the command line: the run type. Test length is `test_end - test_start + 1`; the number of forecast origins is test length minus `len(steps)` plus 1 (`hydranet_manager.py:380-388`). No 36, 48, 13, 121 or 456 appears in package logic.
+- **Checked 2026-12-12:** a search of `views_hydranet/` for month counts next to time-related words found none in logic. The hits are comments, and one default `steps: int = 48` in a diagnostic helper (`utils/rollout_diagnostics.py:44`, not on the training or forecasting path).
+- **Tests** take a partition table and hyperparameters in the same format as the real files. They use small made-up tables, so a rule that only works for one set of numbers fails.
+- **Change to part 7's plan:** calendar C9 copied the real numbers (121-456 / 457-504 / 36) into a views-hydranet test. That copy goes stale when views-models moves the partitions (it did on 2026-06-09). C9 is dropped. The real table is checked where it is used: guard G1 runs on every training run with the real config.
+- **Checked 2026-12-12 in views-models (`98cfcbd4`):** every model folder has its own copy of `config_partitions.py` (192 copies, 10 variants). The 37 HydraNet model folders all state the same ranges (121-456 / 457-504, 121-504 / 505-552), in 3 file variants. Nothing makes the copies agree. Not ours to change; candidate for the views-models issue in row 8.
+
 ## 10 · Sources that the library does not hold
 
 Citations from the reviewers' memory, **unverified**. The first group would have answered a question
