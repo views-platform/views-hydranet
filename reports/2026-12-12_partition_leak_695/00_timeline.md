@@ -38,6 +38,8 @@ Forecasting is a separate, older problem: the same rule has always dropped the l
 - The first version of this file gave the January 2026 training range as 121–408 and the overlap as 12 months from 2026-01-28. Both wrong. The table had been 121–444 / 445–492 since 2025-10-20 at the latest, so training was 121–456; the overlap was 11 months with the 12 origins of `5851a9c`, and became 12 with the 13 origins of `290b2d3` (2026-03-03).
 - Not checked: which partition table applied between 2025-01-07 and 2025-10-20, and whether the single-origin evaluation of that period overlapped training (by the same arithmetic it did not: one origin on the last 36 months, training on everything before).
 
+- Found by the part 7 reviewer, Checked by me (`conflictNet/src/utils/utils.py:286,356`): in the original pipeline the training **targets** were cut (`views_vol[:-config.time_steps]`), but the choice of **where to place a training window** was not. `get_train_tensors` hands the uncut `views_vol` to `get_window_index`, which counts events per cell over all months, the 36 test months included. So "Overlap: None" in the first row holds for training targets only. Today's code has the same property in the curriculum statistics (`curriculum.py:62-77`); it is older than #695 and is not caused by it. Size of the effect: not measured.
+
 ## Open
 
 - Whether any run between 2026-01-28 and the datafactory migration received a shorter frame (Inferred: no; the code path is the same).
