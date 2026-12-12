@@ -251,5 +251,27 @@ this investigation could not answer from the library (rolling-origin evaluation 
 
 ## 11 · Independent attack on the central claim
 
-Pending: `10_falsify_month_ranges.md` (an independent reviewer tries to find any other place that
-derives a month range from something other than the partition table).
+Done 2026-12-12, report `10_falsify_month_ranges.md` (Read; I did not re-run its probes).
+
+**Verdict: no hard falsification.** With today's 37 HydraNet configs, one data file per run type and
+no override flag, the reviewer found no place outside part 2's list that changes the months used.
+The claim is false as a statement of completeness: four soft findings, none in views-hydranet's
+training path, each needing an unusual setting or touching records only.
+
+1. **Evaluation in views-pipeline-core** (`data/model_path.py:651-659`, `managers/evaluation/stage.py:273-311`, `modules/validation/adapter.py:423-474`): if a model's raw-data folder holds two cache files for one run type, the one with the later file name supplies the observed values, whatever its age; observed values that are 12 months short are accepted without warning; with fewer cells the join can score a forecast against another cell's value. None of the 15 HydraNet models with a cache on this machine has two files.
+2. **Sweep:** the number of forecast steps can come from the sweep file after the only check on it. All 37 sweep files say 36 today. After the fix the training cut no longer depends on the step count, so this stops affecting training months.
+3. **`--override_timestep`** writes a second, 37-month forecasting range into the run record; no reader found.
+4. **Records state a training range the model did not train on** (the saved metric record and the training-run config carry 121–456 for a model trained on 121–468). Guard G2 (measured months in the sidecar) is the answer inside views-hydranet.
+
+**Part 2 corrected:** the curriculum's threshold statistic (largest per-cell count of non-zero
+months) is inflated by more than part 2 said. Measured by the reviewer on one cached calibration
+frame (`keen_orbiter`, 121–504): sb 311 against 276 on the table's training months, ns 114 against
+84 (1.36×), os 178 against 158. 36 of the 37 configs use a sampling strategy that reads it. The fix
+removes this (F2: the curriculum only receives cut data).
+
+**Not covered by the attack:** no end-to-end run; views-evaluation, views-frames and the
+data-fetch service; ensembles containing HydraNet models; whether any real run ever had two cache
+files, an override month, or a swept step count.
+
+Findings 1 and 3 are in views-pipeline-core, which is shared. They are candidates for issues there
+(decision row 8).
