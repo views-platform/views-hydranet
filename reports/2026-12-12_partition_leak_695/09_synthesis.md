@@ -1,0 +1,251 @@
+# Part 9 · Synthesis: the training/test overlap (#695), the fix, the guards, and readable code
+
+Written 2026-12-12 by the main session from parts 0–8 in this folder. A claim marked **Checked**
+was checked by me in this session; **Read** means it comes from a reviewer's part and I did not
+re-check it; **Inferred** and **Estimated** as usual. Nothing here is approved. Section 9 lists
+the decisions, to be taken one at a time.
+
+## 1 · What happened
+
+- The training rule is "use every month of the data except the last 36". It was right while
+  evaluation meant one forecast over the last 36 months (Checked, part 0).
+- On 2026-01-28 (commit `5851a9c`) evaluation was changed to rolling forecast origins over a
+  48-month test period. The training rule was not changed. From then on training included test
+  months: 11 at first, 12 from 2026-03-03 (`290b2d3`); today 457–468 (Checked).
+- Forecasting runs have always dropped their latest 36 months, in the original code too (Checked).
+- In the original code and today, the choice of where to place training windows reads event counts
+  over all months, test months included. This is older than #695 (Checked, part 0 note; part 7).
+- Why nothing caught it (part 1, part 7):
+  - No test stated the requirement "training sees exactly the partition's training months". One
+    test restated the formula; others replaced the cutting code with a stand-in.
+  - Every earlier "no leakage" check read the partition table or the forecast months, never the
+    months training used.
+  - A saved model does not record its training months.
+  - When the January commit was made the repository had no automatic checks at all (Read, part 5).
+
+## 2 · The fix (what #695 needs, and nothing more)
+
+Parts 3, 4 and 5 arrived at the same change independently. No new class, file or layer.
+
+| # | Change | Where | Size (Read / Estimated) |
+|---|---|---|---|
+| F1 | Training asks the partition table for its last training month and passes it to the month filter that already exists. | `manager/hydranet_manager.py`, `_train_model_artifact` (:279) → `_run_data_pipeline` (:183-185) | +2 lines |
+| F2 | Delete the old rule. Everything downstream (window sampler, curriculum statistics, batch-norm recalibration) then only ever receives cut data. | `utils/volume_sampler.py:58-65`, `get_train_volume` | −9 lines |
+| F3 | The filter's month argument has no default, so a call that forgets it fails at once. | `_run_data_pipeline` signature | 7 test calls change |
+| F4 | Remove the silent fallback when the partition has no entry for a run type: stop with an error. | `_setup_evaluation` (:379-391) | 11 → 6 lines; 2 tests change |
+| F5 | Forecasting passes "no bound": the forecasting frame already ends at the last training month (`views_pipeline_core/data/partitions.py:84-92`, Checked), so training months = frame months. | forecast path in the manager | 1 line |
+| F6 | Correct the documents and the test that state the old rule. | `tests/test_volume_sampler.py:82-131`, `docs/CICs/VolumeSampler.md:31`, `docs/CICs/VolumeHandler.md:79`, ADR-078 :41-43 | text |
+
+F1 and F2 must go in one commit. F1 alone cuts twice and training loses 36 more months (Read,
+part 5).
+
+**Consequences to accept knowingly:**
+- Forecasting models will train on 36 more recent months. Production forecasts change.
+- The curriculum statistics will no longer read test months. So even where the old rule was right,
+  trained weights are not bit-identical to the old code unless the test months hold no events
+  (Read, part 7; prototype run by the reviewer).
+- Nine research scripts under `reports/` build their own sampler; two call the deleted function and
+  stop running (Read, part 3). They are archived work and stay as they are.
+
+## 3 · How we know the fix works and breaks nothing else
+
+From part 7. Five tests in one new file, about 15 seconds, no new dependency. They read the months
+at the point where training consumes its windows, on the real route from a data file to a training
+step, with no stand-in on the way.
+
+| Test | In one sentence |
+|---|---|
+| J1 | Every training window holds exactly the partition's training months (equality, not "at most"). |
+| J2 | The curriculum statistics come from exactly those months. |
+| J3 | Train, then evaluate: for every origin, no scored month is a training month; the first scored month is the first test month. |
+| P1 | Changing a test month never changes the trained weights; changing the first or last training month must. |
+| J4 | Training stops when the partition has no entry for the run type. |
+
+J1 and J2 run over nine small calendars chosen so that every wrong rule gives a different number,
+plus the real one (121–456 / 457–504 / 36). A prototype of these tests on today's code reports the
+defect: 121–468 for windows, 121–504 for statistics (Read, part 7).
+
+Then, in this order:
+1. **Write the expected effect before the first run** (which months, which tests flip, what changes in the weights).
+2. **Old against new.** On a calendar where the old rule was right, old and new code select the same window months. Where it was wrong, the new code follows the partition.
+3. **Nothing else changed.** The existing weight recording (`tests/golden/body_loop_golden.json`) still matches exactly when its data is cut to the same months (a prediction; Read, part 7).
+4. **Delete the fix, watch the tests fail.** Revert F1/F2 and confirm J1, J3 and P1 go red.
+5. **Mutation run by an independent reviewer** in a separate working copy: 21 hand-written wrong versions of the code (off by one month, inclusive/exclusive end, train and test swapped, old rule restored, argument ignored, sampler cut but not the statistics, wrong run type's entry, …). 17 must be caught; the other 4 are listed with the reason no test can catch them. Plus a mechanical pass over the changed lines.
+6. **Simon merges.** Not the session.
+
+## 4 · What keeps it from coming back
+
+Part 6's finding: standard ML-operations practice, as usually written, would not have caught this.
+Recording "the dataset was 121–504" is true and hides the cut. What works is measuring months on
+the data training actually draws from, recording that, and comparing measured values.
+
+| # | Guard | Where | Size (Estimated) |
+|---|---|---|---|
+| G1 | Training measures first month, last month and count on the data it draws windows from, logs them, and stops before the first step if they differ from the partition's training range. | training set-up | ~15 lines |
+| G2 | The saved model's sidecar file records those measured months and the package version. | `train/train_model.py:77-129` | ~15 lines |
+| G3 | Evaluation refuses a model whose recorded last training month is not before the first scored month. Today that would read 468 against 457. | `_setup_evaluation` | ~15 lines |
+| G4 | Forecasting logs the gap between the frame's last month and the model's last training month, and stops above a limit. The FAO run had a gap of 36. | forecast path | ~10 lines |
+| G5 | One extra line in the automatic checks runs the five tests by name, so deleting one makes the check fail. | `.github/workflows/ci.yml` | 1 line |
+
+Together about 60–70 lines in existing files. G3 is the only guard that covers a model trained by
+one version of the code and evaluated by another (parts 4, 5, 6 agree).
+
+Found on the way, not part of #695 (each would be its own small issue):
+- The automatic checks run only on pull requests and pushes to `main` and `development`; a research branch is never checked (Checked).
+- The release workflow runs no tests (Read, part 7).
+- The "minimum number of tests" check expects 287; the suite has about 3,100, so it cannot notice deleted tests (Checked: 287 in `tests/conftest.py`).
+- 22 test files skip silently if `views_pipeline_core` fails to import (Read, part 7).
+- 3 tests fail on this branch today; by name they check documents (Read, part 7; not investigated).
+
+## 5 · Readable code (a separate piece of work; never rides in on the fix)
+
+From part 8. No file has to move for #695 to be fixed. The proposal is seven steps, each one
+commit that one `git revert` undoes, and then it ends.
+
+| Step | What | Risk |
+|---|---|---|
+| A1 | Shorten 4 long incident-history comments on the path the fix touches. | none: the parsed code is identical before and after |
+| B1 | Shorten the other 27 long comment blocks in the four long files on the path. Rule: keep one to three lines of reason in the code, with a pointer to the issue, register entry or test that holds the history. | none, same check |
+| B2 | A list of sections at the top of the three longest files; the manager's constructor moved to the top. | very low |
+| B3 | Move the three files that decide what training sees from `utils/` to `train/`. | import lines in 3 package files, 9 test files |
+| B4 | Move the five forecasting files to a new `forecast/` folder. | 102 import lines in 43 test files |
+| B5 | Move the six data files to a new `data/` folder. | 86 import lines in 47 test files |
+| stop | After B5. `utils/` goes from 34 files and 61% of the lines to 20 files and about 33%. | |
+
+Left alone, with reasons, in part 8 section 6: the architecture file, `volume_handler.py`,
+`config_initializer.py`, `visual_diagnostics.py`, and most small files.
+
+**Where the reviewer and Simon's wish part ways.** Simon asked for code that is not "hidden away in
+source files of thousands of lines". The reviewer recommends not splitting `training_engine.py`
+(1,970 lines) or `hydranet_inference.py` (1,619 lines): 42 test files import the first by path, 11
+tests patch it by text, and one test checks that something is absent from that file's text and
+would keep passing while looking at the wrong file after a split (Read, part 8). That is a reason
+a split is risky, not a reason it can never be done. It is decision 7 below.
+
+## 6 · What we will not do, and why
+
+All rejected because they add machinery without removing a demonstrated source of bugs here:
+a new "training window" class or partition class (pipeline-core already has an unused one,
+`PartitionSet`); a translation layer between pipeline and model package; moving the cut into
+views-pipeline-core; Strategy or Template Method patterns; an import-rule checker (it would have
+passed on the January code); a data-validation library, experiment-tracking server or
+data-versioning tool; a property-testing library; a mutation-testing tool; a data hash in the
+sidecar (left out for now).
+
+## 7 · Past results touched by the overlap
+
+**Simon's decision (2026-12-12):** every past result carries an asterisk. Nothing is re-read or re-scored now. Configurations of interest are rerun after the fix and the code work are done and shown to hold. This section is the working list for that later choice, not a plan to salvage numbers.
+
+**The rule (arithmetic from the Checked training range 121–468).** A calibration forecast for origin
+`f` (first forecast month, 457…469) at step `k` is scored on month `f + k − 1`. That month was a
+training target when `f + k − 1 ≤ 468`. So step `k` has `min(k, 13)` clean origins out of 13:
+
+| step | origins scored on a training month | clean origins |
+|---|---|---|
+| 1 | 12 (457–468) | 1 (469) |
+| 6 | 7 | 6 |
+| 12 | 1 | 12 |
+| 13–36 | 0 | 13 |
+
+78 of the 468 origin–step pairs are touched, all at steps 1–12. Validation is the same picture
+shifted by 48 months (training 121–516, origins 505…517). Inferred, not run on a validation model.
+
+**Which way the bias goes.**
+- Model against a reference that is not trained (last month, 12-month mean): the model is favoured
+  at steps 1–12. Size unknown.
+- Model against model (ranker against count body, NB against count body): both sides saw the same
+  months. The sign of the bias on the difference is unknown.
+- Hypothesis, not a finding: the effect may be small, because the count body at step 1 (12 of 13
+  months in training) still only ties the 12-month mean on Harrell's C (sb 0.687 against 0.688,
+  E-1/E-3). Test that would settle it without retraining: score steps 1–12 per origin with the E-3
+  scorer and compare model-minus-reference skill between touched and clean origins at the same
+  step. Confounded by calendar month; the references partly control for that. The clean test is a
+  retrained model after the fix.
+
+**Results in the experiment log (`reports/2026-11-10_ranking_head_dossier/07_experiment_log.md`).**
+All use calibration models trained with the defect (Checked on an E-2 NB model's run log; the E-1
+models use the same code path at 0.1.16, Inferred).
+
+| Result | Steps | Touched? |
+|---|---|---|
+| E-1 (ranker against count body, Harrell's C) and its post-hoc battery | 1 | Yes: 12 of 13 months |
+| E-2 (NB arm) | 1 | Yes: 12 of 13 months |
+| E-3 (ranker against count body over the horizon) | 1, 18, 36 | Step 1 yes; steps 18 and 36 clean |
+| E-3 post-hoc (NB over the horizon) | 1, 18, 36 | Step 1 yes; 18 and 36 clean |
+| Gate over-firing; gate against NB body on occurrence | 1, 18, 36 | Step 1 yes; 18 and 36 clean |
+| Tail test step 3 (positive-part families) | 1, 18, 36 | Step 1: all 6 scored origins (458, 460, …, 468) and 6 of 7 fit origins are training months. 18 and 36 clean |
+| Tail test step 4 (gate recalibration) and the pos_weight follow-up | 1, 18, 36 | As step 3 |
+| Check 1 (start rates, training against test years) | data only | No model involved. Its "training" label (133–456) is the stated range, not what the models saw |
+| Check 2 (curriculum window rates) | data only | Re-creates the sampler on 121–456. The real sampler drew from 121–468, and the curriculum maxima from 121–504 |
+
+**What survives as it stands:** every step-18 and step-36 number. **What must be re-read after a
+fixed retrain:** every step-1 number, most of all any comparison of a model with a non-trained
+reference.
+
+**Older work.** Any score at forecast months 1–12 on the calibration or validation partition, from
+a model trained after 2026-01-28 (commit `5851a9c`), is touched in the same way. This project
+reports at t0 / t17 / t35, so the t0 column of those programmes is touched and t17 / t35 are not.
+The list of programmes is not enumerated here; that is a decision for Simon (how far back to
+re-read).
+
+**Production.** Forecasting models never trained on their latest 36 months (Checked on one
+delivered run, `purple_alien`, 2026-11-25: training ended 2023-10 for a frame ending 2026-10).
+
+**Research scripts that describe "what training saw" (found by the part 3 reviewer).** Nine
+scripts under `reports/` build a `VolumeSampler` themselves (Read from part 3). At least five
+first filter the frame to months 121–456 and then go through the sampler, which removes 36 more.
+Checked by me on one: `reports/2026-10-13_composition_arm_outcome/r2_loss_scale.py:21-23,130`
+says "months 121-456 minus the 36-step horizon = 121-420 ... the population training actually
+saw". Production calibration training saw 121–468. So those scripts measured a window population
+48 months shorter than the real one. Whether that changes any of their conclusions is not known;
+the size of the difference has not been measured. After the fix, `get_train_volume` is gone and
+these archived scripts stop running as they are (two call it directly:
+`2026-10-18_gate_underdispersion_prereg/results/e6c_power.py`, `e7_bn_window_screen.py`).
+
+
+## 8 · Records to correct once the fix is in
+
+- Risk register: C-217 and the cluster-16 row say the partition is verified; add an entry for #695.
+- Dossiers of 2026-07-25 (§7) and 2026-08-15: "no leakage" statements.
+- `partition_audit.py:126-134`: it checks declared months only.
+- `docs/CICs/VolumeSampler.md:31`, `docs/CICs/VolumeHandler.md:79`, ADR-078 :41-43 (F6).
+- `PLAN.md`, parts 1 and 2 say 64 package files; it is 65 (Read, parts 5 and 8).
+- Part 2 calls the curriculum statistics a consequence of #695; they are older (section 1).
+- Part 4 quotes the January 2026 table from the first version of part 0 (396/408); the corrected values are 444/456. Its arithmetic is unaffected.
+
+## 9 · Decisions for Simon (one at a time)
+
+| # | Decision | Yes means | No means | Recommendation |
+|---|---|---|---|---|
+| 1 | Approve the fix F1–F6 as an epic, with the tests and the mutation run of section 3. | A branch off `development`; I build it in that order; you merge. | #695 stays open; no model is retrained. | Yes |
+| 2 | Forecasting models train up to the last observed month. | Production forecasts change (36 more recent months of training). | Forecasting keeps the old rule on purpose; a second rule stays in the code. | Yes |
+| 3 | Guards G1–G5. | ~60–70 more lines; every new model carries its training months; evaluation checks them. | The fix is guarded by tests only; a model trained by old code can still be evaluated unnoticed. | Yes, in the same epic, after the fix is green |
+| 4 | A saved model with no record of its training months: refuse to evaluate it, or warn. | Refuse: every model trained before the fix must be retrained before it can be evaluated through the package. | Warn: old models still evaluate, with a warning in the log. | Refuse (it matches the asterisk decision) |
+| 5 | The limit for G4: how many months may lie between a model's last training month and the forecast start. | A number, e.g. 0 or 1. | No limit: the gap is only logged. | Simon's call; I do not know how forecasting runs are scheduled |
+| 6 | Keep the 17 wrong versions as a small script (~70 lines) that is re-run when the guarded lines change. | One more file to keep. Re-running is one command. | They are replayed by hand before a release, which in practice may not happen. | Yes. This goes against the 2026-11-15 decision "no new mutation tooling"; it is a list, not a tool, but it is your rule to bend |
+| 7 | Readable code: do steps A1–B5, and decide on splitting the two largest files. | (a) A1–B5 only; (b) A1–B5 and then a split, planned separately with its own safety checks. | Leave the layout as it is. | (a) now; plan (b) only after the fix has held for a while |
+| 8 | File two issues on other repositories: views-models (the forecasting test range is 37 months, not 36; no HydraNet code reads it) and views-pipeline-core (the training hook's documentation names a method that does not exist). | I open them. | Nothing is filed. | Yes for views-models; pipeline-core is shared with others, so your call |
+
+Decided already: every past result carries an asterisk; reruns are chosen after the fix (2026-12-12).
+
+## 10 · Sources that the library does not hold
+
+Citations from the reviewers' memory, **unverified**. The first group would have answered a question
+this investigation could not answer from the library (rolling-origin evaluation design and leakage).
+
+- Kaufman et al. 2012, Leakage in data mining, doi:10.1145/2382577.2382579
+- Kapoor & Narayanan 2023, Leakage and the reproducibility crisis, doi:10.1016/j.patter.2023.100804
+- Tashman 2000, Out-of-sample tests of forecasting accuracy, doi:10.1016/S0169-2070(00)00065-0
+- Bergmeir & Benítez 2012, doi:10.1016/j.ins.2011.12.028; Bergmeir, Hyndman & Koo 2018, doi:10.1016/j.csda.2017.11.003
+- Cerqueira et al. 2020, doi:10.1007/s10994-020-05910-7
+- Sculley et al. 2015 (NeurIPS version; the library has the 2014 workshop paper)
+- Papadakis et al. 2019, Mutation testing advances, doi:10.1016/bs.adcom.2018.03.015
+- Petrović et al. 2021, doi:10.1109/TSE.2021.3107634; Just et al. 2014, doi:10.1145/2635868.2635929
+- Khorikov 2020, Unit Testing, ISBN 9781617296277
+- Parnas 1972, doi:10.1145/361598.361623; Garlan et al. 1995, doi:10.1109/52.469757
+- Adkins et al. 2020, ch. 6 (only ch. 2 and 13 are in the library)
+
+## 11 · Independent attack on the central claim
+
+Pending: `10_falsify_month_ranges.md` (an independent reviewer tries to find any other place that
+derives a month range from something other than the partition table).

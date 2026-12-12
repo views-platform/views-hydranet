@@ -432,3 +432,6 @@ Simon, 2026-12-12: "we need to put a big bad asterisk on any past results, and t
 - Applies to every result in this log and to earlier programmes scored on models trained since 2026-01-28: training included test months (11 from 2026-01-28, 12 from 2026-03-03; today 457–468).
 - By arithmetic, forecast steps 1–12 are touched and steps 13–36 are not. The asterisk is on everything all the same, until a rerun.
 - Nothing is re-read or re-scored now. Which configurations are rerun is decided after the #695 fix and the code work are done and shown to hold. The working list of touched results is `reports/2026-12-12_partition_leak_695/09_synthesis.md`.
+
+### Note 2026-12-12: #695 investigation, wave 2 done and synthesis written
+Parts 3–8 (design patterns, integration, architecture, ML operations, tests and mutation, readable code) are in `reports/2026-12-12_partition_leak_695/`, with the synthesis `09_synthesis.md` (fix F1–F6, tests J1–J4 and P1, guards G1–G5, seven readability steps, eight decisions for Simon). Corrections made on the way: the overlap was 11 months from 2026-01-28 and 12 from 2026-03-03; the January training range was 121–456, not 121–408; window placement read test months in the original code too. Nothing is approved or built. An independent attack on the claim "no other place derives a month range" is running (`10_falsify_month_ranges.md`).
