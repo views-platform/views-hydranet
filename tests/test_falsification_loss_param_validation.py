@@ -56,7 +56,9 @@ class TestF5_CICFieldCountDrift:
         # +trajectory_shared_grad_probe -> 97
         # #729 (2026-12-03): +trajectory_fixed_windows -> 98
         # #729 NB arm (2026-12-06): +dump_body_mean -> 99
-        CIC_CLAIMED_COUNT = 99
+        # #695 / #698 (2026-12-12): +calibration, +validation, +forecasting (the partition table,
+        # declared instead of riding on extra="allow") -> 102
+        CIC_CLAIMED_COUNT = 102
         actual = len(HydraNetConfig.model_fields)
         assert actual == CIC_CLAIMED_COUNT, (
             f"CIC §3 claims {CIC_CLAIMED_COUNT} fields but HydraNetConfig has {actual}. "

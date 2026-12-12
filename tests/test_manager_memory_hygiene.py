@@ -93,7 +93,7 @@ class TestGreenRunDataPipelineCallsGcCollect:
             mock_vh_cls.from_df.return_value = mock_handler
 
             viz = MagicMock()
-            mgr._run_data_pipeline(viz)
+            mgr._run_data_pipeline(viz, partition_bound=int(_DF["month_id"].max()))
 
             assert mock_gc.collect.called, (
                 "_run_data_pipeline() must call gc.collect() to release "

@@ -24,6 +24,9 @@ from views_hydranet.manager.hydranet_manager import HydranetManager
 
 INTEGRATION_CFG = {
     "run_type": "calibration",
+    # The partition table, as a real run's config carries it (#695). The history is months 100-111.
+    "calibration": {"train": (100, 110), "test": (111, 111)},
+    "forecasting": {"train": (100, 111), "test": (112, 112)},
     "steps": [1],
     "time_steps": 1,
     "input_channels": 3,
@@ -171,7 +174,8 @@ class TestGreen:
         df = _make_history_df()
         model = TinyModel(input_channels=3, n_reg=3, n_cls=3, hidden=8)
 
-        cfg_patches = _patch_data_and_model(manager, df, model, INTEGRATION_CFG)
+        forecast_cfg = {**INTEGRATION_CFG, "run_type": "forecasting"}
+        cfg_patches = _patch_data_and_model(manager, df, model, forecast_cfg)
 
         with (
             cfg_patches[0],

@@ -16,6 +16,9 @@ from views_hydranet.manager.hydranet_manager import HydranetManager
 
 _CFG = {
     "run_type": "calibration",
+    # The partition table, as a real run's config carries it (#695). The months are made up:
+    # the data pipeline is mocked here.
+    "calibration": {"train": (1, 60), "test": (61, 108)},
     "model": "HydraBNUNet06_LSTM4",
     "time_col": "month_id",
     "id_col": "priogrid_gid",

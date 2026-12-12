@@ -215,6 +215,16 @@ class HydraNetConfig(BaseModel):
     )
     steps: list[int] = Field(..., description="List of forecast steps")
     time_steps: int = Field(..., description="Checksum for 'steps'")
+    # The model's partition table (config_partitions.py in views-models), one entry per run type,
+    # each ``{"train": (first month, last month), "test": (first month, last month)}``.
+    # views-pipeline-core puts it into the config, with the forecasting entry already moved to the
+    # month the run was asked for. A run reads the entry of its own run type, and only through
+    # HydranetManager._partition_months, which refuses a missing or malformed one (#695).
+    # ⛔ Declared here, not merely let through by `extra="allow"` (the W-22 trap, C-435). They
+    # default to None because a run needs only its own entry.
+    calibration: Dict[str, Any] | None = Field(default=None)
+    validation: Dict[str, Any] | None = Field(default=None)
+    forecasting: Dict[str, Any] | None = Field(default=None)
 
     # 2. Data Slicing & Scaling (The Physics)
     input_channels: int = Field(..., ge=1, description="Checksum for 'features'")

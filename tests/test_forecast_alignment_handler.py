@@ -138,7 +138,7 @@ def test_the_forecast_path_survives_the_real_sniffer(manager):
     A forecasting run trains before it forecasts, so this used to cost a full training run before
     failing. That is why it went unobserved while eight models were run to completion.
     """
-    handler, _, _ = manager._run_data_pipeline(MagicMock())
+    handler, _, _ = manager._run_data_pipeline(MagicMock(), partition_bound=MONTHS[-1])
 
     assert handler.shape[0] == len(MONTHS), (
         "the handler the pipeline returns is the HISTORY volume — the forecast volume is "
@@ -154,7 +154,7 @@ def test_the_calibration_path_is_unchanged(manager):
     It is here so that a later change which *does* alter the calibration path cannot land
     unnoticed — the calibration frames already delivered to researchers came through here.
     """
-    handler, _, _ = manager._run_data_pipeline(MagicMock())
+    handler, _, _ = manager._run_data_pipeline(MagicMock(), partition_bound=MONTHS[-1])
 
     assert handler.shape[0] == len(MONTHS)
 
@@ -168,7 +168,7 @@ def test_the_history_branch_is_what_the_forecast_path_now_asks_for(manager):
     that the manager describes the handler it actually holds, on every run type.
     """
     with patch("views_hydranet.manager.hydranet_manager.DataSniffer") as sniffer_cls:
-        manager._run_data_pipeline(MagicMock())
+        manager._run_data_pipeline(MagicMock(), partition_bound=MONTHS[-1])
 
     sniffer_cls.return_value.sniff_forecast_alignment.assert_called_once()
     _, kwargs = sniffer_cls.return_value.sniff_forecast_alignment.call_args

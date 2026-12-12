@@ -108,7 +108,8 @@ class HydranetManager(ForecastingModelManager):
     def _run_data_pipeline(
         self,
         viz: "VisualDiagnostics",
-        partition_bound: int | None = None,
+        *,
+        partition_bound: int,
     ) -> tuple["VolumeHandler", "FeatureScaler", "DataSniffer"]:
         """
         Shared data ingestion pipeline (ADR 039 Steps 1-3).
@@ -125,10 +126,11 @@ class HydranetManager(ForecastingModelManager):
         ----------
         viz : VisualDiagnostics
             Visual diagnostics engine for biopsy calls.
-        partition_bound : int, optional
-            If set, filters the DataFrame to ``time_col <= partition_bound``
-            before constructing the VolumeHandler. Training passes the last training month,
-            evaluation the last test month.
+        partition_bound : int
+            The last month this run may use. The DataFrame is filtered to
+            ``time_col <= partition_bound`` before the VolumeHandler is built. Training and
+            forecasting pass the last training month, evaluation the last test month. It has no
+            default on purpose: "everything in the file" is never the right answer (#695).
 
         Returns
         -------
@@ -189,9 +191,8 @@ class HydranetManager(ForecastingModelManager):
         viz.biopsy_dataframe(df, "Stage 2: Scaled DataFrame", features=plot_feats)
 
         # Partition slicing: the last month this run may use
-        if partition_bound is not None:
-            time_col = self.configs.get("time_col", "month_id")
-            df = df[df[time_col] <= partition_bound]
+        time_col = self.configs.get("time_col", "month_id")
+        df = df[df[time_col] <= partition_bound]
 
         # 4. Transform: DataFrame -> Volume
 
@@ -386,9 +387,10 @@ class HydranetManager(ForecastingModelManager):
             Trained model — loaded from disk via ``_load_model_artifact()``
             or received in-memory from ``_execute_model_sweeping()``.
         forecast : bool
-            If True, skips partition lookup and uses the single latest
-            time index as the sole origin. Data pipeline runs without
-            partition_bound (uses all available data).
+            If True, there is one origin: the last training month of the run type's partition
+            entry, which is where the data is cut. The forecast covers the months right after it.
+            If False, the data is cut at the last test month and there is one origin for every
+            forecast that fits inside the test range.
 
         Returns
         -------
@@ -414,22 +416,20 @@ class HydranetManager(ForecastingModelManager):
 
         # ── Data pipeline ──────────────────────────────────────────────────────
 
+        # The months come from the partition entry in the config, through the same method
+        # training uses (#695). A config without the entry stops the run there: an evaluation
+        # that does not know its test months has nothing it could correctly score.
         if forecast:
-            handler, scaler, sniffer = self._run_data_pipeline(viz)
+            _, train_last = self._partition_months("train")
+            handler, scaler, sniffer = self._run_data_pipeline(viz, partition_bound=train_last)
             origins = [handler.shape[0] - 1]
         else:
-            run_type = self.configs["run_type"]
             time_steps = len(self.configs["steps"])
-            partition = getattr(self, "_partition_dict", {}).get(run_type)
-            test_end = partition["test"][1] if partition is not None else None
+            test_start, test_end = self._partition_months("test")
 
             handler, scaler, sniffer = self._run_data_pipeline(viz, partition_bound=test_end)
 
-            if partition is not None:
-                test_start = partition["test"][0]
-                num_windows = test_end - (test_start - 1) - time_steps + 1
-            else:
-                num_windows = 1
+            num_windows = test_end - (test_start - 1) - time_steps + 1
             origins = get_rolling_origin_indices(handler.shape[0], time_steps, num_windows)
 
         # ── Targets and orchestrator ──────────────────────────────────────────

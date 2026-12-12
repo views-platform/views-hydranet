@@ -13,6 +13,9 @@ from views_hydranet.manager.hydranet_manager import HydranetManager
 # Minimal valid config for the Boring Architecture (Updated for ADR 020)
 TOY_CONFIG = {
     "run_type": "calibration",
+    # The partition table, as a real run's config carries it (#695). Toy data: months 100-109.
+    "calibration": {"train": (100, 108), "test": (109, 109)},
+    "forecasting": {"train": (100, 109), "test": (110, 110)},
     "steps": [1],
     "n_posterior_samples": 2,
     "total_lessons": 1,
@@ -237,7 +240,8 @@ class TestGreen:
         mock_fetcher_instance = mock_fetcher_cls.return_value
         mock_fetcher_instance.fetch_df.return_value = toy_dataframe
         mock_fetcher_cls.standardize_raw_df.side_effect = lambda df, cfg: df
-        mock_config_init.return_value.get_config.return_value = TOY_CONFIG
+        forecast_config = {**TOY_CONFIG, "run_type": "forecasting"}
+        mock_config_init.return_value.get_config.return_value = forecast_config
 
         mock_scaler = mock_scaler_cls.return_value
         mock_scaler.configured_columns = ["lr_ged_sb", "lr_ged_ns", "lr_ged_os"]
@@ -256,7 +260,7 @@ class TestGreen:
             "views_pipeline_core.managers.model.model.ForecastingModelManager.configs",
             new_callable=PropertyMock,
         ) as mock_configs_prop:
-            mock_configs_prop.return_value = TOY_CONFIG
+            mock_configs_prop.return_value = forecast_config
 
             real_model = HydraBNUNet06_LSTM4(3, 32, 1, 0.0)
             with (

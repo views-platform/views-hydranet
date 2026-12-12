@@ -213,7 +213,7 @@ class TestForecastSnifferNeverCalled:
             mock_sniffer = mock_sniffer_cls.return_value
             mock_viz = MagicMock()
 
-            manager._run_data_pipeline(mock_viz)
+            manager._run_data_pipeline(mock_viz, partition_bound=111)  # the last month of df
 
             mock_sniffer.sniff_forecast_alignment.assert_called_once()
             args, kwargs = mock_sniffer.sniff_forecast_alignment.call_args
