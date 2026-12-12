@@ -1,0 +1,64 @@
+"""`VolumeHandler.month_ids()` reads the month of every time step out of the data (issue #695).
+
+It exists so that code which must know which months a volume holds can measure them, instead of
+trusting a config that says which months it should hold.
+"""
+
+import numpy as np
+import pytest
+import torch
+
+from views_hydranet.utils.volume_handler import VolumeHandler
+
+CHANNELS = ["month_id", "priogrid_gid", "lr_sb"]
+
+
+def handler_for(months, height=3, width=4, as_tensor=False) -> VolumeHandler:
+    data = np.zeros((len(months), height, width, len(CHANNELS)), dtype=np.float32)
+    data[..., 0] = np.asarray(months, dtype=np.float32).reshape(-1, 1, 1)
+    data[..., 1] = np.arange(1, height * width + 1, dtype=np.float32).reshape(height, width)
+    data[..., 2] = np.random.default_rng(0).random((len(months), height, width))
+    return VolumeHandler(
+        data=torch.from_numpy(data) if as_tensor else data,
+        axes=("T", "H", "W", "C"),
+        channel_map=CHANNELS,
+        time_col="month_id",
+        id_col="priogrid_gid",
+        spatial_cols=("row", "col"),
+        identity_cols=("month_id", "priogrid_gid"),
+        feature_cols=("lr_sb",),
+    )
+
+
+@pytest.mark.parametrize("as_tensor", [False, True], ids=["numpy", "torch"])
+def test_it_returns_the_month_of_every_step(as_tensor):
+    months = handler_for(range(431, 440), as_tensor=as_tensor).month_ids()
+    assert isinstance(months, np.ndarray) and months.dtype.kind == "i"
+    np.testing.assert_array_equal(months, np.arange(431, 440))
+
+
+def test_a_slice_in_time_returns_the_months_of_the_slice():
+    part = handler_for(range(431, 440)).slice_time(2, 6)
+    np.testing.assert_array_equal(part.month_ids(), [433, 434, 435, 436])
+
+
+def test_the_extension_into_the_future_continues_the_months():
+    future = handler_for(range(431, 440)).extrapolate_time(3)
+    np.testing.assert_array_equal(future.month_ids(), [440, 441, 442])
+
+
+def test_the_months_are_read_and_not_assumed_to_be_consecutive():
+    np.testing.assert_array_equal(handler_for([7, 9, 10, 30]).month_ids(), [7, 9, 10, 30])
+
+
+def test_a_flipped_volume_has_the_same_months():
+    handler = handler_for(range(50, 55))
+    np.testing.assert_array_equal(handler.flip("H").month_ids(), np.arange(50, 55))
+    np.testing.assert_array_equal(handler.flip("W").month_ids(), np.arange(50, 55))
+
+
+def test_a_step_whose_cells_disagree_on_the_month_is_refused():
+    handler = handler_for(range(431, 440))
+    handler.data[4, 1, 2, 0] = 999.0
+    with pytest.raises(ValueError, match="more than one month"):
+        handler.month_ids()

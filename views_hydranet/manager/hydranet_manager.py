@@ -15,6 +15,7 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Any, Callable, NamedTuple
 
+import numpy as np
 import pandas as pd
 from views_frames import PredictionFrame
 from views_pipeline_core.managers.model import (
@@ -266,6 +267,26 @@ class HydranetManager(ForecastingModelManager):
             raise ValueError(err_msg)
         return int(months[0]), int(months[1])
 
+    def _require_training_months(self, handler: "VolumeHandler", first: int, last: int) -> None:
+        """Stop unless the training volume holds exactly the months ``first`` to ``last``.
+
+        The cut in ``_run_data_pipeline`` only removes months after ``last``. A data file that
+        starts at another month, or ends before ``last``, would otherwise be trained on as it is.
+        The months are read from the volume itself (``VolumeHandler.month_ids``).
+        """
+        held = handler.month_ids()
+        if np.array_equal(held, np.arange(first, last + 1)):
+            return
+        err_msg = (
+            f"The data does not hold the training months. The partition's training range for the "
+            f"run type '{self.configs['run_type']}' is {first} to {last} "
+            f"({last - first + 1} months). The data holds {int(held[0])} to {int(held[-1])} "
+            f"({len(held)} months). Nothing was trained. Fetch the data again, or correct the "
+            f"partition table."
+        )
+        logger.error(err_msg)
+        raise ValueError(err_msg)
+
     def prepare_actuals_df(self, df: pd.DataFrame) -> pd.DataFrame:
         """
         Fulfills the handshake contract with views_pipeline_core.
@@ -319,8 +340,9 @@ class HydranetManager(ForecastingModelManager):
         # Training ends where the partition says (#695). The data is cut at the last training
         # month before the volume is built, so no later month reaches the sampler, the curriculum
         # statistics or the weights.
-        _, train_last = self._partition_months("train")
+        train_first, train_last = self._partition_months("train")
         handler, scaler, sniffer = self._run_data_pipeline(viz, partition_bound=train_last)
+        self._require_training_months(handler, train_first, train_last)
 
         # 5. Train
 

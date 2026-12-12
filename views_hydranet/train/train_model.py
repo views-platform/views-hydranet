@@ -15,6 +15,7 @@ import json
 import logging
 import os
 from datetime import datetime
+from importlib.metadata import version
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -98,6 +99,14 @@ def train_model_artifact(
         # which seed produced which artifact). Provenance only; reload does not consume these.
         config_snapshot["torch_seed"] = config.get("torch_seed")
         config_snapshot["np_seed"] = config.get("np_seed")
+        # #695: the first and last month the model was trained on. `training_loop` measured them
+        # on the data and put them on the model; they are NOT taken from the config, which says
+        # what should have been trained on. Evaluation and forecasting refuse a model without
+        # them. None only after a `bn_recal_from` pass, which trains nothing.
+        train_months = getattr(model, "train_months", None)
+        config_snapshot["train_months"] = None if train_months is None else list(train_months)
+        # #595: the version of this package that trained and saved the model.
+        config_snapshot["package_version"] = version("views-hydranet")
         # ADR-081 (#633): persist the body; reload builds the head from it. A record written before
         # #633 states the three old settings instead and is read by `model_artifact_fetcher`.
         from views_hydranet.body.vocabulary import body_name

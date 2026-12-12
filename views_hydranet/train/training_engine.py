@@ -1743,6 +1743,15 @@ def training_loop(
     ReproducibilityGate.lock_entropy(np_seed=config["np_seed"], torch_seed=config["torch_seed"])
     logger.info("🚀 Training initiated...")
 
+    # What is trained on is every month of the volume handed in (#695). Read them from the volume
+    # and say so: a caller that built its own volume sees here what it is about to train on.
+    months = handler.month_ids()
+    first_month, last_month = int(months[0]), int(months[-1])
+    logger.info(
+        f"Training on months {first_month} to {last_month} ({len(months)} months), "
+        f"read from the data."
+    )
+
     # Fail-loud (C-134): per-lesson metrics below are guarded by `if wandb.run is not None`,
     # which silently no-ops when no run is active. Warn so a missing train run is visible
     # rather than an empty dashboard. wandb is imported lazily here (C-12 pattern), matching
@@ -2182,6 +2191,14 @@ def training_loop(
                 scheduler.step()
 
     logger.info("✅ Training complete!")
+
+    # The model carries the months it was trained on, as measured above on the data (#695).
+    # Evaluation and forecasting compare them with the months they are about to score, and the
+    # saved model's record gets them from here. Not on a `bn_recal_from` pass: its weights were
+    # trained elsewhere, on months this function cannot know, so it leaves the model without a
+    # record rather than with a wrong one.
+    if not _bn_recal:
+        model.train_months = (first_month, last_month)
 
     # (the trajectory CSV is closed by _traj_cleanup on every exit path, including exceptions)
 

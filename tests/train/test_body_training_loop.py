@@ -62,6 +62,9 @@ def _varied_handler(cfg):
     rng = np.random.default_rng(3)
     data = rng.random((5, 8, 8, 4))
     data[..., 1:] = (rng.random((5, 8, 8, 3)) < 0.4) * rng.random((5, 8, 8, 3)) * 4.0
+    # The time channel holds the month of each step, as in a volume built from real data.
+    # It was random numbers until training began to read the months it trains on (#695).
+    data[..., 0] = np.arange(101, 101 + data.shape[0]).reshape(-1, 1, 1)
     return VolumeHandler(
         data=data,
         axes=("T", "H", "W", "C"),

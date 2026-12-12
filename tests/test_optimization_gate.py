@@ -219,6 +219,8 @@ class TestGreenOptimizationGate:
         # Create a real handler with some signal
         data = np.random.rand(5, 8, 8, 4)
         data[..., 1:] = 1.0  # Ensure some signal
+        # The time channel holds the month of each step (#695: training reads them).
+        data[..., 0] = np.arange(101, 106).reshape(-1, 1, 1)
         handler = VolumeHandler(
             data=data,
             axes=("T", "H", "W", "C"),

@@ -48,6 +48,7 @@ The `VolumeHandler` is the **Custodian** of spatiotemporal data. Its primary pur
 - **4D/5D Tensors:** Produces Pytorch-ready tensors via `to_pytorch(device, include_identities)`.
 - **Standardized DataFrames:** Produces "Pure State" DataFrames via `to_evaluation_df()` / `to_forecast_df()` (ADR-032, diagnostic use only).
 - **Derived VolumeHandlers:** Produces new instances via `slice_time()`, `extrapolate_time()`, `collapse_to_point()`, `flip()`, and `wrap_predictions()` — preserving the parent Ledger but adjusting metadata.
+- **The Months It Holds (#695):** `month_ids()` returns the month number of every step on the time axis as an integer array, read from the time channel of the data. It is what the volume holds, not what a config says it should hold. Works on numpy and torch data and on derived volumes (`slice_time`, `extrapolate_time`, `flip`). A step whose cells disagree on the month raises `ValueError`.
 - **PredictionFrame output:** No longer produced by VolumeHandler. As of 2026-04-11 (D-01 partial split), PredictionFrame assembly lives in `PredictionFrameAssembler` (`views_hydranet/utils/prediction_frame_assembler.py`). Consumers requiring PF output should construct an assembler and call `assembler.assemble_evaluation(signal=vh, history=vh, start_idx=int, all_targets=list)`.
 
 ---
