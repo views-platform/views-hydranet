@@ -2225,6 +2225,18 @@ The 16-key `CORE_GENOME` audit — plus its `LOSS_REG_REGISTRY`/`LOSS_CLASS_REGI
 
 The number of evaluation windows is derived **twice** from independent sources — from the partition dict's month arithmetic in the manager, and from the volume's own length inside `get_rolling_origin_indices` — then reconciled with a bare `min()`. Nothing asserts the two agree, and nothing logs when they disagree: the function warns only in the total-failure case (`last_origin < 0`, `:34`). A short pull or a partition-boundary drift therefore yields a quietly smaller backtest, which downstream scoring averages over without noticing — and, because scores are reported per horizon rather than per origin, the shortfall is invisible in the results. This is precisely the class C-154 was raised and guarded for on the disk axis; the evaluation axis has no equivalent guard. **Tier 3:** silently degraded evaluation with a clear trigger; no data corruption and no wrong per-cell values, so not Tier 2. Fix direction: `logger.warning` (or raise, matching C-154's fail-loud choice) when `actual_windows < num_windows`, and surface declared-vs-realised origin counts in the manager's completion log.
 
+**Update 2026-12-12 (code review of PR #704, story #698).** Still open, and now seen to be worse
+than a short count. The test range is read from `config[run_type]["test"]` since #698
+(`_setup_evaluation` in `hydranet_manager.py`; `_partition_dict` is no longer read), and origins
+are counted from the END of the data. So a data file that ends before the last test month does not
+only give fewer origins: the origins it gives start EARLIER than the test range, and the first
+forecasts cover training months (checked: months 100-117 on disk, test (114, 119), 3 steps →
+origins at months 111-114). A test range shorter than the forecast gives zero origins and a run
+that reports success. A forecast on a file that ends before the last training month starts at the
+file's last month. None of these raises. The check (the data's last month equals the month the
+partition names; at least one origin; as many origins as the test range implies) is in the scope
+of story #700.
+
 ---
 
 ### C-273: BN recalibration (C-184's fix, default ON) re-accumulates statistics on the curriculum's hottest windows only
@@ -8237,6 +8249,15 @@ training reads `config[run_type]` and evaluation still reads the base class's pr
 `_partition_dict` with a silent fallback, so the two can disagree (they do under
 `--override_timestep`, by design of the override). The keys are not declared in `HydraNetConfig`;
 they survive validation only because the schema allows extra keys.
+
+**Update 2026-12-12 (story #698, PR #704).** Two of the three parts are closed. Evaluation and
+forecasting now read the months through the same `_partition_months` as training, and the
+`_partition_dict` read with its silent fallback is gone. `HydraNetConfig` declares `calibration`,
+`validation` and `forecasting` (as a dict or absent; the run's own entry is checked in
+`_partition_months`, which also refuses a range whose first month is after its last). What stays
+open is the trigger above: the table is put into the config by a merge in views-pipeline-core
+that this package does not own, and a later config layer with a key of the same name would
+replace it.
 
 ---
 

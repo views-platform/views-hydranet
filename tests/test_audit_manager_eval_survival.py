@@ -28,6 +28,9 @@ def _pf_dict(values: dict[str, float], n: int, month_id: int = 124) -> dict:
 # AUDIT CONFIG: Point mode, arithmetic mean, heterogeneous scales
 AUDIT_CFG = {
     "run_type": "calibration",
+    # The partition table, as a real run's config carries it (#695). Data: months 100-123.
+    "calibration": {"train": (100, 122), "test": (123, 123)},
+    "forecasting": {"train": (100, 123), "test": (124, 124)},
     "steps": [1],
     "time_steps": 1,
     "input_channels": 3,
@@ -277,7 +280,7 @@ class TestRedManagerEvalHardAudit:
             manager._use_prediction_store = False
 
             with patch.object(HydranetManager, "configs", new_callable=PropertyMock) as mock_cfg:
-                mock_cfg.return_value = AUDIT_CFG
+                mock_cfg.return_value = {**AUDIT_CFG, "run_type": "forecasting"}
 
                 with (
                     patch("views_hydranet.manager.hydranet_manager.DataFetcher") as mock_fetch_cls,

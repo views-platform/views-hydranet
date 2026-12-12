@@ -1,4 +1,5 @@
-"""Training uses exactly the months the partition's training range names (issue #695).
+"""Training uses exactly the months the partition's training range names, and evaluation scores
+exactly the months its test range names (issue #695).
 
 What went wrong. Training used to end at "the last month of the data, minus the forecast length".
 The data runs to the end of the test set, and the test set is longer than the forecast, so
@@ -6,10 +7,10 @@ calibration models trained on the first months of their own test set and forecas
 saw their newest months. Eight project records said the partition had been verified. Each one
 read the config. None looked at the months training actually used.
 
-So these tests look at the months training actually uses. A real manager trains the real model on
-a small data file. Nothing between the data file and the trained weights is replaced: only the
-part of the manager that views-pipeline-core normally sets up (paths and the config) is supplied
-by hand.
+So these tests look at the months training actually uses, and at the months a forecast actually
+covers. A real manager trains the real model on a small data file and then forecasts with it.
+Nothing between the data file and the trained weights is replaced: only the part of the manager
+that views-pipeline-core normally sets up (paths and the config) is supplied by hand.
 
 The partition tables are made up, and differ in every length, so that a rule which is only right
 for one set of numbers fails here. Each table has the format of a model's `config_partitions.py`,
@@ -17,7 +18,7 @@ and the config carries it under the run type's name, as a real run's config does
 """
 
 from dataclasses import dataclass
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pandas as pd
@@ -25,6 +26,7 @@ import pytest
 import torch
 
 from views_hydranet.manager.hydranet_manager import HydranetManager
+from views_hydranet.utils.config_initializer import ConfigInitializer, HydraNetConfig
 from views_hydranet.utils.curriculum import CurriculumLearner
 from views_hydranet.utils.volume_sampler import VolumeSampler
 
@@ -85,6 +87,7 @@ TABLES = {
     "gap_before_the_test_set": Table(
         "calibration", {"calibration": {"train": (500, 509), "test": (513, 518)}}, n_steps=3
     ),
+    # Its data file also runs past the last test month, as a stale or wrongly fetched file would.
     "validation_beside_calibration": Table(
         "validation",
         {
@@ -92,6 +95,7 @@ TABLES = {
             "validation": {"train": (300, 321), "test": (322, 329)},
         },
         n_steps=3,
+        file_ends_at=333,
     ),
     "forecasting": Table(
         "forecasting",
@@ -102,15 +106,24 @@ TABLES = {
         n_steps=3,
     ),
     # A forecasting data file normally ends at the last training month. This one does not, as a
-    # stale or wrongly fetched file would not: the cut must hold for forecasting too.
+    # stale or wrongly fetched file would not: the cut must hold for forecasting too. Its test
+    # range does not start right after training, so "the last training month" and "the month
+    # before the first test month" are different months.
     "forecasting_file_with_later_months": Table(
         "forecasting",
         {
             "calibration": {"train": (150, 158), "test": (159, 164)},
-            "forecasting": {"train": (150, 167), "test": (168, 171)},
+            "forecasting": {"train": (150, 167), "test": (170, 173)},
         },
         n_steps=3,
-        file_ends_at=171,
+        file_ends_at=173,
+    ),
+    # The same for calibration: a file that runs past the last test month.
+    "calibration_file_with_later_months": Table(
+        "calibration",
+        {"calibration": {"train": (60, 70), "test": (71, 77)}},
+        n_steps=2,
+        file_ends_at=80,
     ),
     # The grid is wider than the window, so WHERE a window is placed can differ between runs.
     "wide_grid": Table(
@@ -121,6 +134,8 @@ TABLES = {
     ),
 }
 WITH_LATER_MONTHS = [name for name, t in TABLES.items() if t.frame[1] > t.train[1]]
+EVALUATED = [name for name, t in TABLES.items() if t.run_type != "forecasting"]
+FORECAST = [name for name, t in TABLES.items() if t.run_type == "forecasting"]
 
 
 def make_config(table: Table) -> dict:
@@ -251,6 +266,8 @@ class Run:
     window_months: list  # the month numbers of every window that was drawn
     curriculum_maxima: list  # the maxima of every curriculum that was set up
     weights: dict
+    manager: HydranetManager
+    model: torch.nn.Module
 
 
 def train(table: Table, root, frame: pd.DataFrame | None = None, config: dict | None = None):
@@ -282,7 +299,8 @@ def train(table: Table, root, frame: pd.DataFrame | None = None, config: dict | 
 
     assert learners, "no curriculum was set up"
     weights = {name: value.clone() for name, value in model.state_dict().items()}
-    return Run(window_months, [dict(learner.subject_maxima) for learner in learners], weights)
+    maxima = [dict(learner.subject_maxima) for learner in learners]
+    return Run(window_months, maxima, weights, manager, model)
 
 
 def same_weights(one: dict, other: dict) -> bool:
@@ -439,6 +457,7 @@ def test_training_stops_when_the_entry_has_no_training_range(entry, tmp_path):
         ("first", "last"),
         (300.0, 313.0),
         (300, "313"),
+        (313, 300),
     ],
     ids=[
         "none",
@@ -449,6 +468,7 @@ def test_training_stops_when_the_entry_has_no_training_range(entry, tmp_path):
         "words",
         "decimals",
         "number_and_text",
+        "last_before_first",
     ],
 )
 def test_training_stops_when_the_training_range_is_not_two_months(broken_range, tmp_path):
@@ -458,3 +478,137 @@ def test_training_stops_when_the_training_range_is_not_two_months(broken_range, 
     config[table.run_type] = {"train": broken_range, "test": table.test}
     with pytest.raises(ValueError, match="partition table"):
         train(table, tmp_path, config=config)
+
+
+# ── The months that are scored ──────────────────────────────────────────────────────────────────
+
+
+def months_of(frames_by_target: dict) -> list:
+    """The months one forecast covers, read from the forecast itself. Every target must agree."""
+    per_target = [np.unique(np.asarray(f.identifiers["time"])) for f in frames_by_target.values()]
+    assert per_target, "the forecast holds no target"
+    for months in per_target[1:]:
+        np.testing.assert_array_equal(months, per_target[0])
+    return per_target[0].astype(int).tolist()
+
+
+def evaluate(run: Run) -> list:
+    """Evaluate the trained model the way a real run does. One list of months per origin.
+
+    A real run takes the streaming path: each origin's forecast is handed over as soon as it is
+    made. Only the reading of the saved model and the writing of the run record are replaced.
+    """
+    handed_over = []
+
+    def take(index: int, frames_by_target: dict) -> None:
+        handed_over.append((index, months_of(frames_by_target)))
+
+    with (
+        patch.object(run.manager, "_load_model_artifact", return_value=run.model),
+        patch.object(run.manager, "_write_emission_manifest"),
+    ):
+        run.manager._evaluate_model_artifact_streaming("standard", None, take)
+    assert [index for index, _ in handed_over] == list(range(len(handed_over)))
+    return [months for _, months in handed_over]
+
+
+def evaluate_in_memory(run: Run) -> list:
+    """The path a sweep takes: the model is passed in, all forecasts come back together."""
+    by_target = run.manager._evaluate_sweep("standard", run.model)
+    n_origins = {len(frames) for frames in by_target.values()}
+    assert len(n_origins) == 1, f"the targets disagree on the number of origins: {n_origins}"
+    return [
+        months_of({target: frames[i] for target, frames in by_target.items()})
+        for i in range(n_origins.pop())
+    ]
+
+
+def forecast(run: Run) -> list:
+    """Forecast with the trained model through the real manager. The months it covers."""
+    with patch.object(run.manager, "_load_model_artifact", return_value=run.model):
+        return months_of(run.manager._forecast_model_artifact())
+
+
+def every_forecast_that_fits_in_the_test_set(table: Table) -> list:
+    """Rolling-origin evaluation: one forecast for every run of `n_steps` months inside the test
+    set. The first starts at the first test month, the last ends at the last test month."""
+    first, last = table.test
+    starts = range(first, last - table.n_steps + 2)
+    return [list(range(start, start + table.n_steps)) for start in starts]
+
+
+@pytest.mark.parametrize("name", EVALUATED)
+def test_evaluation_scores_exactly_the_test_months(name, trained):
+    table = TABLES[name]
+    scored = evaluate(trained(name))
+    assert scored == every_forecast_that_fits_in_the_test_set(table)
+    assert scored[0][0] == table.test[0] and scored[-1][-1] == table.test[1]
+    assert all(month > table.train[1] for months in scored for month in months)
+
+
+@pytest.mark.parametrize("name", ["test_longer_than_forecast", "validation_beside_calibration"])
+def test_a_sweep_scores_the_same_months_as_a_normal_run(name, trained):
+    scored = evaluate_in_memory(trained(name))
+    assert scored == every_forecast_that_fits_in_the_test_set(TABLES[name])
+
+
+@pytest.mark.parametrize("name", FORECAST)
+def test_the_forecast_covers_the_months_right_after_the_training_range(name, trained):
+    table = TABLES[name]
+    last_trained = table.train[1]
+    expected = list(range(last_trained + 1, last_trained + table.n_steps + 1))
+    assert forecast(trained(name)) == expected
+
+
+@pytest.mark.parametrize(
+    "name", ["test_longer_than_forecast", "validation_beside_calibration", "forecasting"]
+)
+def test_scoring_stops_when_the_config_has_no_partition_for_the_run_type(name, tmp_path):
+    """Evaluation and forecasting used to run on without it: one origin, no month cut."""
+    table = TABLES[name]
+    run = train(table, tmp_path)
+    del run.manager._config[table.run_type]
+    assert any(other in run.manager._config for other in ("calibration", "validation"))
+    with pytest.raises(ValueError, match="partition table"):
+        forecast(run) if table.run_type == "forecasting" else evaluate(run)
+
+
+def test_evaluation_stops_when_the_entry_has_no_test_range(tmp_path):
+    table = TABLES["test_longer_than_forecast"]
+    run = train(table, tmp_path)
+    run.manager._config[table.run_type] = {"train": table.train}
+    with pytest.raises(ValueError, match="partition table"):
+        evaluate(run)
+
+
+def test_a_forecast_stops_when_the_entry_has_no_training_range(tmp_path):
+    table = TABLES["forecasting_file_with_later_months"]
+    run = train(table, tmp_path)
+    run.manager._config[table.run_type] = {"test": table.test}
+    with pytest.raises(ValueError, match="partition table"):
+        forecast(run)
+
+
+def test_the_data_cannot_be_loaded_without_saying_where_it_ends(tmp_path):
+    """Loading "everything in the file" was the default, and the forecast path relied on it."""
+    table = TABLES["test_longer_than_forecast"]
+    make_frame(table).to_parquet(tmp_path / f"{table.run_type}_viewser_df.parquet")
+    manager = _Manager(make_config(table), tmp_path)
+    with pytest.raises(TypeError, match="partition_bound"):
+        manager._run_data_pipeline(MagicMock())
+
+
+def test_a_forecast_is_refused_on_a_run_that_is_not_a_forecasting_run(trained):
+    """It would start after the calibration training range, over months that are test data."""
+    with pytest.raises(ValueError, match="run type must be 'forecasting'"):
+        forecast(trained("test_longer_than_forecast"))
+
+
+@pytest.mark.parametrize("name", ["test_longer_than_forecast", "forecasting"])
+def test_the_partition_table_survives_the_config_check(name):
+    """The package's config schema must name the three entries, not merely let them through."""
+    table = TABLES[name]
+    checked = ConfigInitializer(make_config(table)).get_config()
+    for run_type, entry in table.partitions.items():
+        assert checked[run_type] == entry
+    assert {"calibration", "validation", "forecasting"} <= set(HydraNetConfig.model_fields)

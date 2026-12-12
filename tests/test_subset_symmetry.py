@@ -28,6 +28,8 @@ def _pf_dict(values: dict, n: int, month_id: int = 11) -> dict:
 # SUBSET AUDIT CONFIG
 SUBSET_CFG = {
     "run_type": "calibration",
+    # The partition table, as a real run's config carries it (#695). The data below is months 1-10.
+    "calibration": {"train": (1, 9), "test": (10, 10)},
     "steps": [1],
     "time_steps": 1,
     "input_channels": 3,

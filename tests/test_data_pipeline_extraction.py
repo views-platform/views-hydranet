@@ -54,6 +54,7 @@ _DF = pd.DataFrame(
         "feat_a": np.random.rand(_ROWS),
     }
 )
+_LAST_MONTH = int(_DF["month_id"].max())  # "use every month of the data", said out loud
 
 
 class TestGreenDataPipelineMethodExists:
@@ -115,7 +116,7 @@ class TestGreenDataPipelineReturns:
         d = _mock_deps
         viz = MagicMock()
 
-        result = d["mgr"]._run_data_pipeline(viz)
+        result = d["mgr"]._run_data_pipeline(viz, partition_bound=_LAST_MONTH)
 
         assert len(result) == 3
         handler, scaler, sniffer = result
@@ -140,7 +141,7 @@ class TestGreenDataPipelineReturns:
         d = _mock_deps
         viz = MagicMock()
 
-        d["mgr"]._run_data_pipeline(viz)
+        d["mgr"]._run_data_pipeline(viz, partition_bound=_LAST_MONTH)
 
         # Stage 1 + Stage 2 biopsies
         assert viz.biopsy_dataframe.call_count == 2

@@ -4,7 +4,8 @@ Lifecycle integration tests: train → eval → forecast (C-66, C-68, C-69).
 This file resolves three Tier-2 concerns from the falsification audit:
 - C-68: No single test trains a model then uses it for inference
 - C-66: Validation partition has zero manager-level integration tests
-- C-69: _partition_dict boundary mechanism entirely untested
+- C-69: the partition boundary mechanism entirely untested (it was the private attribute
+  `_partition_dict` then; since #695 it is the partition table in the config)
 
 ADR-005 taxonomy: TestGreen (lifecycle), TestBeige (partition parity),
 TestRed (boundary violations).
@@ -34,8 +35,17 @@ REG_TARGETS = ["lr_ged_sb", "lr_ged_ns", "lr_ged_os"]
 CLS_TARGETS = ["by_sb_best", "by_ns_best", "by_os_best"]
 ALL_TARGETS = REG_TARGETS + CLS_TARGETS
 
+# The partition table, as a real run's config carries it (#695). The history made below is months
+# 100-111.
+PARTITION_DICT = {
+    "calibration": {"train": (100, 105), "test": (106, 108)},
+    "validation": {"train": (100, 108), "test": (109, 110)},
+    "forecasting": {"train": (100, 111), "test": (112, 112)},
+}
+
 LIFECYCLE_CFG = {
     "run_type": "calibration",
+    **PARTITION_DICT,
     "steps": [1],
     "time_steps": 1,
     "input_channels": N_FEATURES,
@@ -253,7 +263,7 @@ class TestGreen:
                 HydranetManager,
                 "configs",
                 new_callable=PropertyMock,
-                return_value=LIFECYCLE_CFG,
+                return_value={**LIFECYCLE_CFG, "run_type": "forecasting"},
             ),
             patch("views_hydranet.manager.hydranet_manager.DataFetcher") as mock_fetch,
             patch("views_hydranet.manager.hydranet_manager.ModelArtifactFetcher") as mock_art,
@@ -312,23 +322,16 @@ class TestGreen:
 
 VALIDATION_CFG = {**LIFECYCLE_CFG, "run_type": "validation"}
 
-PARTITION_DICT = {
-    "calibration": {"train": (100, 105), "test": (106, 108)},
-    "validation": {"train": (100, 108), "test": (109, 110)},
-}
-
 
 class TestBeige:
     """Partition parity: validation must work the same as calibration."""
 
     def test_validation_partition_produces_predictions(self, tmp_path):
-        """C-66: run_type='validation' with _partition_dict must produce
-        finite predictions through the same pipeline as calibration."""
+        """C-66: run_type='validation' must produce finite predictions through the same
+        pipeline as calibration."""
         model = _train_tiny_model(LIFECYCLE_CFG)
         manager = _make_manager(tmp_path)
         df = _make_history_df(n_months=12)
-
-        manager._partition_dict = PARTITION_DICT
 
         with (
             patch.object(
@@ -356,9 +359,8 @@ class TestBeige:
             )
 
     def test_calibration_and_validation_use_different_origins(self, tmp_path):
-        """C-66 + C-69: When _partition_dict is set, calibration and
-        validation must produce different rolling-origin counts because
-        their test windows differ."""
+        """C-66 + C-69: calibration and validation must produce different rolling-origin
+        counts because their test ranges in the partition table differ."""
         model = _train_tiny_model(LIFECYCLE_CFG)
         df = _make_history_df(n_months=12)
 
@@ -366,7 +368,6 @@ class TestBeige:
         for run_type in ("calibration", "validation"):
             cfg = {**LIFECYCLE_CFG, "run_type": run_type}
             manager = _make_manager(tmp_path)
-            manager._partition_dict = PARTITION_DICT
 
             with (
                 patch.object(
@@ -388,70 +389,46 @@ class TestBeige:
 
         assert origin_counts["calibration"] != origin_counts["validation"], (
             f"Both partitions produced {origin_counts['calibration']} origins — "
-            f"_partition_dict boundaries had no effect"
+            f"the partition table had no effect"
         )
 
 
 # ---------------------------------------------------------------------------
-# TDD Step 3: C-69 — _partition_dict boundary mechanism tested
+# TDD Step 3: C-69 — partition boundary mechanism tested
 # ---------------------------------------------------------------------------
 
 
 class TestRed:
-    """Boundary violations: _partition_dict edge cases."""
+    """Boundary violations: a config that does not say which months to score.
 
-    def test_missing_partition_key_falls_back_gracefully(self, tmp_path):
-        """C-69: If _partition_dict exists but doesn't contain the
-        requested run_type, the code falls back to num_windows=1."""
+    Until #695 both cases ran on silently with one origin and no month cut, and these tests
+    pinned that. A wrong evaluation then looked like a right one. Now the run stops.
+    """
+
+    @staticmethod
+    def _evaluate(tmp_path, cfg):
         model = _train_tiny_model(LIFECYCLE_CFG)
         manager = _make_manager(tmp_path)
         df = _make_history_df(n_months=12)
-
-        manager._partition_dict = {"calibration": PARTITION_DICT["calibration"]}
-
         with (
-            patch.object(
-                HydranetManager,
-                "configs",
-                new_callable=PropertyMock,
-                return_value=VALIDATION_CFG,
-            ),
+            patch.object(HydranetManager, "configs", new_callable=PropertyMock, return_value=cfg),
             patch("views_hydranet.manager.hydranet_manager.DataFetcher") as mock_fetch,
             patch("views_hydranet.manager.hydranet_manager.ModelArtifactFetcher") as mock_art,
         ):
             mock_fetch.return_value.fetch_df.return_value = df
             mock_fetch.standardize_raw_df.side_effect = lambda x, y: x
             mock_art.return_value.fetch_model_artifact.return_value = (model, "test_ts")
+            return manager._evaluate_model_artifact(eval_type=cfg["run_type"])
 
-            results = manager._evaluate_model_artifact(eval_type="validation")
+    def test_missing_entry_for_the_run_type_stops_the_evaluation(self, tmp_path):
+        """C-69: the table has a calibration entry but none for the validation run."""
+        cfg = {k: v for k, v in VALIDATION_CFG.items() if k != "validation"}
+        assert "calibration" in cfg
+        with pytest.raises(ValueError, match="partition table"):
+            self._evaluate(tmp_path, cfg)
 
-        for pf_list in results.values():
-            assert len(pf_list) == 1, "Missing partition key should fall back to single origin"
-
-    def test_no_partition_dict_at_all_uses_single_origin(self, tmp_path):
-        """C-69: When _partition_dict is not set on the manager,
-        getattr fallback returns {} and num_windows=1."""
-        model = _train_tiny_model(LIFECYCLE_CFG)
-        manager = _make_manager(tmp_path)
-        df = _make_history_df(n_months=12)
-
-        assert not hasattr(manager, "_partition_dict")
-
-        with (
-            patch.object(
-                HydranetManager,
-                "configs",
-                new_callable=PropertyMock,
-                return_value=LIFECYCLE_CFG,
-            ),
-            patch("views_hydranet.manager.hydranet_manager.DataFetcher") as mock_fetch,
-            patch("views_hydranet.manager.hydranet_manager.ModelArtifactFetcher") as mock_art,
-        ):
-            mock_fetch.return_value.fetch_df.return_value = df
-            mock_fetch.standardize_raw_df.side_effect = lambda x, y: x
-            mock_art.return_value.fetch_model_artifact.return_value = (model, "test_ts")
-
-            results = manager._evaluate_model_artifact(eval_type="calibration")
-
-        for pf_list in results.values():
-            assert len(pf_list) == 1, "No _partition_dict should use single origin"
+    def test_no_partition_table_at_all_stops_the_evaluation(self, tmp_path):
+        """C-69: the config carries no partition table."""
+        cfg = {k: v for k, v in LIFECYCLE_CFG.items() if k not in PARTITION_DICT}
+        with pytest.raises(ValueError, match="partition table"):
+            self._evaluate(tmp_path, cfg)

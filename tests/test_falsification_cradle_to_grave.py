@@ -155,39 +155,12 @@ class TestF3_03_NoCradleToGraveTest:
         )
 
 
-# ── F3-04: HARD — Partition boundary mechanism entirely untested ─────────────
-
-
-class TestF3_04_PartitionBoundaryUntested:
-    """_partition_dict lookup is never exercised in any test."""
-
-    def test_partition_dict_tested_in_any_test(self):
-        """
-        F3-04: _setup_evaluation (hydranet_manager.py:286) reads
-        _partition_dict[run_type] to get calibration/validation boundaries.
-        No test ever sets _partition_dict on a manager instance.
-
-        test_data_pipeline_extraction.py tests partition_bound=5 directly,
-        bypassing the _partition_dict lookup. The mechanism that distinguishes
-        calibration from validation partition slicing is untested.
-        """
-        from pathlib import Path
-
-        test_dir = Path(__file__).parent
-        found = False
-        for test_file in test_dir.glob("test_*.py"):
-            if test_file.name == Path(__file__).name:
-                continue
-            source = test_file.read_text()
-            if "_partition_dict" in source:
-                found = True
-                break
-
-        assert found, (
-            "HARD FALSIFICATION F3-04: No test sets or mocks _partition_dict. "
-            "The mechanism distinguishing calibration from validation partition "
-            "slicing is entirely untested."
-        )
+# ── F3-04: retired 2026-12-12 (#695, story #698) ─────────────────────────────
+# F3-04 searched the other test files for the text `_partition_dict`, as a sign that some test
+# exercised the partition boundary. The manager no longer reads that attribute: the months come
+# from the partition table in the config. What the months actually are is now measured, on
+# trained models, in tests/test_training_months_match_partition.py. A text search could not see
+# whether the boundary was right, only that the word occurred.
 
 
 # ── F3-05: SOFT — Identity column values almost never verified ───────────────

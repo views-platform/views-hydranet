@@ -46,6 +46,9 @@ from views_hydranet.utils.volume_handler import VolumeHandler
 
 PF_BASE_CFG = {
     "run_type": "calibration",
+    # The partition table, as a real run's config carries it (#695). The history is months 100-120.
+    "calibration": {"train": (100, 119), "test": (120, 120)},
+    "forecasting": {"train": (100, 120), "test": (121, 121)},
     "steps": [1],
     "time_steps": 1,
     "input_channels": 3,
@@ -210,7 +213,8 @@ def _run_forecast(cfg: dict, posterior: np.ndarray, tmp_path) -> dict:
         manager._use_prediction_store = False
 
         with patch.object(HydranetManager, "configs", new_callable=PropertyMock) as mock_cfg:
-            mock_cfg.return_value = cfg
+            # A forecast is a forecasting run: it reads the forecasting entry of the table.
+            mock_cfg.return_value = {**cfg, "run_type": "forecasting"}
 
             with (
                 patch("views_hydranet.manager.hydranet_manager.DataFetcher") as mock_fetch_cls,
