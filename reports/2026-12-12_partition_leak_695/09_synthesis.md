@@ -250,6 +250,12 @@ What this fixes in the plan:
 
 **Note from Simon, 2026-12-12 (run log / model card):** he wants a run log or model card in views-pipeline-core at some point. His caution: a run log is the truth about what was logged during training, not about what was trained; the two must be the same, and a run log alone does not guarantee that. Consequence for G1 and G2: the months written into the model's record are measured on the data that training draws its windows from, never copied from the config, and G1 stops the run when the measured months differ from the partition's training range. A later run log can copy from that record.
 
+**Decided 2026-12-12, row 5 (forecasting with a model trained in an earlier month):** Simon chose "Refuse". Forecasting only runs with a model trained up to the last month of the forecasting data. No gap limit and no number in the code. Consequence he accepted: every monthly forecast needs a model trained that same month.
+
+**Decided 2026-12-12, row 1 (build the fix):** Simon: "Yes, build the fix." Built as epic #696: stories #697 (training cut), #698 (evaluation and forecasting read the config, no fallback), #699 (check before training, record in the saved model), #700 (refusals at evaluation and forecasting), #701 (record the outcome); tracking checklist #702. One branch and one pull request per story, merged in order. Row 6 (planted bugs as a script) is settled without a script: the bugs are planted by an independent reviewer per story and the tables go into the pull requests.
+
+**Design fact found while planning (Checked in a real run record, `pod_deliverables/2026-12-06_nb_realrun/mellow/mellow_sampler/emission_manifest.json`):** the config that reaches the package holds the partition table (`calibration`, `validation`, `forecasting`, each with `train` and `test`). The fix reads it from there. `FeatureScaler.fit_transform` applies fixed transforms only and computes nothing from the data (Checked in `feature_scaler.py`).
+
 ## 10 · Sources that the library does not hold
 
 Citations from the reviewers' memory, **unverified**. The first group would have answered a question
