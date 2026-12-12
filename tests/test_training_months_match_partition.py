@@ -453,6 +453,7 @@ def test_training_stops_when_the_entry_has_no_training_range(entry, tmp_path):
         ("first", "last"),
         (300.0, 313.0),
         (300, "313"),
+        (313, 300),
     ],
     ids=[
         "none",
@@ -463,6 +464,7 @@ def test_training_stops_when_the_entry_has_no_training_range(entry, tmp_path):
         "words",
         "decimals",
         "number_and_text",
+        "last_before_first",
     ],
 )
 def test_training_stops_when_the_training_range_is_not_two_months(broken_range, tmp_path):
@@ -554,8 +556,14 @@ def test_the_data_cannot_be_loaded_without_saying_where_it_ends(tmp_path):
     table = TABLES["test_longer_than_forecast"]
     make_frame(table).to_parquet(tmp_path / f"{table.run_type}_viewser_df.parquet")
     manager = _Manager(make_config(table), tmp_path)
-    with pytest.raises(TypeError):
+    with pytest.raises(TypeError, match="partition_bound"):
         manager._run_data_pipeline(MagicMock())
+
+
+def test_a_forecast_is_refused_on_a_run_that_is_not_a_forecasting_run(trained):
+    """It would start after the calibration training range, over months that are test data."""
+    with pytest.raises(ValueError, match="run type must be 'forecasting'"):
+        forecast(trained("test_longer_than_forecast"))
 
 
 @pytest.mark.parametrize("name", ["test_longer_than_forecast", "forecasting"])

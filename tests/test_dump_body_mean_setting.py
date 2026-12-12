@@ -87,7 +87,8 @@ def test_the_manager_names_a_folder_for_this_run(tmp_path):
 
 
 def test_a_forecast_gets_its_own_folder(tmp_path):
-    got = _orchestrator_dump_dir(tmp_path, {**_CFG, "dump_body_mean": True}, forecast=True)
+    cfg = {**_CFG, "run_type": "forecasting", "dump_body_mean": True}
+    got = _orchestrator_dump_dir(tmp_path, cfg, forecast=True)
     assert got == str(tmp_path / "generated" / "body_mean_forecasting_test_ts")
 
 

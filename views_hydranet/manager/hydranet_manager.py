@@ -246,12 +246,13 @@ class HydranetManager(ForecastingModelManager):
         run_type = self.configs["run_type"]
         entry = self.configs.get(run_type)
         months = entry.get(part) if isinstance(entry, dict) else None
-        # Two whole numbers and nothing else. A string is refused on purpose: "12" would
-        # otherwise read as the months 1 and 2.
+        # Two whole numbers, the first not after the second, and nothing else. A string is
+        # refused on purpose: "12" would otherwise read as the months 1 and 2.
         usable = (
             isinstance(months, (tuple, list))
             and len(months) == 2
             and all(isinstance(month, numbers.Integral) for month in months)
+            and months[0] <= months[1]
         )
         if not usable:
             err_msg = (
@@ -420,6 +421,18 @@ class HydranetManager(ForecastingModelManager):
         # training uses (#695). A config without the entry stops the run there: an evaluation
         # that does not know its test months has nothing it could correctly score.
         if forecast:
+            # The forecast starts after the training range of the run type's own entry. On any
+            # other run type that range ends where test data begins, so the "forecast" would
+            # cover months that are already observed. views-pipeline-core's command line does
+            # not allow it; a direct caller is stopped here.
+            if self.configs["run_type"] != "forecasting":
+                err_msg = (
+                    f"A forecast was asked of a '{self.configs['run_type']}' run. A forecast "
+                    f"covers the months after the forecasting entry's training range, so its "
+                    f"run type must be 'forecasting'."
+                )
+                logger.error(err_msg)
+                raise ValueError(err_msg)
             _, train_last = self._partition_months("train")
             handler, scaler, sniffer = self._run_data_pipeline(viz, partition_bound=train_last)
             origins = [handler.shape[0] - 1]

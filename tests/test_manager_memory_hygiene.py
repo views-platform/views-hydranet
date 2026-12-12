@@ -21,6 +21,7 @@ from views_hydranet.manager.hydranet_manager import HydranetManager
 _CFG = {
     "run_type": "calibration",
     "calibration": {"train": (1, 6), "test": (7, 10)},
+    "forecasting": {"train": (1, 10), "test": (11, 14)},
     "model": "HydraBNUNet06_LSTM4",
     "time_col": "month_id",
     "id_col": "priogrid_gid",
@@ -165,8 +166,9 @@ class TestGreenArtifactMethodsDelegateToSharedPipeline:
             patch("views_hydranet.manager.hydranet_manager.VisualDiagnostics"),
             patch("views_hydranet.manager.hydranet_manager.log_device_report"),
         ):
-            mock_cfg.return_value = _CFG
-            mock_ci.return_value.get_config.return_value = _CFG
+            forecast_cfg = {**_CFG, "run_type": "forecasting"}
+            mock_cfg.return_value = forecast_cfg
+            mock_ci.return_value.get_config.return_value = forecast_cfg
             mock_maf.return_value.fetch_model_artifact.return_value = (MagicMock(), "artifact")
             mock_handler = MagicMock()
             mock_handler.shape = (10, 10, 1, 12)
