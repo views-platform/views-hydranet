@@ -406,3 +406,14 @@ Script `2026-12-11_nb_tail_test/base_rates.py`, rows `results_2026-12-11/base_ra
 - Starts per 10,000 quiet cells, training (months 133–456) → test (457–504): sb 5.9 → 6.2; ns 2.7 → 4.2; os 3.7 → 5.7.
 - Continuation, training → test: sb 0.216 → 0.275; ns 0.136 → 0.244; os 0.131 → 0.109.
 Reading: starts in quiet cells are as common or MORE common in the test years, so a period shift does not explain the gate's over-firing in quiet cells (it would push the other way). Continuation rose for sb and ns, which is in the direction of the gate being too low in active cells (after removing pos_weight's bias); for os it fell while os active cells are also too low, so it is not the whole story there.
+
+### Note 2026-12-12: check 2 of 3 — the curriculum shows the gate about 4× more starts in quiet cells than the map has
+Script `2026-12-11_nb_tail_test/curriculum_rates.py`, rows `results_2026-12-11/curriculum_rates.csv`. Re-creates the training-window sampler from the NB models' settings (32×32 windows, 300 lessons × 3, sigmoid anchors, threshold ratio 0.665 → 0.05) by Monte Carlo, months 121–456. Rates weighted by how often a cell is in a window, against the whole land map:
+- starts per 10,000 quiet cell-months, map → windows: sb 5.9 → 24.5; ns 2.7 → 11.6; os 3.7 → 14.7 (about 4×).
+- continuation in active cells: sb 0.216 → 0.267; ns 0.136 → 0.180; os 0.131 → 0.151.
+- share of cell-months that are active: sb 1.5% → 6.5%.
+- 60% of land cells are ever in a window.
+Reading: inside the training windows, a quiet cell sits near a hotspot, and starts there are about 4× as common as in a quiet cell on the whole map. A gate trained on windows learns that higher start rate; applied to the whole map it over-fires in quiet cells. Consistent with the step-4 pattern (strongest in quiet cells), not a proof that it is the cause.
+
+### Note 2026-12-12: 🔴 training appears to include test months 457–468 — views-hydranet#695
+Found during check 2: the curriculum maxima in the training log match 121–504, not 121–456. The training run loads 64,818 × 384 rows (121–504) and the sampler cuts only `len(steps)` = 36 months off the end, leaving 121–468. If confirmed, step-1 months 457–468 are partly in-sample for every arm in E-1/E-2/E-3 and in the step-3/step-4 tests here; the falloff over the horizon is confounded. Details and what is not yet checked: #695.
