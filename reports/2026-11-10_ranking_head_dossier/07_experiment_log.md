@@ -400,3 +400,9 @@ Run as planned, no changes (`gate_recal.py`, log `run_step4.log`, results `resul
 The NB models train the gate with `pos_weight: 2.0` (Checked in the delivered config of `calm_sampler`). Weighted BCE's optimum has odds = 2 × the true odds, i.e. logit + ln 2 (arithmetic). Taking ln 2 off every gate logit (cache from `gate_recal.py`, test origins, mean over 5 seeds), expected / observed active / quiet:
 sb 0.75 / 1.98 (step 1), 0.53 / 1.06 (18), 0.65 / 0.45 (36); ns 0.50 / 1.17, 0.38 / 0.68, 0.35 / 0.39; os 0.68 / 1.18, 0.45 / 0.53, 0.43 / 0.39 (raw: see step 4).
 Reading: relative to what its loss asks for, the gate is too LOW in active cells at every step and too high in quiet cells early (sb step 1 still 2×). The gate separates quiet from active cells too little (compressed between states, consistent with the earlier gate under-dispersion finding); pos_weight 2 happens to offset the active-cell shortfall. Why the network does not learn the separation: not known.
+
+### Note 2026-12-12: check 1 of 3 — are starts in quiet cells rarer in the test years? No.
+Script `2026-12-11_nb_tail_test/base_rates.py`, rows `results_2026-12-11/base_rates.csv`, complete data pull. Quiet = no deaths in the 12 months before month m. Start rate = share of quiet cells with deaths at m; continuation = share of active cells with deaths at m.
+- Starts per 10,000 quiet cells, training (months 133–456) → test (457–504): sb 5.9 → 6.2; ns 2.7 → 4.2; os 3.7 → 5.7.
+- Continuation, training → test: sb 0.216 → 0.275; ns 0.136 → 0.244; os 0.131 → 0.109.
+Reading: starts in quiet cells are as common or MORE common in the test years, so a period shift does not explain the gate's over-firing in quiet cells (it would push the other way). Continuation rose for sb and ns, which is in the direction of the gate being too low in active cells (after removing pos_weight's bias); for os it fell while os active cells are also too low, so it is not the whole story there.
