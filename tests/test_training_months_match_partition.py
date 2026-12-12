@@ -152,6 +152,9 @@ def make_config(table: Table) -> dict:
         "weight_decay": 0.0,
         "scheduler": "WarmupDecay",
         "warmup_steps": 1,
+        # As every model config in views-models has it. Unfrozen, the optimizer gets a second
+        # parameter group that the scheduler does not know, and PyTorch 2.15 stops there (C-437).
+        "freeze_multitask_balancer": True,
         "total_lessons": 2,
         "windows_per_lesson": 1,
         "clip_grad_norm": True,
