@@ -426,3 +426,9 @@ FAO delivery run of `purple_alien` (views-models `reports/2026-11-25_fao_deliver
 
 ### Note 2026-12-12: #695 investigation, wave 1 done (timeline, known record, code review)
 Folder `reports/2026-12-12_partition_leak_695/` (PLAN.md, STANDARD.md, parts 00–02). Timeline (Checked in git): the rule "frame minus 36" is the original one; the overlap starts at `5851a9c` (2026-01-28), when evaluation moved to rolling origins over the whole test window and the training cut was left as it was; forecasting training has always dropped its latest 36 months. Code review (subagent; spot-checked): calibration trains on 121–468, validation on 121–516; the overlap touches horizons 1–12 only (step 1: 12 of 13 origins; steps 18 and 36: none); HydraNet reads the partition table in one place only (evaluation); the saved model does not record its training months; the curriculum maxima are counted over the whole frame; comments and docstrings are 32% of package lines; `utils/` holds 61% of the package.
+
+### Note 2026-12-12: ⚠️ every result above this line carries an asterisk (#695) — Simon's decision
+Simon, 2026-12-12: "we need to put a big bad asterisk on any past results, and then for model configurations that we are interested in, we will rerun them once this refactor is done and once all fixes have been proven robust and successful."
+- Applies to every result in this log and to earlier programmes scored on models trained since 2026-01-28: training included test months (11 from 2026-01-28, 12 from 2026-03-03; today 457–468).
+- By arithmetic, forecast steps 1–12 are touched and steps 13–36 are not. The asterisk is on everything all the same, until a rerun.
+- Nothing is re-read or re-scored now. Which configurations are rerun is decided after the #695 fix and the code work are done and shown to hold. The working list of touched results is `reports/2026-12-12_partition_leak_695/09_synthesis.md`.
