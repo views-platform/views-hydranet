@@ -450,8 +450,13 @@ ended as successes with the infinite values in the files.
   training_engine, config_initializer, model_artifact_fetcher, volume_handler, volume_sampler).
 - Checked: the 300-lesson `mellow_counter` of 2026-12-05, before the fix, has no drift line in its
   log and a largest forecast value of about 122.
-- Not known: whether a 30-lesson count model overflowed before the fix. No such run is on record.
-  The control that would tell (same model, 30 lessons, released 0.1.17) is Simon's decision.
+- Checked with a control run (Simon's go, same pod, same day): the same model, same seeds, 30
+  lessons, on released views-hydranet 0.1.17 from PyPI, stopped after the first origin. It
+  overflows too, and more. First origin (months 457-492), infinite values in `lr_sb_best`,
+  `lr_ns_best`, `lr_os_best`: 60, 11, 15 with the fix; 633, 254, 273 without it. Drift lines: 59
+  with the fix, 315 without (reported from the pod; the control's 315 checked in `control/drift.txt`).
+  So the infinite values come from too few lessons together with #707, not from the fix. One run
+  on each side: the size of the difference means nothing, only that both overflow.
 - Older than the fix, filed as views-hydranet#707: at forecast time nothing stops at the ceiling
   of 1000 that the log line names, and nothing checks the values after `expm1`.
 
