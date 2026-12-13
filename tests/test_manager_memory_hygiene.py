@@ -122,7 +122,11 @@ class TestGreenArtifactMethodsDelegateToSharedPipeline:
         ):
             mock_cfg.return_value = _CFG
             mock_ci.return_value.get_config.return_value = _CFG
-            mock_pipeline.return_value = (MagicMock(), MagicMock(), MagicMock())
+            # The volume must hold the partition's training months, or training stops (#695).
+            first, last = _CFG["calibration"]["train"]
+            handler = MagicMock()
+            handler.month_ids.return_value = np.arange(first, last + 1)
+            mock_pipeline.return_value = (handler, MagicMock(), MagicMock())
 
             mgr._train_model_artifact()
             # Training hands the pipeline the partition's last training month (#695).

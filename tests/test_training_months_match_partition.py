@@ -17,7 +17,10 @@ for one set of numbers fails here. Each table has the format of a model's `confi
 and the config carries it under the run type's name, as a real run's config does.
 """
 
+import json
 from dataclasses import dataclass
+from importlib.metadata import PackageNotFoundError
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -25,9 +28,13 @@ import pandas as pd
 import pytest
 import torch
 
+import views_hydranet
 from views_hydranet.manager.hydranet_manager import HydranetManager
+from views_hydranet.train import train_model
+from views_hydranet.train.train_model import train_model_artifact
 from views_hydranet.utils.config_initializer import ConfigInitializer, HydraNetConfig
 from views_hydranet.utils.curriculum import CurriculumLearner
+from views_hydranet.utils.model_artifact_fetcher import ModelArtifactFetcher
 from views_hydranet.utils.volume_sampler import VolumeSampler
 
 FEATURES = ["lr_sb", "lr_ns", "lr_os"]
@@ -202,14 +209,17 @@ def make_config(table: Table) -> dict:
     }
 
 
-def make_frame(table: Table) -> pd.DataFrame:
+def make_frame(table: Table, months: tuple[int, int] | None = None) -> pd.DataFrame:
     """Small random counts for every cell and month of the frame.
+
+    `months` replaces the frame's first and last month, for a data file that does not hold the
+    months it should.
 
     One cell is given an event in every month and feature AFTER the training range, and none
     inside it. No other cell can then have events in more months than that one, so any count that
     reads a month it should not have read comes out visibly larger.
     """
-    first, last = table.frame
+    first, last = months or table.frame
     rng = np.random.default_rng(0)
     rows = []
     for month in range(first, last + 1):
@@ -478,6 +488,223 @@ def test_training_stops_when_the_training_range_is_not_two_months(broken_range, 
     config[table.run_type] = {"train": broken_range, "test": table.test}
     with pytest.raises(ValueError, match="partition table"):
         train(table, tmp_path, config=config)
+
+
+# ── The check before training, and the record of what was trained ───────────────────────────────
+
+
+def saved_record(root) -> dict:
+    """The record written beside the one saved model."""
+    records = list((root / "artifacts").glob("*.pt.config.json"))
+    assert len(records) == 1, f"expected one saved model, found {len(records)}"
+    return json.loads(records[0].read_text())
+
+
+FAULTS = [
+    "starts_one_month_late",
+    "starts_early",
+    "ends_one_month_early",
+    "ends_a_forecast_length_early",
+    "one_month_short_at_both_ends",
+    "the_right_number_of_months_one_month_too_early",
+]
+
+
+def faulty_months(table: Table, fault: str) -> tuple[int, int]:
+    """First and last month of a data file that does not hold the training months."""
+    first, last = table.train
+    return {
+        "starts_one_month_late": (first + 1, table.frame[1]),
+        "starts_early": (first - 5, table.frame[1]),
+        "ends_one_month_early": (first, last - 1),
+        # What the rule before #695 produced: the data's last month minus the forecast length.
+        "ends_a_forecast_length_early": (first, last - table.n_steps),
+        "one_month_short_at_both_ends": (first + 1, last - 1),
+        "the_right_number_of_months_one_month_too_early": (first - 1, last - 1),
+    }[fault]
+
+
+@pytest.mark.parametrize(
+    "name", ["test_longer_than_forecast", "validation_beside_calibration", "forecasting"]
+)
+@pytest.mark.parametrize("fault", FAULTS)
+def test_training_stops_when_the_data_does_not_hold_the_training_months(name, fault, tmp_path):
+    """A data file can start at another month, or end before the training range does. Training
+    on whatever is there is how a model ends up trained on other months than its record says."""
+    table = TABLES[name]
+    with (
+        patch("views_hydranet.manager.hydranet_manager.train_model_artifact") as training,
+        pytest.raises(ValueError, match="does not hold the training months"),
+    ):
+        train(table, tmp_path, make_frame(table, faulty_months(table, fault)))
+    training.assert_not_called()
+
+
+def test_a_sweep_stops_too_when_the_data_does_not_hold_the_training_months(tmp_path):
+    table = TABLES["test_longer_than_forecast"]
+    frame = make_frame(table, faulty_months(table, "ends_one_month_early"))
+    with pytest.raises(ValueError, match="does not hold the training months"):
+        train(table, tmp_path, frame, config={**make_config(table), "sweep": True})
+
+
+def test_the_check_compares_every_month_and_not_only_the_first_and_the_last(tmp_path):
+    """A volume built from a data file always numbers its months without a gap, so through a
+    real run this cannot differ. The check itself must still not rely on that."""
+    manager = _Manager(make_config(TABLES["test_longer_than_forecast"]), tmp_path)
+    volume = SimpleNamespace(month_ids=lambda: np.array([300, 301, 303, 304]))
+    with pytest.raises(ValueError, match="does not hold the training months"):
+        manager._require_training_months(volume, 300, 304)
+
+
+@pytest.mark.parametrize("name", TABLES)
+def test_the_trained_model_carries_the_months_it_was_trained_on(name, trained):
+    run = trained(name)
+    drawn = np.concatenate(run.window_months)
+    assert run.model.train_months == (int(drawn.min()), int(drawn.max()))
+    assert run.model.train_months == TABLES[name].train
+
+
+def without_months(frame: pd.DataFrame, months: list) -> pd.DataFrame:
+    return frame[~frame.index.get_level_values("month_id").isin(months)]
+
+
+def test_training_stops_when_a_month_is_missing_inside_the_data(tmp_path):
+    """The first and the last month are right, so the months the volume reports look right too:
+    a volume numbers its steps from first to last and fills a missing month with zeros."""
+    table = TABLES["test_longer_than_forecast"]
+    gone = [table.train[0] + 3, table.train[0] + 4]
+    with (
+        patch("views_hydranet.manager.hydranet_manager.train_model_artifact") as training,
+        pytest.raises(ValueError, match="has no rows for 2 month") as stopped,
+    ):
+        train(table, tmp_path, without_months(make_frame(table), gone))
+    assert str(gone) in str(stopped.value)
+    training.assert_not_called()
+
+
+def test_evaluation_stops_when_a_month_is_missing_inside_the_data(tmp_path):
+    table = TABLES["test_longer_than_forecast"]
+    run = train(table, tmp_path)
+    gappy = without_months(make_frame(table), [table.test[0] + 1])
+    gappy.to_parquet(tmp_path / f"{table.run_type}_viewser_df.parquet")
+    with pytest.raises(ValueError, match="has no rows for 1 month"):
+        evaluate(run)
+
+
+def test_a_run_stops_when_the_data_holds_no_month_it_may_use(tmp_path):
+    table = TABLES["test_longer_than_forecast"]
+    later = (table.train[1] + 1, table.frame[1])
+    with pytest.raises(ValueError, match="holds no month at or before"):
+        train(table, tmp_path, make_frame(table, later))
+
+
+def installed_as(monkeypatch, where, number="9.9.9"):
+    """Make the package look installed at `where`, with version `number`."""
+    found = SimpleNamespace(version=number, locate_file=lambda name: where)
+    monkeypatch.setattr(train_model, "distribution", lambda name: found)
+
+
+RUNNING_FROM = views_hydranet.__path__[0]
+
+
+@pytest.mark.parametrize("name", ["test_longer_than_forecast", "forecasting"])
+def test_the_saved_model_records_its_training_months_and_the_package_version(
+    name, tmp_path, monkeypatch
+):
+    installed_as(monkeypatch, RUNNING_FROM)
+    table = TABLES[name]
+    train(table, tmp_path)
+    record = saved_record(tmp_path)
+    assert record["train_months"] == list(table.train)
+    assert record["package_version"] == "9.9.9"
+
+
+def test_the_record_names_no_version_when_the_code_did_not_run_from_the_installed_package(
+    tmp_path, monkeypatch
+):
+    """Run from a checkout, the installed package can be any older version. Its number in the
+    record would name code that did not train the model."""
+    installed_as(monkeypatch, tmp_path / "site-packages" / "views_hydranet")
+    assert train_model.package_version() == (
+        "source tree, not the installed package (installed: 9.9.9)"
+    )
+
+    def not_installed(name):
+        raise PackageNotFoundError(name)
+
+    monkeypatch.setattr(train_model, "distribution", not_installed)
+    assert train_model.package_version().startswith("source tree, not an installed package")
+
+
+def test_the_record_is_measured_on_the_data_and_not_copied_from_the_config(tmp_path, caplog):
+    """The config says the training range. Here the data handed to training holds other months,
+    which the manager would refuse, so the training function is called directly. The record must
+    say what the data held."""
+    table = TABLES["test_longer_than_forecast"]
+    first, last = table.train
+    held = (first + 3, last - 2)
+    tmp_path.joinpath("data").mkdir()
+    make_frame(table, held).to_parquet(tmp_path / "data" / f"{table.run_type}_viewser_df.parquet")
+    manager = _Manager(make_config(table), tmp_path / "data")
+    manager.configs = ConfigInitializer(manager.configs).get_config()
+    handler, _, _ = manager._run_data_pipeline(MagicMock(), partition_bound=held[1])
+
+    with caplog.at_level("INFO", logger="views_hydranet.train.training_engine"):
+        model, _ = train_model_artifact(
+            manager._model_path, manager.configs, manager.device, handler
+        )
+
+    assert model.train_months == held
+    assert saved_record(tmp_path / "data")["train_months"] == list(held)
+    assert f"months {held[0]} to {held[1]} ({held[1] - held[0] + 1} months)" in caplog.text
+
+
+def test_a_pass_that_only_recomputes_batch_statistics_leaves_no_record(tmp_path):
+    """`bn_recal_from` loads weights that were trained elsewhere and trains nothing. The months
+    of the data it runs over are not the months those weights were trained on, and neither is
+    the config's training range. A missing record is refused later; a wrong one is believed."""
+    table = TABLES["test_longer_than_forecast"]
+    run = train(table, tmp_path)
+    saved = next((tmp_path / "artifacts").glob("*.pt"))
+    handler, _, _ = run.manager._run_data_pipeline(MagicMock(), partition_bound=table.train[1])
+    (tmp_path / "second").mkdir()
+
+    model, _ = train_model_artifact(
+        _Paths(tmp_path / "second"),
+        {**run.manager.configs, "bn_recal_from": str(saved)},
+        run.manager.device,
+        handler,
+    )
+
+    assert not hasattr(model, "train_months")
+    assert saved_record(tmp_path / "second")["train_months"] is None
+
+
+def test_a_model_trained_in_a_sweep_carries_its_training_months_without_being_saved(tmp_path):
+    table = TABLES["test_longer_than_forecast"]
+    run = train(table, tmp_path, config={**make_config(table), "sweep": True})
+    assert run.model.train_months == table.train
+    assert not list((tmp_path / "artifacts").glob("*.pt"))
+
+
+def test_a_saved_model_with_the_new_record_loads_with_the_same_weights(tmp_path):
+    table = TABLES["test_longer_than_forecast"]
+    run = train(table, tmp_path)
+    saved = next((tmp_path / "artifacts").glob("*.pt"))
+    fetcher = ModelArtifactFetcher(
+        tmp_path / "artifacts", saved, run.manager.configs, lambda _: None, torch.device("cpu")
+    )
+    loaded, _ = fetcher.fetch_model_artifact()
+    assert same_weights(run.weights, dict(loaded.state_dict()))
+
+
+def test_training_says_which_months_it_trains_on(tmp_path, caplog):
+    """Anything that builds its own data and calls the training loop sees what it trained on."""
+    table = TABLES["test_longer_than_forecast"]
+    first, last = table.train
+    with caplog.at_level("INFO", logger="views_hydranet.train.training_engine"):
+        train(table, tmp_path)
+    assert f"months {first} to {last} ({last - first + 1} months)" in caplog.text
 
 
 # ── The months that are scored ──────────────────────────────────────────────────────────────────

@@ -129,6 +129,11 @@ types (module docstring `training_engine.py:1`).
   (`_recalibrate_bn`, `:1090`); emits wandb per-lesson metrics when a run is active
   (`:1040-1067`); optional trajectory CSV (`:900-915`, `:1011-1024`); optional `bn_recal_from`
   artifact load (`:859-864`).
+  Since #695 it also reads the months of the volume it is given (`VolumeHandler.month_ids()`),
+  logs the first month, the last month and their number before training, and after training sets
+  `model.train_months = (first, last)`. It trains on every month of that volume, so this is the
+  measured record of what was trained on; `train_model_artifact` writes it to the saved model's
+  `.pt.config.json`. A `bn_recal_from` pass trains nothing and sets no record.
 
 ---
 

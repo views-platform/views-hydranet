@@ -708,6 +708,49 @@ class VolumeHandler:
         )
         return result
 
+    def month_ids(self) -> np.ndarray:
+        """The month number of every step on the time axis, read from the time channel.
+
+        This is what the volume holds, not what a config says it should hold (#695). Every cell of
+        a step carries the same month; a step whose cells disagree, or whose month is not a whole
+        number, is refused.
+
+        ⚠️ It cannot see a month that was missing from the data file. ``from_df`` numbers the
+        steps from the first to the last month it was given and leaves a missing month as zeros.
+        That is checked on the data frame, before the volume is built
+        (``HydranetManager._run_data_pipeline``).
+        """
+        t_idx = self.get_axis_idx("T")
+        c_idx = self.get_axis_idx("C")
+        index: list = [slice(None)] * self._data.ndim
+        index[c_idx] = self.channel_map.index(self.time_col)
+        per_cell = self._data[tuple(index)]
+        t_after = t_idx - (c_idx < t_idx)
+        space = tuple(axis for axis in range(per_cell.ndim) if axis != t_after)
+        if torch.is_tensor(per_cell):
+            lowest = per_cell.amin(dim=space).cpu().numpy()
+            highest = per_cell.amax(dim=space).cpu().numpy()
+        else:
+            lowest, highest = per_cell.min(axis=space), per_cell.max(axis=space)
+        if not np.array_equal(lowest, highest):
+            step = int(np.flatnonzero(lowest != highest)[0])
+            err_msg = (
+                f"VolumeHandler Contract Violation: time step {step} holds more than one month "
+                f"in its '{self.time_col}' channel ({lowest[step]} to {highest[step]})."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        months = np.rint(lowest)
+        if not np.array_equal(months, lowest):
+            step = int(np.flatnonzero(months != lowest)[0])
+            err_msg = (
+                f"VolumeHandler Contract Violation: time step {step} holds {lowest[step]} in its "
+                f"'{self.time_col}' channel, which is not a whole month number."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        return months.astype(np.int64)
+
     @property
     def data(self) -> Union[np.ndarray, "torch.Tensor"]:
         return self._data

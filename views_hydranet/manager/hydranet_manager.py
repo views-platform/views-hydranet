@@ -15,6 +15,7 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Any, Callable, NamedTuple
 
+import numpy as np
 import pandas as pd
 from views_frames import PredictionFrame
 from views_pipeline_core.managers.model import (
@@ -194,6 +195,28 @@ class HydranetManager(ForecastingModelManager):
         time_col = self.configs.get("time_col", "month_id")
         df = df[df[time_col] <= partition_bound]
 
+        # Every month from the first to the last must be there. The volume numbers its steps from
+        # the first month to the last and fills a month without rows with zeros, which a model
+        # would read as a month without events. Nothing after this point can tell.
+        held = np.sort(df[time_col].unique())
+        if held.size == 0:
+            err_msg = (
+                f"The data holds no month at or before {partition_bound}, the last month this "
+                f"'{self.configs['run_type']}' run may use. Fetch the data again, or correct the "
+                f"partition table."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        missing = np.setdiff1d(np.arange(held[0], held[-1] + 1), held)
+        if missing.size:
+            err_msg = (
+                f"The data has no rows for {missing.size} month(s) between its first month "
+                f"({int(held[0])}) and its last ({int(held[-1])}): {missing.tolist()}. A missing "
+                f"month would be read as a month without events. Fetch the data again."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+
         # 4. Transform: DataFrame -> Volume
 
         handler = VolumeHandler.from_df(df, self.configs)
@@ -266,6 +289,29 @@ class HydranetManager(ForecastingModelManager):
             raise ValueError(err_msg)
         return int(months[0]), int(months[1])
 
+    def _require_training_months(self, handler: "VolumeHandler", first: int, last: int) -> None:
+        """Stop unless the training volume holds exactly the months ``first`` to ``last``.
+
+        The cut in ``_run_data_pipeline`` only removes months after ``last``. A data file that
+        starts at another month, or ends before ``last``, would otherwise be trained on as it is.
+        The months are read from the volume itself (``VolumeHandler.month_ids``). A month missing
+        between the first and the last is caught earlier, in ``_run_data_pipeline``: the volume
+        cannot show it.
+        """
+        held = handler.month_ids()
+        if np.array_equal(held, np.arange(first, last + 1)):
+            return
+        err_msg = (
+            f"The data does not hold the training months. The partition's training range for the "
+            f"run type '{self.configs['run_type']}' is {first} to {last} "
+            f"({last - first + 1} months). The data holds {int(held[0])} to {int(held[-1])} "
+            f"({len(held)} months). Nothing was trained. Fetch the data again, or correct the "
+            f"partition table. For a forecasting run whose newest month is not in the data yet, "
+            f"name the last month the data holds with views-pipeline-core's --override_timestep."
+        )
+        logger.error(err_msg)
+        raise ValueError(err_msg)
+
     def prepare_actuals_df(self, df: pd.DataFrame) -> pd.DataFrame:
         """
         Fulfills the handshake contract with views_pipeline_core.
@@ -319,8 +365,9 @@ class HydranetManager(ForecastingModelManager):
         # Training ends where the partition says (#695). The data is cut at the last training
         # month before the volume is built, so no later month reaches the sampler, the curriculum
         # statistics or the weights.
-        _, train_last = self._partition_months("train")
+        train_first, train_last = self._partition_months("train")
         handler, scaler, sniffer = self._run_data_pipeline(viz, partition_bound=train_last)
+        self._require_training_months(handler, train_first, train_last)
 
         # 5. Train
 
