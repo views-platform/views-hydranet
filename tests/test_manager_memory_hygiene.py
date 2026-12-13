@@ -15,13 +15,15 @@ import torch
 
 pytest.importorskip("views_pipeline_core")
 
+from tests.conftest import mock_volume, trained_on  # noqa: E402
 from views_hydranet.manager.hydranet_manager import HydranetManager
 
 # Minimal config sufficient for the manager paths under test
 _CFG = {
     "run_type": "calibration",
-    "calibration": {"train": (1, 6), "test": (7, 10)},
-    "forecasting": {"train": (1, 10), "test": (11, 14)},
+    # Made-up months: the test range has to be at least as long as the forecast (36 steps).
+    "calibration": {"train": (1, 60), "test": (61, 108)},
+    "forecasting": {"train": (1, 108), "test": (109, 144)},
     "model": "HydraBNUNet06_LSTM4",
     "time_col": "month_id",
     "id_col": "priogrid_gid",
@@ -144,18 +146,16 @@ class TestGreenArtifactMethodsDelegateToSharedPipeline:
             patch("views_hydranet.manager.hydranet_manager.ConfigInitializer") as mock_ci,
             patch("views_hydranet.manager.hydranet_manager.VisualDiagnostics"),
             patch("views_hydranet.manager.hydranet_manager.log_device_report"),
-            patch(
-                "views_hydranet.manager.hydranet_manager.get_rolling_origin_indices",
-                return_value=[0],
-            ),
         ):
             mock_cfg.return_value = _CFG
             mock_ci.return_value.get_config.return_value = _CFG
-            mock_handler = MagicMock()
-            mock_handler.shape = (10, 10, 1, 12)
+            # The data of a calibration run: from the first training to the last test month.
+            mock_handler = mock_volume(
+                _CFG["calibration"]["train"][0], _CFG["calibration"]["test"][1]
+            )
             mock_pipeline.return_value = (mock_handler, MagicMock(), MagicMock())
 
-            mgr._setup_evaluation("calibration", MagicMock())
+            mgr._setup_evaluation("calibration", trained_on(MagicMock(), _CFG))
             mock_pipeline.assert_called_once()
 
     def test_forecast_delegates(self, tmp_path):
@@ -173,9 +173,11 @@ class TestGreenArtifactMethodsDelegateToSharedPipeline:
             forecast_cfg = {**_CFG, "run_type": "forecasting"}
             mock_cfg.return_value = forecast_cfg
             mock_ci.return_value.get_config.return_value = forecast_cfg
-            mock_maf.return_value.fetch_model_artifact.return_value = (MagicMock(), "artifact")
-            mock_handler = MagicMock()
-            mock_handler.shape = (10, 10, 1, 12)
+            mock_maf.return_value.fetch_model_artifact.return_value = (
+                trained_on(MagicMock(), forecast_cfg),
+                "artifact",
+            )
+            mock_handler = mock_volume(*forecast_cfg["forecasting"]["train"])
             mock_pipeline.return_value = (mock_handler, MagicMock(), MagicMock())
             mock_orc_cls.return_value.generate_prediction_frames.return_value = [
                 {

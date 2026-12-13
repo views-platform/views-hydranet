@@ -140,11 +140,13 @@ class TestGreen:
     def test_evaluate_with_real_components(self, tmp_path):
         """Full eval path: real VolumeHandler, FeatureScaler, DataSniffer,
         InferenceOrchestrator. Only DataFetcher and ModelArtifactFetcher mocked."""
-        from tests.conftest import TinyModel
+        from tests.conftest import TinyModel, trained_on
 
         manager = _make_manager(tmp_path)
         df = _make_history_df()
-        model = TinyModel(input_channels=3, n_reg=3, n_cls=3, hidden=8)
+        model = trained_on(
+            TinyModel(input_channels=3, n_reg=3, n_cls=3, hidden=8), INTEGRATION_CFG
+        )
 
         cfg_patches = _patch_data_and_model(manager, df, model, INTEGRATION_CFG)
 
@@ -168,11 +170,13 @@ class TestGreen:
 
     def test_forecast_with_real_components(self, tmp_path):
         """Full forecast path with real components."""
-        from tests.conftest import TinyModel
+        from tests.conftest import TinyModel, trained_on
 
         manager = _make_manager(tmp_path)
         df = _make_history_df()
-        model = TinyModel(input_channels=3, n_reg=3, n_cls=3, hidden=8)
+        model = trained_on(
+            TinyModel(input_channels=3, n_reg=3, n_cls=3, hidden=8), INTEGRATION_CFG, "forecasting"
+        )
 
         forecast_cfg = {**INTEGRATION_CFG, "run_type": "forecasting"}
         cfg_patches = _patch_data_and_model(manager, df, model, forecast_cfg)
@@ -201,11 +205,13 @@ class TestBeige:
 
     def test_stochastic_mode_preserves_samples(self, tmp_path):
         """Stochastic eval must produce y_pred.shape == (N, S)."""
-        from tests.conftest import TinyModel
+        from tests.conftest import TinyModel, trained_on
 
         manager = _make_manager(tmp_path)
         df = _make_history_df()
-        model = TinyModel(input_channels=3, n_reg=3, n_cls=3, hidden=8)
+        model = trained_on(
+            TinyModel(input_channels=3, n_reg=3, n_cls=3, hidden=8), INTEGRATION_CFG
+        )
 
         stochastic_cfg = {
             **INTEGRATION_CFG,
@@ -228,11 +234,13 @@ class TestBeige:
 
     def test_point_mode_collapses_to_single_column(self, tmp_path):
         """Point mode eval must produce y_pred.shape == (N, 1)."""
-        from tests.conftest import TinyModel
+        from tests.conftest import TinyModel, trained_on
 
         manager = _make_manager(tmp_path)
         df = _make_history_df()
-        model = TinyModel(input_channels=3, n_reg=3, n_cls=3, hidden=8)
+        model = trained_on(
+            TinyModel(input_channels=3, n_reg=3, n_cls=3, hidden=8), INTEGRATION_CFG
+        )
 
         cfg_patches = _patch_data_and_model(manager, df, model, INTEGRATION_CFG)
 
@@ -254,11 +262,13 @@ class TestRed:
 
     def test_config_checksum_violation_fails_loud(self, tmp_path):
         """Mismatched input_channels vs features must raise ValueError."""
-        from tests.conftest import TinyModel
+        from tests.conftest import TinyModel, trained_on
 
         manager = _make_manager(tmp_path)
         df = _make_history_df()
-        model = TinyModel(input_channels=3, n_reg=3, n_cls=3, hidden=8)
+        model = trained_on(
+            TinyModel(input_channels=3, n_reg=3, n_cls=3, hidden=8), INTEGRATION_CFG
+        )
 
         bad_cfg = {**INTEGRATION_CFG, "input_channels": 99}
         cfg_patches = _patch_data_and_model(manager, df, model, bad_cfg)
@@ -273,6 +283,8 @@ class TestRed:
 
     def test_component_failure_propagates(self, tmp_path):
         """If DataFetcher raises, manager must propagate — not swallow."""
+        from tests.conftest import trained_on
+
         manager = _make_manager(tmp_path)
 
         cfg_patches = _patch_data_and_model(
@@ -283,7 +295,10 @@ class TestRed:
             mock_fetch.return_value.fetch_df.side_effect = FileNotFoundError(
                 "DataFetcher: data file missing"
             )
-            mock_art.return_value.fetch_model_artifact.return_value = (MagicMock(), "ts")
+            mock_art.return_value.fetch_model_artifact.return_value = (
+                trained_on(MagicMock(), INTEGRATION_CFG),
+                "ts",
+            )
 
             with pytest.raises(FileNotFoundError, match="data file missing"):
                 manager._evaluate_model_artifact(eval_type="calibration")

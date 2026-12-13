@@ -146,7 +146,7 @@ def _make_manager(tmp_path):
     return manager
 
 
-def _train_tiny_model(config):
+def _train_tiny_model(config, n_months=6):
     """Train a TinyModel on synthetic data and return it.
 
     Uses TinyModel (not the real HydraBNUNet06_LSTM4) to keep the test
@@ -162,7 +162,7 @@ def _train_tiny_model(config):
     from views_hydranet.utils.volume_handler import VolumeHandler
 
     channel_map = ["month_id", "priogrid_gid"] + REG_TARGETS
-    T, C = 6, len(channel_map)
+    T, C = n_months, len(channel_map)
     data = np.zeros((T, H, W, C), dtype=np.float32)
 
     for t in range(T):
@@ -254,7 +254,8 @@ class TestGreen:
 
     def test_train_then_forecast_produces_finite_predictions(self, tmp_path):
         """C-68: Same model, forecast path. Verify finite non-zero output."""
-        model = _train_tiny_model(LIFECYCLE_CFG)
+        # A forecast needs a model trained up to the last month of the data: all 12 months.
+        model = _train_tiny_model(LIFECYCLE_CFG, n_months=12)
         manager = _make_manager(tmp_path)
         df = _make_history_df()
 

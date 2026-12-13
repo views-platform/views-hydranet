@@ -1,3 +1,6 @@
+from unittest.mock import MagicMock
+
+import numpy as np
 import pytest
 import torch
 import torch.nn as nn
@@ -26,6 +29,25 @@ def pytest_collection_modifyitems(config, items):
             f"expected at least {_MINIMUM_EXPECTED_TESTS}. "
             f"Check for import errors in test files."
         )
+
+
+def trained_on(model, config, run_type=None):
+    """Give a hand-built model the record a trained model carries (#695).
+
+    A trained model carries the first and last month it was trained on, and evaluation and
+    forecasting refuse a model without them. A test that builds its model by hand, or mocks it,
+    states here that it was trained on the training months of its run type's partition entry.
+    """
+    model.train_months = tuple(config[run_type or config["run_type"]]["train"])
+    return model
+
+
+def mock_volume(first_month, last_month):
+    """A stand-in for a volume that holds the months `first_month` to `last_month`."""
+    volume = MagicMock()
+    volume.month_ids.return_value = np.arange(first_month, last_month + 1)
+    volume.shape = (last_month - first_month + 1, 10, 1, 12)
+    return volume
 
 
 class TinyModel(nn.Module):

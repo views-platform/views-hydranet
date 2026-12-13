@@ -9,6 +9,7 @@ pytest.importorskip("views_pipeline_core")
 
 from views_frames import PredictionFrame, SpatialLevel, SpatioTemporalIndex
 
+from tests.conftest import trained_on  # noqa: E402
 from views_hydranet.manager.hydranet_manager import HydranetManager
 
 
@@ -151,7 +152,7 @@ class TestGreenSubsetSymmetryAudit:
                     mock_scaler_cls.return_value.fit_transform.return_value = df_hist
 
                     mock_art_fetch_cls.return_value.fetch_model_artifact.return_value = (
-                        MagicMock(),
+                        trained_on(MagicMock(), SUBSET_CFG),
                         "audit",
                     )
 

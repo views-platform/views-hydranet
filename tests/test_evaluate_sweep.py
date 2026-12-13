@@ -12,6 +12,7 @@ import torch
 
 pytest.importorskip("views_pipeline_core")
 
+from tests.conftest import mock_volume, trained_on  # noqa: E402
 from views_hydranet.manager.hydranet_manager import HydranetManager
 
 _CFG = {
@@ -118,7 +119,7 @@ class TestGreenSetupEvaluationRefactored:
     def test_uses_provided_model(self, tmp_path):
         """The model passed to _setup_evaluation must reach the InferenceOrchestrator."""
         mgr = _mock_manager(tmp_path)
-        sentinel_model = MagicMock(spec=torch.nn.Module)
+        sentinel_model = trained_on(MagicMock(spec=torch.nn.Module), _CFG)
 
         with (
             patch.object(HydranetManager, "configs", new_callable=PropertyMock) as mock_cfg,
@@ -128,15 +129,12 @@ class TestGreenSetupEvaluationRefactored:
             patch("views_hydranet.manager.hydranet_manager.InferenceOrchestrator") as mock_orc_cls,
             patch("views_hydranet.manager.hydranet_manager.VisualDiagnostics"),
             patch("views_hydranet.manager.hydranet_manager.log_device_report"),
-            patch(
-                "views_hydranet.manager.hydranet_manager.get_rolling_origin_indices",
-                return_value=[0],
-            ),
         ):
             mock_cfg.return_value = _CFG
             mock_ci.return_value.get_config.return_value = _CFG
-            mock_handler = MagicMock()
-            mock_handler.shape = (10, 10, 1, 12)
+            mock_handler = mock_volume(
+                _CFG["calibration"]["train"][0], _CFG["calibration"]["test"][1]
+            )
             mock_pipeline.return_value = (mock_handler, MagicMock(), MagicMock())
 
             mgr._setup_evaluation("calibration", sentinel_model)
@@ -160,18 +158,15 @@ class TestGreenSetupEvaluationRefactored:
             patch("views_hydranet.manager.hydranet_manager.InferenceOrchestrator"),
             patch("views_hydranet.manager.hydranet_manager.VisualDiagnostics"),
             patch("views_hydranet.manager.hydranet_manager.log_device_report"),
-            patch(
-                "views_hydranet.manager.hydranet_manager.get_rolling_origin_indices",
-                return_value=[0],
-            ),
         ):
             mock_cfg.return_value = _CFG
             mock_ci.return_value.get_config.return_value = _CFG
-            mock_handler = MagicMock()
-            mock_handler.shape = (10, 10, 1, 12)
+            mock_handler = mock_volume(
+                _CFG["calibration"]["train"][0], _CFG["calibration"]["test"][1]
+            )
             mock_pipeline.return_value = (mock_handler, MagicMock(), MagicMock())
 
-            mgr._setup_evaluation("calibration", MagicMock(spec=torch.nn.Module))
+            mgr._setup_evaluation("calibration", trained_on(MagicMock(spec=torch.nn.Module), _CFG))
 
             mock_maf.assert_not_called()
 

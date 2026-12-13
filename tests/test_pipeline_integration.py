@@ -7,6 +7,7 @@ import torch
 
 pytest.importorskip("views_pipeline_core")
 
+from tests.conftest import trained_on  # noqa: E402
 from views_hydranet.architectures.HydraBNrecurrentUnet_06_LSTM4 import HydraBNUNet06_LSTM4
 from views_hydranet.manager.hydranet_manager import HydranetManager
 
@@ -149,6 +150,7 @@ class TestGreen:
             real_model = HydraBNUNet06_LSTM4(
                 input_channels=3, total_hidden_channels=32, output_channels=1, dropout_rate=0.0
             )
+            trained_on(real_model, TOY_CONFIG)
 
             with (
                 patch(
@@ -262,7 +264,7 @@ class TestGreen:
         ) as mock_configs_prop:
             mock_configs_prop.return_value = forecast_config
 
-            real_model = HydraBNUNet06_LSTM4(3, 32, 1, 0.0)
+            real_model = trained_on(HydraBNUNet06_LSTM4(3, 32, 1, 0.0), forecast_config)
             with (
                 patch(
                     "views_hydranet.manager.hydranet_manager.ModelArtifactFetcher"

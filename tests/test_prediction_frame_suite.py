@@ -34,6 +34,7 @@ pytest.importorskip("views_pipeline_core")
 
 from views_frames import PredictionFrame, SpatialLevel, SpatioTemporalIndex
 
+from tests.conftest import trained_on  # noqa: E402
 from views_hydranet.manager.hydranet_manager import HydranetManager
 from views_hydranet.utils.config_initializer import ConfigInitializer
 from views_hydranet.utils.feature_scaler import FeatureScaler
@@ -180,7 +181,7 @@ def _run_eval(cfg: dict, posterior: np.ndarray, tmp_path) -> dict:
                 mock_fetch_cls.return_value.fetch_df.return_value = df_hist
                 mock_fetch_cls.standardize_raw_df.side_effect = lambda df, cfg: df
                 mock_art_cls.return_value.fetch_model_artifact.return_value = (
-                    MagicMock(spec=torch.nn.Module),
+                    trained_on(MagicMock(spec=torch.nn.Module), cfg),
                     "test",
                 )
                 mock_inf_cls.return_value.generate_posterior_samples.return_value = (
@@ -229,7 +230,7 @@ def _run_forecast(cfg: dict, posterior: np.ndarray, tmp_path) -> dict:
                 mock_fetch_cls.return_value.fetch_df.return_value = df_hist
                 mock_fetch_cls.standardize_raw_df.side_effect = lambda df, cfg: df
                 mock_art_cls.return_value.fetch_model_artifact.return_value = (
-                    MagicMock(spec=torch.nn.Module),
+                    trained_on(MagicMock(spec=torch.nn.Module), cfg, "forecasting"),
                     "test",
                 )
                 mock_inf_cls.return_value.generate_posterior_samples.return_value = (

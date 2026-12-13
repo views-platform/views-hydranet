@@ -36,11 +36,11 @@ from views_hydranet.manager.hydranet_manager import HydranetManager  # noqa: E40
 
 def _run_streaming(tmp_path, eval_type):
     """Drive the real streaming path and return the args the manifest writer was called with."""
-    from tests.conftest import TinyModel
+    from tests.conftest import TinyModel, trained_on
 
     manager = _make_manager(tmp_path)
     df = _make_history_df()
-    model = TinyModel(input_channels=3, n_reg=3, n_cls=3, hidden=8)
+    model = trained_on(TinyModel(input_channels=3, n_reg=3, n_cls=3, hidden=8), INTEGRATION_CFG)
     cfg_patches = _patch_data_and_model(manager, df, model, INTEGRATION_CFG)
 
     seen = {}
@@ -108,11 +108,11 @@ def test_the_unreachable_batch_path_writes_no_manifest(tmp_path):
     have nowhere to go. The call was removed; a call that cannot run is worse than none, because
     it reads as wired. This test fails if someone adds it back.
     """
-    from tests.conftest import TinyModel
+    from tests.conftest import TinyModel, trained_on
 
     manager = _make_manager(tmp_path)
     df = _make_history_df()
-    model = TinyModel(input_channels=3, n_reg=3, n_cls=3, hidden=8)
+    model = trained_on(TinyModel(input_channels=3, n_reg=3, n_cls=3, hidden=8), INTEGRATION_CFG)
     cfg_patches = _patch_data_and_model(manager, df, model, INTEGRATION_CFG)
     writer = MagicMock()
 

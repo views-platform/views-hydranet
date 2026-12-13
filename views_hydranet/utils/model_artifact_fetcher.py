@@ -184,6 +184,13 @@ class ModelArtifactFetcher:
             state_dict = torch.load(path_model_artifact, map_location="cpu", weights_only=True)
             model.load_state_dict(state_dict)
             logger.info("Retriever: Loaded state_dict artifact (weights_only=True)")
+            # #695: the months the model was trained on, as measured when it was trained and
+            # written beside it. Evaluation and forecasting refuse a model that does not carry
+            # them (HydranetManager._trained_months), so a record without the key, as every
+            # model saved before the fix has, sets nothing here.
+            recorded = arch_config.get("train_months")
+            if recorded is not None:
+                model.train_months = tuple(recorded) if isinstance(recorded, list) else recorded
         else:
             logger.warning(
                 f"Retriever: No config sidecar for {path_model_artifact.name} — "
