@@ -62,6 +62,19 @@ class _EvaluationContext(NamedTuple):
     orchestrator: "InferenceOrchestrator"
 
 
+def _is_month_range(value: object) -> bool:
+    """True for a (first month, last month) pair: two whole numbers, first not after second.
+
+    A string is refused on purpose: "12" would otherwise read as the months 1 and 2.
+    """
+    return (
+        isinstance(value, (tuple, list))
+        and len(value) == 2
+        and all(isinstance(month, numbers.Integral) for month in value)
+        and value[0] <= value[1]
+    )
+
+
 def _quantities_of(all_targets: "list[str]", config: dict) -> "dict[str, str]":
     """ADR-074: label each target this run emitted, so a reader need not know the convention.
 
@@ -269,15 +282,7 @@ class HydranetManager(ForecastingModelManager):
         run_type = self.configs["run_type"]
         entry = self.configs.get(run_type)
         months = entry.get(part) if isinstance(entry, dict) else None
-        # Two whole numbers, the first not after the second, and nothing else. A string is
-        # refused on purpose: "12" would otherwise read as the months 1 and 2.
-        usable = (
-            isinstance(months, (tuple, list))
-            and len(months) == 2
-            and all(isinstance(month, numbers.Integral) for month in months)
-            and months[0] <= months[1]
-        )
-        if not usable:
+        if not _is_month_range(months):
             err_msg = (
                 f"The config has no usable '{part}' month range for the run type '{run_type}' "
                 f"(found: {months!r}). It must carry the model's partition table "
@@ -321,18 +326,14 @@ class HydranetManager(ForecastingModelManager):
         on other months than its partition names.
         """
         record = getattr(model, "train_months", None)
-        usable = (
-            isinstance(record, (tuple, list))
-            and len(record) == 2
-            and all(isinstance(month, numbers.Integral) for month in record)
-            and record[0] <= record[1]
-        )
-        if not usable:
+        if not _is_month_range(record):
             err_msg = (
                 f"The model has no usable record of the months it was trained on (found: "
-                f"{record!r}). A model saved before the fix of views-hydranet#695 has none, and "
-                f"was trained on other months than its partition names. It cannot be evaluated "
-                f"or used to forecast. Train the model again."
+                f"{record!r}). It cannot be evaluated or used to forecast. A model saved before "
+                f"the fix of views-hydranet#695 has no record, and was trained on other months "
+                f"than its partition names: train it again. A model saved by a `bn_recal_from` "
+                f"pass has none either, because that pass trains nothing: use the model it was "
+                f"made from, or train one without `bn_recal_from`."
             )
             logger.error(err_msg)
             raise ValueError(err_msg)
@@ -358,6 +359,18 @@ class HydranetManager(ForecastingModelManager):
 
     def _forecast_origin(self, viz: "VisualDiagnostics", trained: tuple[int, int]) -> tuple:
         """The data of a forecasting run, and its one origin: the last training month."""
+        # The forecast starts after the training range of the run type's own entry. On any other
+        # run type that range ends where test data begins, so the "forecast" would cover months
+        # that are already observed. views-pipeline-core's command line does not allow it; a
+        # direct caller is stopped here.
+        if self.configs["run_type"] != "forecasting":
+            err_msg = (
+                f"A forecast was asked of a '{self.configs['run_type']}' run. A forecast covers "
+                f"the months after the forecasting entry's training range, so its run type must "
+                f"be 'forecasting'."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
         _, train_last = self._partition_months("train")
         handler, scaler, _ = self._run_data_pipeline(viz, partition_bound=train_last)
         held = self._months_reaching(handler, train_last, "the last training month")
@@ -377,9 +390,6 @@ class HydranetManager(ForecastingModelManager):
         run_type = self.configs["run_type"]
         time_steps = len(self.configs["steps"])
         test_start, test_end = self._partition_months("test")
-        handler, scaler, _ = self._run_data_pipeline(viz, partition_bound=test_end)
-        held = self._months_reaching(handler, test_end, "the last test month")
-
         num_windows = test_end - (test_start - 1) - time_steps + 1
         if num_windows < 1:
             err_msg = (
@@ -389,6 +399,9 @@ class HydranetManager(ForecastingModelManager):
             )
             logger.error(err_msg)
             raise ValueError(err_msg)
+
+        handler, scaler, _ = self._run_data_pipeline(viz, partition_bound=test_end)
+        held = self._months_reaching(handler, test_end, "the last test month")
         origins = get_rolling_origin_indices(handler.shape[0], time_steps, num_windows)
         if len(origins) != num_windows:
             err_msg = (
@@ -542,7 +555,9 @@ class HydranetManager(ForecastingModelManager):
         Raises
         ------
         ValueError
-            If the model carries no usable record of its training months; if the data does not
+            If a forecast is asked of a run whose run type is not ``forecasting``; if the
+            config has no partition entry for the run type; if the model carries no usable
+            record of its training months; if the data does not
             reach the month the partition names; if the test range gives no origin, or the data
             fewer origins than the test range needs; if the model's last training month is not
             before the first scored month (evaluation) or is not the last month of the data
@@ -570,25 +585,11 @@ class HydranetManager(ForecastingModelManager):
         self._run_preflight_check()
         viz = VisualDiagnostics(self.configs, run_timestamp=self.run_timestamp)
 
-        # ── Data pipeline ──────────────────────────────────────────────────────
+        # ── The model's record, the data, the origins ──────────────────────────
 
         # The months come from the partition entry in the config, through the same method
-        # training uses (#695). A config without the entry stops the run there: an evaluation
-        # that does not know its test months has nothing it could correctly score.
-        if forecast:
-            # The forecast starts after the training range of the run type's own entry. On any
-            # other run type that range ends where test data begins, so the "forecast" would
-            # cover months that are already observed. views-pipeline-core's command line does
-            # not allow it; a direct caller is stopped here.
-            if self.configs["run_type"] != "forecasting":
-                err_msg = (
-                    f"A forecast was asked of a '{self.configs['run_type']}' run. A forecast "
-                    f"covers the months after the forecasting entry's training range, so its "
-                    f"run type must be 'forecasting'."
-                )
-                logger.error(err_msg)
-                raise ValueError(err_msg)
-
+        # training uses (#695). A config without the entry stops the run: an evaluation that
+        # does not know its test months has nothing it could correctly score.
         # A model is scored only on months it was not trained on, and a forecast needs a model
         # trained up to the newest month. Both are checked against the record the model carries
         # and the months the data actually holds, on every path: a saved model, the streaming

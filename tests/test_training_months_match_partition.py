@@ -973,11 +973,27 @@ def test_a_forecast_stops_when_the_data_ends_before_the_last_training_month(tmp_
 
 
 def test_evaluation_stops_when_the_test_range_is_shorter_than_the_forecast(tmp_path):
-    """No forecast fits in the test range. The run used to finish with nothing scored."""
+    """No forecast fits in the test range. The run used to finish with nothing scored. The
+    table alone shows it, so the run stops before it loads the data."""
     table = Table("calibration", {"calibration": {"train": (40, 52), "test": (53, 55)}}, n_steps=4)
     run = train(table, tmp_path)
-    with pytest.raises(ValueError, match="shorter than the forecast"):
+    with (
+        patch.object(run.manager, "_run_data_pipeline") as loading,
+        pytest.raises(ValueError, match="shorter than the forecast"),
+    ):
         evaluate(run)
+    loading.assert_not_called()
+
+
+def test_the_refusal_of_a_model_without_a_record_names_both_ways_to_get_one(tmp_path):
+    """A model from a `bn_recal_from` pass has no record either, and "train it again" with the
+    same config would give the same refusal."""
+    run = train(TABLES["test_longer_than_forecast"], tmp_path)
+    rewrite_record(tmp_path, None)
+    with pytest.raises(ValueError) as refused:
+        evaluate(run)
+    assert "views-hydranet#695" in str(refused.value)
+    assert "bn_recal_from" in str(refused.value)
 
 
 def test_evaluation_stops_when_the_data_is_too_short_for_every_origin(tmp_path):
