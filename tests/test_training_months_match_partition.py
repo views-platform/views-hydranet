@@ -34,6 +34,7 @@ from views_hydranet.train import train_model
 from views_hydranet.train.train_model import train_model_artifact
 from views_hydranet.utils.config_initializer import ConfigInitializer, HydraNetConfig
 from views_hydranet.utils.curriculum import CurriculumLearner
+from views_hydranet.utils.inference_orchestrator import InferenceOrchestrator
 from views_hydranet.utils.model_artifact_fetcher import ModelArtifactFetcher
 from views_hydranet.utils.volume_sampler import VolumeSampler
 
@@ -471,6 +472,7 @@ def test_training_stops_when_the_entry_has_no_training_range(entry, tmp_path):
         (300.0, 313.0),
         (300, "313"),
         (313, 300),
+        (True, True),
     ],
     ids=[
         "none",
@@ -482,6 +484,7 @@ def test_training_stops_when_the_entry_has_no_training_range(entry, tmp_path):
         "decimals",
         "number_and_text",
         "last_before_first",
+        "true_and_true",
     ],
 )
 def test_training_stops_when_the_training_range_is_not_two_months(broken_range, tmp_path):
@@ -845,6 +848,11 @@ def test_the_partition_table_survives_the_config_check(name):
 # ── A model is scored only on months it was not trained on ──────────────────────────────────────
 
 DROPPED = object()
+_CAL, _FC = TABLES["test_longer_than_forecast"], TABLES["forecasting"]
+# A record that reaches one month into the months an evaluation scores, and one that stops one
+# month before the newest month a forecast starts from.
+INTO_THE_TEST_RANGE = [_CAL.train[0], _CAL.test[0]]
+ONE_MONTH_OLD = [_FC.train[0], _FC.train[1] - 1]
 
 
 def rewrite_record(root, train_months) -> None:
@@ -876,8 +884,16 @@ def test_a_saved_model_without_a_record_of_its_training_months_is_refused(name, 
 
 @pytest.mark.parametrize(
     "record",
-    ["300-313", [300], [300, 313, 321], [300.5, 313.0], [313, 300], ["300", "313"]],
-    ids=["text", "one_month", "three_months", "decimals", "last_before_first", "words"],
+    ["300-313", [300], [300, 313, 321], [300.5, 313.0], [313, 300], ["300", "313"], [True, True]],
+    ids=[
+        "text",
+        "one_month",
+        "three_months",
+        "decimals",
+        "last_before_first",
+        "words",
+        "true_and_true",
+    ],
 )
 def test_a_record_that_is_not_a_first_and_a_last_month_is_refused(record, tmp_path):
     run = train(TABLES["test_longer_than_forecast"], tmp_path)
@@ -907,7 +923,10 @@ def test_a_model_trained_on_months_that_would_be_scored_is_refused(tmp_path):
         evaluate_in_memory(run)
 
 
-@pytest.mark.parametrize("name", ["test_longer_than_forecast", "gap_before_the_test_set"])
+@pytest.mark.parametrize(
+    "name",
+    ["test_longer_than_forecast", "gap_before_the_test_set", "validation_beside_calibration"],
+)
 def test_the_last_training_month_must_be_before_the_first_scored_month(name, tmp_path):
     table = TABLES[name]
     run = train(table, tmp_path)
@@ -916,10 +935,93 @@ def test_the_last_training_month_must_be_before_the_first_scored_month(name, tmp
     rewrite_record(tmp_path, [first_trained, first_scored - 1])
     assert evaluate(run) == every_forecast_that_fits_in_the_test_set(table)
 
-    for last_trained in (first_scored, first_scored + 1, last_scored):
-        rewrite_record(tmp_path, [first_trained, last_trained])
+    refused = [
+        [first_trained, first_scored],
+        [first_trained, first_scored + 1],
+        [first_trained, last_scored],
+        # Trained only on months AFTER the test range: it has seen what came after every month
+        # it would be scored on.
+        [last_scored + 1, last_scored + 6],
+    ]
+    for record in refused:
+        rewrite_record(tmp_path, record)
         with pytest.raises(ValueError, match="was trained on months this run would score"):
             evaluate(run)
+
+
+@pytest.mark.parametrize(
+    "name, record, message",
+    [
+        ("test_longer_than_forecast", DROPPED, "no usable record"),
+        (
+            "test_longer_than_forecast",
+            INTO_THE_TEST_RANGE,
+            "was trained on months this run would score",
+        ),
+        ("forecasting", DROPPED, "no usable record"),
+        ("forecasting", ONE_MONTH_OLD, "was not trained up to the last month of the data"),
+    ],
+    ids=["evaluation_no_record", "evaluation_overlap", "forecast_no_record", "forecast_stale"],
+)
+def test_a_refused_model_makes_no_forecast_first(name, record, message, tmp_path):
+    """A real run writes each origin's forecast to disk as soon as it is made. A refusal that
+    came afterwards would leave the forecasts of a refused model behind."""
+    run = train(TABLES[name], tmp_path)
+    rewrite_record(tmp_path, record)
+    with (
+        patch.object(InferenceOrchestrator, "generate_prediction_frames") as together,
+        patch.object(InferenceOrchestrator, "generate_prediction_frames_streaming") as one_by_one,
+        pytest.raises(ValueError, match=message),
+    ):
+        score(run)
+    assert not together.called and not one_by_one.called, "a forecast was made before the refusal"
+
+
+def test_a_sweep_refuses_a_model_trained_on_months_it_would_score(tmp_path):
+    table = TABLES["test_longer_than_forecast"]
+    run = train(table, tmp_path, config={**make_config(table), "sweep": True})
+    run.model.train_months = (table.train[0], table.test[0])
+    with pytest.raises(ValueError, match="was trained on months this run would score"):
+        evaluate_in_memory(run)
+
+
+def test_a_model_saved_whole_without_any_record_file_is_refused(tmp_path):
+    """The oldest way a model was saved: the whole object in one file, nothing beside it."""
+    run = train(TABLES["test_longer_than_forecast"], tmp_path)
+    (saved,) = (tmp_path / "artifacts").glob("*.pt")
+    for beside in (tmp_path / "artifacts").glob("*.pt.*"):
+        beside.unlink()
+    del run.model.train_months
+    torch.save(run.model, saved)
+    with pytest.raises(ValueError, match="no usable record of the months it was trained on"):
+        evaluate(run)
+
+
+def test_a_model_asked_for_by_name_is_checked_like_the_newest_one(tmp_path):
+    run = train(TABLES["test_longer_than_forecast"], tmp_path)
+    (saved,) = (tmp_path / "artifacts").glob("*.pt")
+    rewrite_record(tmp_path, DROPPED)
+    with (
+        patch.object(run.manager, "_write_emission_manifest"),
+        pytest.raises(ValueError, match="no usable record of the months it was trained on"),
+    ):
+        run.manager._evaluate_model_artifact_streaming("standard", saved.name, lambda i, f: None)
+
+
+@pytest.mark.parametrize(
+    "record, message",
+    [
+        (DROPPED, "no usable record"),
+        (INTO_THE_TEST_RANGE, "was trained on months this run would score"),
+    ],
+    ids=["no_record", "overlap"],
+)
+def test_the_path_that_returns_all_forecasts_together_refuses_too(record, message, tmp_path):
+    """No real run takes this path today. It goes through the same check, and must keep to."""
+    run = train(TABLES["test_longer_than_forecast"], tmp_path)
+    rewrite_record(tmp_path, record)
+    with pytest.raises(ValueError, match=message):
+        run.manager._evaluate_model_artifact("standard")
 
 
 def test_a_forecast_needs_a_model_trained_up_to_the_last_month_of_the_data(tmp_path):
@@ -970,6 +1072,29 @@ def test_a_forecast_stops_when_the_data_ends_before_the_last_training_month(tmp_
     short.to_parquet(tmp_path / f"{table.run_type}_viewser_df.parquet")
     with pytest.raises(ValueError, match="does not reach the last training month"):
         forecast(run)
+
+
+def test_a_forecast_stops_when_data_and_model_both_end_before_the_last_training_month(tmp_path):
+    """The model and the data agree with each other, so the model is not stale. Only the
+    partition table says the run should reach one month further."""
+    table = TABLES["forecasting"]
+    run = train(table, tmp_path)
+    first, last = table.train
+    make_frame(table, (first, last - 1)).to_parquet(tmp_path / "forecasting_viewser_df.parquet")
+    rewrite_record(tmp_path, [first, last - 1])
+    with pytest.raises(ValueError, match="does not reach the last training month"):
+        forecast(run)
+
+
+def test_evaluation_stops_on_short_data_even_when_no_training_month_would_be_scored(tmp_path):
+    """With a gap between training and test, origins that move one month earlier still score
+    only unseen months. The months scored are still not the test range."""
+    table = TABLES["gap_before_the_test_set"]
+    run = train(table, tmp_path)
+    short = make_frame(table, (table.train[0], table.test[1] - 1))
+    short.to_parquet(tmp_path / f"{table.run_type}_viewser_df.parquet")
+    with pytest.raises(ValueError, match="does not reach the last test month"):
+        evaluate(run)
 
 
 def test_evaluation_stops_when_the_test_range_is_shorter_than_the_forecast(tmp_path):

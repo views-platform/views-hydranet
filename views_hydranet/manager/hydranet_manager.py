@@ -65,12 +65,15 @@ class _EvaluationContext(NamedTuple):
 def _is_month_range(value: object) -> bool:
     """True for a (first month, last month) pair: two whole numbers, first not after second.
 
-    A string is refused on purpose: "12" would otherwise read as the months 1 and 2.
+    A string is refused on purpose: "12" would otherwise read as the months 1 and 2. So is a
+    true/false value, which Python counts as a whole number (1 or 0).
     """
     return (
         isinstance(value, (tuple, list))
         and len(value) == 2
-        and all(isinstance(month, numbers.Integral) for month in value)
+        and all(
+            isinstance(month, numbers.Integral) and not isinstance(month, bool) for month in value
+        )
         and value[0] <= value[1]
     )
 
