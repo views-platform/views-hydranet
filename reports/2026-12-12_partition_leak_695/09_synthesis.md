@@ -463,3 +463,21 @@ ended as successes with the infinite values in the files.
 **Month 563 (checked, views-models#802).** Part 2 took its last training month from the calendar.
 Month 563 holds 3, 1 and 2 cells with deaths (sb, ns, os); month 562 holds 541, 235 and 217. The
 model trained on that nearly empty month as its newest one. The new checks cannot see this.
+
+## 14 · Released as 0.1.18 (2026-12-13)
+
+Simon asked the data factory, post-processing, FAO API and views-models sessions whether the
+nearly empty newest month (month 563, November 2026, in a run made on 13 December) is handled.
+None handles it; it exists with or without the fix, and the fix only adds it as one training
+month. He then approved the release.
+
+- Version bump: pull request #708, merged to `development` as `ae3ca71`.
+- Rehearsal upload to TestPyPI from that commit: green (run 49108532426).
+- GitHub release `v0.1.18` on `ae3ca71`; upload to PyPI green (run 49108645624).
+- Checked: the wheel downloaded from PyPI (sha256 starts `c3767fe8618f3e66`) holds the seven
+  changed package files byte for byte as on `development`.
+
+Open and tracked elsewhere: the nearly empty month (views-models#802 and #805,
+views-datafactory#748 and its pull request #758, views-faoapi#793, views-postprocessing#379);
+no stop for a forecast that grows without bound (views-hydranet#707). Not shown: a full-length
+run with 0.1.18.
