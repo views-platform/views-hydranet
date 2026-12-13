@@ -417,3 +417,44 @@ refusal. Each is fixed or tested in the pull request where it was found.
 5. The corrections of older records listed in section 8.
 6. The scheduler questions C-436 and C-437.
 7. Issues on views-models and views-pipeline-core (section 9, row 8).
+
+## 13 · Rehearsal on a pod (2026-12-13)
+
+Simon asked for one real run on a pod before any release. The views-models session ran it; its
+files are in `pod_deliverables/2026-12-13_hydranet_695_rehearsal/`. Everything below marked
+"checked" was checked by this session in those files after they came back.
+
+**Set-up.** Model `mellow_counter`, 30 lessons (a rehearsal, not fit to deliver), views-hydranet
+installed from GitHub at commit `0065df1` (the merge of epic #696; it still reports version
+0.1.17), views-pipeline-core 3.6.0, torch 2.15.0. Three parts.
+
+| Part | Run | Training months (log line and saved record) | Forecast months | Ended |
+|---|---|---|---|---|
+| 1 | calibration, train and evaluate | 121 to 456 (336) | 13 origins; the first 457-492, the last 469-504 (the last as reported from the pod, 12 origins were not brought back) | FAILED at scoring |
+| 2 | forecasting, no override month | 121 to 563 (443) | 564 to 599 | OK |
+| 3 | forecasting with `-o 562` | 121 to 562 (442) | 563 to 598 | exit 0 |
+
+**What it shows (checked).** In all three parts the model trained to the last training month of
+its partition entry, the saved record holds the months measured on the data, and the forecast
+starts the month after. The data files have no missing month.
+
+**What went wrong (checked).** The forecasts of the three count targets hold infinite values in a
+few cells. Part 2, `lr_sb_best`: 18 infinite values; 94 of 64,818 cells hold a value above one
+million or an infinite one; the first such cell appears in forecast month 573 (step 10) and the
+number grows to the end of the horizon. Part 1 was refused by views-evaluation for this reason
+(`ValueError: Input contains infinity`). Parts 2 and 3 do not pass through views-evaluation and
+ended as successes with the infinite values in the files.
+
+**What is known about the cause.**
+- Checked: the fix changed no forecasting code (diff `v0.1.17..0065df1`: manager, train_model,
+  training_engine, config_initializer, model_artifact_fetcher, volume_handler, volume_sampler).
+- Checked: the 300-lesson `mellow_counter` of 2026-12-05, before the fix, has no drift line in its
+  log and a largest forecast value of about 122.
+- Not known: whether a 30-lesson count model overflowed before the fix. No such run is on record.
+  The control that would tell (same model, 30 lessons, released 0.1.17) is Simon's decision.
+- Older than the fix, filed as views-hydranet#707: at forecast time nothing stops at the ceiling
+  of 1000 that the log line names, and nothing checks the values after `expm1`.
+
+**Month 563 (checked, views-models#802).** Part 2 took its last training month from the calendar.
+Month 563 holds 3, 1 and 2 cells with deaths (sb, ns, os); month 562 holds 541, 235 and 217. The
+model trained on that nearly empty month as its newest one. The new checks cannot see this.
