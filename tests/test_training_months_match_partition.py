@@ -500,25 +500,60 @@ def saved_record(root) -> dict:
     return json.loads(records[0].read_text())
 
 
-@pytest.mark.parametrize("name", ["test_longer_than_forecast", "forecasting"])
-@pytest.mark.parametrize("fault", ["starts_late", "starts_early", "ends_early", "ends_and_starts"])
+FAULTS = [
+    "starts_one_month_late",
+    "starts_early",
+    "ends_one_month_early",
+    "ends_a_forecast_length_early",
+    "one_month_short_at_both_ends",
+    "the_right_number_of_months_one_month_too_early",
+]
+
+
+def faulty_months(table: Table, fault: str) -> tuple[int, int]:
+    """First and last month of a data file that does not hold the training months."""
+    first, last = table.train
+    return {
+        "starts_one_month_late": (first + 1, table.frame[1]),
+        "starts_early": (first - 5, table.frame[1]),
+        "ends_one_month_early": (first, last - 1),
+        # What the rule before #695 produced: the data's last month minus the forecast length.
+        "ends_a_forecast_length_early": (first, last - table.n_steps),
+        "one_month_short_at_both_ends": (first + 1, last - 1),
+        "the_right_number_of_months_one_month_too_early": (first - 1, last - 1),
+    }[fault]
+
+
+@pytest.mark.parametrize(
+    "name", ["test_longer_than_forecast", "validation_beside_calibration", "forecasting"]
+)
+@pytest.mark.parametrize("fault", FAULTS)
 def test_training_stops_when_the_data_does_not_hold_the_training_months(name, fault, tmp_path):
     """A data file can start at another month, or end before the training range does. Training
     on whatever is there is how a model ends up trained on other months than its record says."""
     table = TABLES[name]
-    first, last = table.train
-    months = {
-        "starts_late": (first + 2, table.frame[1]),
-        "starts_early": (first - 5, table.frame[1]),
-        "ends_early": (first, last - 1),
-        "ends_and_starts": (first + 1, last - 1),
-    }[fault]
     with (
         patch("views_hydranet.manager.hydranet_manager.train_model_artifact") as training,
         pytest.raises(ValueError, match="does not hold the training months"),
     ):
-        train(table, tmp_path, make_frame(table, months))
+        train(table, tmp_path, make_frame(table, faulty_months(table, fault)))
     training.assert_not_called()
+
+
+def test_a_sweep_stops_too_when_the_data_does_not_hold_the_training_months(tmp_path):
+    table = TABLES["test_longer_than_forecast"]
+    frame = make_frame(table, faulty_months(table, "ends_one_month_early"))
+    with pytest.raises(ValueError, match="does not hold the training months"):
+        train(table, tmp_path, frame, config={**make_config(table), "sweep": True})
+
+
+def test_the_check_compares_every_month_and_not_only_the_first_and_the_last(tmp_path):
+    """A volume built from a data file always numbers its months without a gap, so through a
+    real run this cannot differ. The check itself must still not rely on that."""
+    manager = _Manager(make_config(TABLES["test_longer_than_forecast"]), tmp_path)
+    volume = SimpleNamespace(month_ids=lambda: np.array([300, 301, 303, 304]))
+    with pytest.raises(ValueError, match="does not hold the training months"):
+        manager._require_training_months(volume, 300, 304)
 
 
 @pytest.mark.parametrize("name", TABLES)
@@ -601,7 +636,7 @@ def test_the_record_names_no_version_when_the_code_did_not_run_from_the_installe
     assert train_model.package_version().startswith("source tree, not an installed package")
 
 
-def test_the_record_is_measured_on_the_data_and_not_copied_from_the_config(tmp_path):
+def test_the_record_is_measured_on_the_data_and_not_copied_from_the_config(tmp_path, caplog):
     """The config says the training range. Here the data handed to training holds other months,
     which the manager would refuse, so the training function is called directly. The record must
     say what the data held."""
@@ -614,10 +649,35 @@ def test_the_record_is_measured_on_the_data_and_not_copied_from_the_config(tmp_p
     manager.configs = ConfigInitializer(manager.configs).get_config()
     handler, _, _ = manager._run_data_pipeline(MagicMock(), partition_bound=held[1])
 
-    model, _ = train_model_artifact(manager._model_path, manager.configs, manager.device, handler)
+    with caplog.at_level("INFO", logger="views_hydranet.train.training_engine"):
+        model, _ = train_model_artifact(
+            manager._model_path, manager.configs, manager.device, handler
+        )
 
     assert model.train_months == held
     assert saved_record(tmp_path / "data")["train_months"] == list(held)
+    assert f"months {held[0]} to {held[1]} ({held[1] - held[0] + 1} months)" in caplog.text
+
+
+def test_a_pass_that_only_recomputes_batch_statistics_leaves_no_record(tmp_path):
+    """`bn_recal_from` loads weights that were trained elsewhere and trains nothing. The months
+    of the data it runs over are not the months those weights were trained on, and neither is
+    the config's training range. A missing record is refused later; a wrong one is believed."""
+    table = TABLES["test_longer_than_forecast"]
+    run = train(table, tmp_path)
+    saved = next((tmp_path / "artifacts").glob("*.pt"))
+    handler, _, _ = run.manager._run_data_pipeline(MagicMock(), partition_bound=table.train[1])
+    (tmp_path / "second").mkdir()
+
+    model, _ = train_model_artifact(
+        _Paths(tmp_path / "second"),
+        {**run.manager.configs, "bn_recal_from": str(saved)},
+        run.manager.device,
+        handler,
+    )
+
+    assert not hasattr(model, "train_months")
+    assert saved_record(tmp_path / "second")["train_months"] is None
 
 
 def test_a_model_trained_in_a_sweep_carries_its_training_months_without_being_saved(tmp_path):
