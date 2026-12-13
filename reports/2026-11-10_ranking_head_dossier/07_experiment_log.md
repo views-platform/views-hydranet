@@ -435,3 +435,9 @@ Simon, 2026-12-12: "we need to put a big bad asterisk on any past results, and t
 
 ### Note 2026-12-12: #695 investigation, wave 2 done and synthesis written
 Parts 3–8 (design patterns, integration, architecture, ML operations, tests and mutation, readable code) are in `reports/2026-12-12_partition_leak_695/`, with the synthesis `09_synthesis.md` (fix F1–F6, tests J1–J4 and P1, guards G1–G5, seven readability steps, eight decisions for Simon). Corrections made on the way: the overlap was 11 months from 2026-01-28 and 12 from 2026-03-03; the January training range was 121–456, not 121–408; window placement read test months in the original code too. Nothing is approved or built. An independent attack on the claim "no other place derives a month range" is running (`10_falsify_month_ranges.md`).
+
+### Note 2026-12-13: #695 fix merged to `development` (epic #696) — not released, no model retrained
+The fix is in four pull requests (#703, #704, #705, #706), merged to `development` at `0065df1`. Training ends at the partition's last training month; evaluation and forecasting read the same partition entry; a trained model records the months it was trained on, measured on the data; evaluation and forecasting refuse a model without that record or with training months that reach into the scored months. Details, test output and the bug-planting tables: `reports/2026-12-12_partition_leak_695/09_synthesis.md`, section 12.
+- The package version on `development` is still 0.1.17. Which release carries the fix is Simon's decision.
+- No model was retrained. Every result above this line keeps its asterisk until it is rerun with a model trained after the fix.
+- From the release on, every model saved before the fix is refused at evaluation and forecasting, and a forecast needs a model trained up to the newest month of its data.

@@ -299,3 +299,121 @@ files, an override month, or a swept step count.
 
 Findings 1 and 3 are in views-pipeline-core, which is shared. They are candidates for issues there
 (decision row 8).
+
+## 12 · What was built (2026-12-12 and 2026-12-13, epic #696)
+
+The fix is merged to `development` (merge commit `0065df1`). It is not released: the package
+version on `development` is still 0.1.17, and a release is Simon's decision. Everything below is
+Checked in the session that built it unless it says otherwise.
+
+### The four pull requests
+
+| Story | Pull request | What it does |
+|---|---|---|
+| #697 | #703 | Training ends at the last training month of the run type's partition entry, read from the config (`config[run_type]["train"]`). The old rule (`get_train_volume`, "data minus forecast length") is deleted. |
+| #698 | #704 | Evaluation and forecasting read their months from the same entry, through the same method. The silent fallback (one origin, no month cut) is gone. The data cannot be loaded without an end month. The three partition keys are declared in the config schema. |
+| #699 | #705 | Before training, the months the data actually holds must equal the training range (first, last, count), and no month between may be missing. A trained model carries the months it was trained on, measured on the data; the saved model's record holds them and the package version (#595). |
+| #700 | #706 | Evaluation and forecasting refuse: a model with no record of its training months; a model whose last training month is not before the first scored month; a forecasting model not trained up to the last month of the data. The run also stops if the data does not reach the month the partition names. |
+
+Size (Checked with `git diff --stat 915ad57 origin/development`): package code 7 files, +349 −42
+lines; tests 27 files, +1493 −201 lines. The plan estimated about 70 lines of package code. The
+difference is the run-time checks and their error messages.
+
+### What changed against the plan in section 2
+
+- F5 (forecasting passes "no bound") was replaced by Simon's decision of 2026-12-12: one rule for
+  all three run types. Forecasting cuts at the training end of its own entry.
+- The partition is read from the config (`config[run_type]`), not from views-pipeline-core's
+  private `_partition_dict`. The config already carried the table (section 9, design fact).
+- No month count is written in the package code or the tests. The tests use ten made-up partition
+  tables that differ in every length.
+- Added beyond the plan, each found by a review or an audit during the build:
+  - a data file with a month missing in the middle is refused (the volume fills a missing month
+    with zeros, so it was trained on as "no events");
+  - a data file that ends before the last test month is refused at evaluation (origins are
+    counted from the end of the data, so they all moved earlier; risk register C-272, open since
+    2026-08-15);
+  - a forecast on a run whose run type is not `forecasting` is refused;
+  - the recorded package version says "source tree" when the code did not run from the installed
+    package, instead of naming an older installed version.
+
+### How we know it works
+
+| | Before the fix | After |
+|---|---|---|
+| Story 1 tests (24 at first) | 19 failed, 5 passed | all passed |
+| Story 2 tests (17 at first) | 15 failed, 2 passed | all passed |
+| Story 3 tests (33 at first) | 30 failed, 3 passed | all passed |
+| Story 4 tests (22 at first) | 22 failed | all passed |
+| Guard test file `tests/test_training_months_match_partition.py`, final | | 145 passed |
+| Full suite as CI runs it, local | 3102 passed, 0 failed (untouched `development`) | 3265 passed, 0 failed |
+
+- CI was green on each of the four pull requests before its merge (lint, build, tests on
+  PyTorch 2.15).
+- The pinned weights of `tests/golden/body_loop_golden.json` are reproduced unchanged. The golden
+  file was not regenerated.
+- Checked on real data: one real calibration file (`calibration_datafactory_df.parquet` of the
+  2026-12-06 run) holds months 121 to 504 with none missing, so the new checks pass on it. A
+  reviewer found the same for four cached files in views-models (Read from its report).
+
+### The bug-planting audits
+
+For each story an independent subagent with a clean context planted bugs in the package code and
+ran the tests against each one. No tool was added (owner decision 2026-11-15); the tables are in
+the pull requests.
+
+| Story | Bugs planted | Caught at first | Verdict at first | After one round of added tests |
+|---|---|---|---|---|
+| #697 | two rounds | | WEAK, then HOLDS | the narrow survivors closed and verified |
+| #698 | 38 | 32 | HOLDS | the 4 survivors that mattered re-planted: all caught |
+| #699 | 52 | 35 | WEAK | 14 survivors re-planted: all caught |
+| #700 | 54 | 43 | WEAK, narrowly | 11 survivors re-planted: all caught |
+
+The audits and reviews found real gaps that the author's tests had missed: the missing month
+inside the data, the package version from an older installed copy, a record of two true/false
+values read as months, and that no test checked that a refused model makes no forecast before the
+refusal. Each is fixed or tested in the pull request where it was found.
+
+### What this means in use
+
+- Every model saved before the fix is refused at evaluation and forecasting until it is trained
+  again (Simon, 2026-12-12).
+- Every monthly forecast needs a model trained that month (Simon, 2026-12-12). A forecasting run
+  whose newest month is not in the data yet is refused; `--override_timestep` names the last
+  month the data holds.
+- The record of training months is plain JSON beside the weights and is believed as written. It
+  guards against an honest mistake, not against a record edited by hand.
+
+### Not proven
+
+- A real run on a pod with a real model config. Nothing was trained or evaluated outside the
+  small made-up tables of the tests.
+- A real sweep. The in-memory path a sweep takes is tested.
+- The size of the effect on scores. No model was retrained. Every result before the fix keeps its
+  asterisk (section 7).
+- That every model's data file starts at its partition's first training month. Five real files
+  were checked (one here, four by a reviewer). A file that does not will now stop the run.
+- The PyTorch version on the pods. CI runs 2.15, the development machine 2.6.
+
+### Found on the way, not fixed (risk register on `development`)
+
+- C-435: the partition table reaches the package through a merge in views-pipeline-core that
+  this package does not own.
+- C-436: `scheduler: "plateau"` passes the config check and crashes at the end of the first
+  lesson. No model config uses it.
+- C-437: with the loss balancer unfrozen, the `WarmupDecay` scheduler does not know the
+  balancer's parameter group: silent on PyTorch 2.6, a crash on 2.15. All 37 model configs freeze
+  the balancer. Whether the balancer should follow the schedule is a design decision.
+- C-438: the emission manifest's `package_version` still names the installed distribution.
+- C-434 (the #695 defect) and C-272 are resolved there.
+
+### Decisions that now need Simon, one at a time
+
+1. A release that carries the fix, and its version number.
+2. Telling views-models that existing models must be trained again, and that a monthly forecast
+   needs a model trained that month.
+3. Which model configurations are rerun, and with which money and pods.
+4. The readability work of section 5.
+5. The corrections of older records listed in section 8.
+6. The scheduler questions C-436 and C-437.
+7. Issues on views-models and views-pipeline-core (section 9, row 8).
