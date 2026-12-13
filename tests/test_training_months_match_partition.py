@@ -243,12 +243,15 @@ def with_changed_month(frame: pd.DataFrame, month: int) -> pd.DataFrame:
 
 
 class _Paths:
-    """The two folders the manager reads and writes."""
+    """The two folders the manager reads and writes, and where the newest saved model is."""
 
     def __init__(self, root):
         self.data_raw = root
         self.artifacts = root / "artifacts"
         self.artifacts.mkdir()
+
+    def get_latest_model_artifact_path(self, run_type: str):
+        return max(self.artifacts.glob(f"{run_type}_model_*.pt"))
 
 
 class _Manager(HydranetManager):
@@ -696,6 +699,7 @@ def test_a_saved_model_with_the_new_record_loads_with_the_same_weights(tmp_path)
     )
     loaded, _ = fetcher.fetch_model_artifact()
     assert same_weights(run.weights, dict(loaded.state_dict()))
+    assert loaded.train_months == table.train
 
 
 def test_training_says_which_months_it_trains_on(tmp_path, caplog):
@@ -722,18 +726,15 @@ def months_of(frames_by_target: dict) -> list:
 def evaluate(run: Run) -> list:
     """Evaluate the trained model the way a real run does. One list of months per origin.
 
-    A real run takes the streaming path: each origin's forecast is handed over as soon as it is
-    made. Only the reading of the saved model and the writing of the run record are replaced.
+    A real run takes the streaming path: the saved model is read from disk, and each origin's
+    forecast is handed over as soon as it is made. Only the writing of the run record is replaced.
     """
     handed_over = []
 
     def take(index: int, frames_by_target: dict) -> None:
         handed_over.append((index, months_of(frames_by_target)))
 
-    with (
-        patch.object(run.manager, "_load_model_artifact", return_value=run.model),
-        patch.object(run.manager, "_write_emission_manifest"),
-    ):
+    with patch.object(run.manager, "_write_emission_manifest"):
         run.manager._evaluate_model_artifact_streaming("standard", None, take)
     assert [index for index, _ in handed_over] == list(range(len(handed_over)))
     return [months for _, months in handed_over]
@@ -751,9 +752,9 @@ def evaluate_in_memory(run: Run) -> list:
 
 
 def forecast(run: Run) -> list:
-    """Forecast with the trained model through the real manager. The months it covers."""
-    with patch.object(run.manager, "_load_model_artifact", return_value=run.model):
-        return months_of(run.manager._forecast_model_artifact())
+    """Forecast through the real manager, with the saved model read from disk. The months the
+    forecast covers."""
+    return months_of(run.manager._forecast_model_artifact())
 
 
 def every_forecast_that_fits_in_the_test_set(table: Table) -> list:
@@ -839,3 +840,151 @@ def test_the_partition_table_survives_the_config_check(name):
     for run_type, entry in table.partitions.items():
         assert checked[run_type] == entry
     assert {"calibration", "validation", "forecasting"} <= set(HydraNetConfig.model_fields)
+
+
+# ── A model is scored only on months it was not trained on ──────────────────────────────────────
+
+DROPPED = object()
+
+
+def rewrite_record(root, train_months) -> None:
+    """Change what the saved model's record says about its training months."""
+    (path,) = (root / "artifacts").glob("*.pt.config.json")
+    record = json.loads(path.read_text())
+    if train_months is DROPPED:
+        del record["train_months"]
+    else:
+        record["train_months"] = train_months
+    path.write_text(json.dumps(record))
+
+
+def score(run: Run) -> list:
+    """Forecast on a forecasting run, evaluate on the others."""
+    return forecast(run) if run.manager.configs["run_type"] == "forecasting" else evaluate(run)
+
+
+@pytest.mark.parametrize("name", ["test_longer_than_forecast", "forecasting"])
+@pytest.mark.parametrize("record", [DROPPED, None], ids=["no_key", "null"])
+def test_a_saved_model_without_a_record_of_its_training_months_is_refused(name, record, tmp_path):
+    """Every model saved before #695 was fixed is in this group. Nothing says which months it
+    was trained on, and the months it was trained on were the wrong ones."""
+    run = train(TABLES[name], tmp_path)
+    rewrite_record(tmp_path, record)
+    with pytest.raises(ValueError, match="no usable record of the months it was trained on"):
+        score(run)
+
+
+@pytest.mark.parametrize(
+    "record",
+    ["300-313", [300], [300, 313, 321], [300.5, 313.0], [313, 300], ["300", "313"]],
+    ids=["text", "one_month", "three_months", "decimals", "last_before_first", "words"],
+)
+def test_a_record_that_is_not_a_first_and_a_last_month_is_refused(record, tmp_path):
+    run = train(TABLES["test_longer_than_forecast"], tmp_path)
+    rewrite_record(tmp_path, record)
+    with pytest.raises(ValueError, match="no usable record of the months it was trained on"):
+        evaluate(run)
+
+
+def test_a_model_handed_over_in_memory_without_a_record_is_refused(tmp_path):
+    """The path a sweep takes has no file to read the record from; the model carries it."""
+    run = train(TABLES["test_longer_than_forecast"], tmp_path)
+    del run.model.train_months
+    with pytest.raises(ValueError, match="no usable record of the months it was trained on"):
+        evaluate_in_memory(run)
+
+
+def test_a_model_trained_on_months_that_would_be_scored_is_refused(tmp_path):
+    """A validation model's training range covers the calibration test months. Scored on them,
+    it is scored on data it has seen, which is what #695 was."""
+    table = TABLES["validation_beside_calibration"]
+    run = train(table, tmp_path)
+    calibration = Table("calibration", table.partitions, table.n_steps)
+    make_frame(calibration).to_parquet(tmp_path / "calibration_viewser_df.parquet")
+    run.manager._config["run_type"] = "calibration"
+    assert table.train[1] >= calibration.test[0]
+    with pytest.raises(ValueError, match="was trained on months this run would score"):
+        evaluate_in_memory(run)
+
+
+@pytest.mark.parametrize("name", ["test_longer_than_forecast", "gap_before_the_test_set"])
+def test_the_last_training_month_must_be_before_the_first_scored_month(name, tmp_path):
+    table = TABLES[name]
+    run = train(table, tmp_path)
+    first_trained, first_scored, last_scored = table.train[0], table.test[0], table.test[1]
+
+    rewrite_record(tmp_path, [first_trained, first_scored - 1])
+    assert evaluate(run) == every_forecast_that_fits_in_the_test_set(table)
+
+    for last_trained in (first_scored, first_scored + 1, last_scored):
+        rewrite_record(tmp_path, [first_trained, last_trained])
+        with pytest.raises(ValueError, match="was trained on months this run would score"):
+            evaluate(run)
+
+
+def test_a_forecast_needs_a_model_trained_up_to_the_last_month_of_the_data(tmp_path):
+    table = TABLES["forecasting"]
+    run = train(table, tmp_path)
+    first, last = table.train
+    assert forecast(run) == list(range(last + 1, last + table.n_steps + 1))
+
+    for last_trained in (last - 1, last + 1):
+        rewrite_record(tmp_path, [first, last_trained])
+        with pytest.raises(ValueError, match="was not trained up to the last month of the data"):
+            forecast(run)
+
+
+def test_last_months_forecasting_model_is_refused_once_a_new_month_is_in_the_data(tmp_path):
+    """Every monthly forecast needs a model trained that month (decided 2026-12-12)."""
+    table = TABLES["forecasting"]
+    run = train(table, tmp_path)
+    first, last = table.train
+    make_frame(table, (first, last + 1)).to_parquet(tmp_path / "forecasting_viewser_df.parquet")
+    run.manager._config["forecasting"] = {
+        "train": (first, last + 1),
+        "test": (last + 2, last + 1 + table.n_steps),
+    }
+    with pytest.raises(ValueError, match="was not trained up to the last month of the data"):
+        forecast(run)
+
+
+# ── The data must reach the month the partition names ──────────────────────────────────────────
+
+
+@pytest.mark.parametrize("short_by", [1, 2])
+def test_evaluation_stops_when_the_data_ends_before_the_last_test_month(short_by, tmp_path):
+    """Origins are counted back from the end of the data. With a file that ends early they all
+    move earlier, and the first forecasts would cover training months."""
+    table = TABLES["test_longer_than_forecast"]
+    run = train(table, tmp_path)
+    short = make_frame(table, (table.train[0], table.test[1] - short_by))
+    short.to_parquet(tmp_path / f"{table.run_type}_viewser_df.parquet")
+    with pytest.raises(ValueError, match="does not reach the last test month"):
+        evaluate(run)
+
+
+def test_a_forecast_stops_when_the_data_ends_before_the_last_training_month(tmp_path):
+    table = TABLES["forecasting"]
+    run = train(table, tmp_path)
+    short = make_frame(table, (table.train[0], table.train[1] - 1))
+    short.to_parquet(tmp_path / f"{table.run_type}_viewser_df.parquet")
+    with pytest.raises(ValueError, match="does not reach the last training month"):
+        forecast(run)
+
+
+def test_evaluation_stops_when_the_test_range_is_shorter_than_the_forecast(tmp_path):
+    """No forecast fits in the test range. The run used to finish with nothing scored."""
+    table = Table("calibration", {"calibration": {"train": (40, 52), "test": (53, 55)}}, n_steps=4)
+    run = train(table, tmp_path)
+    with pytest.raises(ValueError, match="shorter than the forecast"):
+        evaluate(run)
+
+
+def test_evaluation_stops_when_the_data_is_too_short_for_every_origin(tmp_path):
+    """The first origin is the month before the first test month. A file that starts at the
+    first test month cannot give it, and used to give one origin fewer without saying so."""
+    table = TABLES["test_longer_than_forecast"]
+    run = train(table, tmp_path)
+    make_frame(table, table.test).to_parquet(tmp_path / f"{table.run_type}_viewser_df.parquet")
+    with pytest.raises(ValueError, match="origins"):
+        evaluate(run)

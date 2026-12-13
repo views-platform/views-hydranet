@@ -312,6 +312,105 @@ class HydranetManager(ForecastingModelManager):
         logger.error(err_msg)
         raise ValueError(err_msg)
 
+    def _trained_months(self, model: Any) -> tuple[int, int]:
+        """First and last month the model was trained on, from the record the model carries.
+
+        ``training_loop`` measures them on the training data and puts them on the model;
+        ``ModelArtifactFetcher`` puts them back when a saved model is loaded. A model without a
+        usable record is refused: every model saved before #695 was fixed is one, and was trained
+        on other months than its partition names.
+        """
+        record = getattr(model, "train_months", None)
+        usable = (
+            isinstance(record, (tuple, list))
+            and len(record) == 2
+            and all(isinstance(month, numbers.Integral) for month in record)
+            and record[0] <= record[1]
+        )
+        if not usable:
+            err_msg = (
+                f"The model has no usable record of the months it was trained on (found: "
+                f"{record!r}). A model saved before the fix of views-hydranet#695 has none, and "
+                f"was trained on other months than its partition names. It cannot be evaluated "
+                f"or used to forecast. Train the model again."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        return int(record[0]), int(record[1])
+
+    def _months_reaching(self, handler: "VolumeHandler", month: int, what: str) -> np.ndarray:
+        """The months the volume holds. Stops unless the last one is ``month``.
+
+        Origins are counted back from the end of the data. If the data ends before the month the
+        partition names, every origin moves earlier, and a forecast would cover other months than
+        the run was asked for, without any error.
+        """
+        held = handler.month_ids()
+        if int(held[-1]) != month:
+            err_msg = (
+                f"The data does not reach {what} of this '{self.configs['run_type']}' run. The "
+                f"partition table names month {month}; the data ends at month {int(held[-1])}. "
+                f"Fetch the data again, or correct the partition table."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        return held
+
+    def _forecast_origin(self, viz: "VisualDiagnostics", trained: tuple[int, int]) -> tuple:
+        """The data of a forecasting run, and its one origin: the last training month."""
+        _, train_last = self._partition_months("train")
+        handler, scaler, _ = self._run_data_pipeline(viz, partition_bound=train_last)
+        held = self._months_reaching(handler, train_last, "the last training month")
+        if trained[1] != int(held[-1]):
+            err_msg = (
+                f"The model was not trained up to the last month of the data. It was trained on "
+                f"months {trained[0]} to {trained[1]}; the data of this forecasting run ends at "
+                f"month {int(held[-1])}. A forecast needs a model trained up to the newest "
+                f"month. Train the model again."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        return handler, scaler, [handler.shape[0] - 1]
+
+    def _evaluation_origins(self, viz: "VisualDiagnostics", trained: tuple[int, int]) -> tuple:
+        """The data of an evaluation run, and one origin for every forecast in its test range."""
+        run_type = self.configs["run_type"]
+        time_steps = len(self.configs["steps"])
+        test_start, test_end = self._partition_months("test")
+        handler, scaler, _ = self._run_data_pipeline(viz, partition_bound=test_end)
+        held = self._months_reaching(handler, test_end, "the last test month")
+
+        num_windows = test_end - (test_start - 1) - time_steps + 1
+        if num_windows < 1:
+            err_msg = (
+                f"The test range of this '{run_type}' run ({test_start} to {test_end}) is "
+                f"shorter than the forecast ({time_steps} months). No forecast fits in it, so "
+                f"nothing can be scored."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        origins = get_rolling_origin_indices(handler.shape[0], time_steps, num_windows)
+        if len(origins) != num_windows:
+            err_msg = (
+                f"The test range of this '{run_type}' run ({test_start} to {test_end}) needs "
+                f"{num_windows} origins, and the data gives {len(origins)}. The data starts at "
+                f"month {int(held[0])}; the first origin is month {test_start - 1}."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+
+        first_scored = int(held[min(origins)]) + 1
+        if trained[1] >= first_scored:
+            err_msg = (
+                f"The model was trained on months this run would score. It was trained on months "
+                f"{trained[0]} to {trained[1]}; the first month this '{run_type}' run scores is "
+                f"{first_scored}. Scoring a model on months it has seen is not an evaluation "
+                f"(views-hydranet#695). Use a model trained for this partition."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        return handler, scaler, origins
+
     def prepare_actuals_df(self, df: pd.DataFrame) -> pd.DataFrame:
         """
         Fulfills the handshake contract with views_pipeline_core.
@@ -440,6 +539,15 @@ class HydranetManager(ForecastingModelManager):
             If False, the data is cut at the last test month and there is one origin for every
             forecast that fits inside the test range.
 
+        Raises
+        ------
+        ValueError
+            If the model carries no usable record of its training months; if the data does not
+            reach the month the partition names; if the test range gives no origin, or the data
+            fewer origins than the test range needs; if the model's last training month is not
+            before the first scored month (evaluation) or is not the last month of the data
+            (forecast).
+
         Returns
         -------
         _EvaluationContext
@@ -480,17 +588,16 @@ class HydranetManager(ForecastingModelManager):
                 )
                 logger.error(err_msg)
                 raise ValueError(err_msg)
-            _, train_last = self._partition_months("train")
-            handler, scaler, sniffer = self._run_data_pipeline(viz, partition_bound=train_last)
-            origins = [handler.shape[0] - 1]
+
+        # A model is scored only on months it was not trained on, and a forecast needs a model
+        # trained up to the newest month. Both are checked against the record the model carries
+        # and the months the data actually holds, on every path: a saved model, the streaming
+        # path, a forecast, and a model handed over in memory by a sweep.
+        trained = self._trained_months(model)
+        if forecast:
+            handler, scaler, origins = self._forecast_origin(viz, trained)
         else:
-            time_steps = len(self.configs["steps"])
-            test_start, test_end = self._partition_months("test")
-
-            handler, scaler, sniffer = self._run_data_pipeline(viz, partition_bound=test_end)
-
-            num_windows = test_end - (test_start - 1) - time_steps + 1
-            origins = get_rolling_origin_indices(handler.shape[0], time_steps, num_windows)
+            handler, scaler, origins = self._evaluation_origins(viz, trained)
 
         # ── Targets and orchestrator ──────────────────────────────────────────
 

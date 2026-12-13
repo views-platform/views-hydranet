@@ -9,6 +9,7 @@ pytest.importorskip("views_pipeline_core")
 
 from views_frames import PredictionFrame, SpatialLevel, SpatioTemporalIndex
 
+from tests.conftest import trained_on  # noqa: E402
 from views_hydranet.manager.hydranet_manager import HydranetManager
 
 
@@ -140,7 +141,7 @@ class TestRedManagerEvalHardAudit:
 
                     # 2. Mock ModelFetcher
                     mock_art_fetch_cls.return_value.fetch_model_artifact.return_value = (
-                        MagicMock(),
+                        trained_on(MagicMock(), AUDIT_CFG),
                         "audit",
                     )
 
@@ -221,7 +222,7 @@ class TestRedManagerEvalHardAudit:
                     mock_fetch_cls.return_value.fetch_df.return_value = df_hist
                     mock_fetch_cls.standardize_raw_df.side_effect = lambda x, y: x
                     mock_art_fetch_cls.return_value.fetch_model_artifact.return_value = (
-                        MagicMock(),
+                        trained_on(MagicMock(), AUDIT_CFG),
                         "audit",
                     )
 
@@ -297,7 +298,9 @@ class TestRedManagerEvalHardAudit:
                     mock_fetch_cls.standardize_raw_df.side_effect = lambda x, y: x
 
                     # Ensure mock model satisfies isinstance(model, Module)
-                    mock_model = MagicMock(spec=torch.nn.Module)
+                    mock_model = trained_on(
+                        MagicMock(spec=torch.nn.Module), AUDIT_CFG, "forecasting"
+                    )
                     mock_art_fetch_cls.return_value.fetch_model_artifact.return_value = (
                         mock_model,
                         "audit",

@@ -20,6 +20,7 @@ torch = pytest.importorskip("torch")
 
 from pydantic import ValidationError  # noqa: E402
 
+from tests.conftest import mock_volume, trained_on  # noqa: E402
 from tests.test_manager_memory_hygiene import _CFG, _mock_manager  # noqa: E402
 from views_hydranet.manager.hydranet_manager import HydranetManager  # noqa: E402
 from views_hydranet.utils.config_initializer import HydraNetConfig  # noqa: E402
@@ -61,17 +62,16 @@ def _orchestrator_dump_dir(tmp_path, cfg, forecast=False):
         patch("views_hydranet.manager.hydranet_manager.ConfigInitializer") as mock_ci,
         patch("views_hydranet.manager.hydranet_manager.VisualDiagnostics"),
         patch("views_hydranet.manager.hydranet_manager.log_device_report"),
-        patch(
-            "views_hydranet.manager.hydranet_manager.get_rolling_origin_indices",
-            return_value=[0],
-        ),
     ):
         mock_cfg.return_value = cfg
         mock_ci.return_value.get_config.return_value = cfg
-        handler = MagicMock()
-        handler.shape = (10, 10, 1, 12)
+        # The data a run of this type gets: up to the last training month for a forecast, up to
+        # the last test month for an evaluation. The model was trained for the same run type.
+        entry = cfg[cfg["run_type"]]
+        handler = mock_volume(entry["train"][0], entry["train" if forecast else "test"][1])
         mock_pipeline.return_value = (handler, MagicMock(), MagicMock())
-        ctx = mgr._setup_evaluation("calibration", MagicMock(), forecast=forecast)
+        model = trained_on(MagicMock(), cfg)
+        ctx = mgr._setup_evaluation("calibration", model, forecast=forecast)
     return ctx.orchestrator.body_mean_dump_dir
 
 
