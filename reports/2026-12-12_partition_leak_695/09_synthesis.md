@@ -501,3 +501,38 @@ Found during the rehearsal of section 13, older than the #695 fix, and fixed on 
 
 Open in #707: whether to refuse a value that is finite but impossible as a count. Not shown: a
 run with a real model on a pod.
+
+## 16. The rule for a forecast far above the training data (2026-12-14, ADR-082)
+
+Answers the question section 15 left open. Decided as ADR-082, then built as epic #713.
+
+- Merged to `development`: the ADR as pull request #712 (`34165f9`), the rule by itself as
+  pull request #716 (`f83d892`), its connection as pull request #717 (`b77771f`). Not released.
+- A forecast of a body that estimates its target is refused when any value of a regression
+  target is above `max_forecast_to_training_ratio` times the largest value of that target in
+  the months the model records as trained on. Nothing is bounded or replaced. Checked in the
+  target's own units after the inversion, on every draw, and in point mode again after the
+  collapse.
+- The factor is a required configuration field with no default. Owner decision: 1000, one
+  number, each target against its own maximum. Ranking bodies are not covered (#711).
+- The largest training values are read from the data of the run when the forecast is made.
+  No model has to be trained again.
+- Checked on the real history through the new code: each month from 241 to 563, treated as a
+  forecast against all months before it, passes at a factor of 1000 (323 months; largest
+  multiples sb 1.57 at month 512, ns 0.82, os 0.28). Month 172 against the 51 months before it
+  is 89.8 times: refused at a factor of 10, delivered at 100 and 1000.
+- Two independent bug-planting passes. Pass 1: 88 planted, 13 survived. Pass 2, aimed at
+  combinations: 20 planted, 14 survived. After each pass tests were added; all 20 of pass 2
+  and 8 of the 13 of pass 1 are now caught (the other 5 are explained in pull request #717).
+  The last re-run was made by the author's session, not by an independent reviewer.
+- Faults the passes found in the code itself, both small and fixed: an unclear error for a
+  month range with its last month before its first; `FeatureScaler.to_own_units` read another
+  transform than the volume inversion for a column listed under two transforms.
+- Found on the way, not fixed: a column listed under two transforms is transformed twice and
+  brought back once (views-hydranet#718). Not checked: whether any configuration in
+  views-models does this.
+
+Before a release: every model configuration in views-models must state the factor
+(views-models#810; reminder views-hydranet#710). Not shown: the individual draws of a healthy
+model on a pod. Every origin now logs the largest forecast value as a multiple of the largest
+training value, so the first pod run gives that number.
