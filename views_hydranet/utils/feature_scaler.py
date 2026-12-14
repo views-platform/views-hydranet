@@ -193,6 +193,35 @@ class FeatureScaler:
         self._log_data_state(df_out, space="RAW")
         return df_out
 
+    def to_own_units(self, column: str, values: np.ndarray) -> np.ndarray:
+        """
+        Brings values of ONE named column from the scaled space back to the column's own units.
+
+        The same inverse that `inverse_transform_volume` applies to that column's channel, for a
+        caller that holds a few values and not a volume (ADR-082: the largest training value).
+        The number type of `values` is kept.
+        """
+        if not self._is_fitted:
+            err_msg = "FeatureScaler Contract Violation: Must be FITTED before inverse pass."
+
+            logger.error(err_msg)
+
+            raise RuntimeError(err_msg)
+
+        for method, columns in self._transform_config.items():
+            if column in columns:
+                _, inverse_func = TRANSFORMS[method]
+                return inverse_func(np.asarray(values))
+
+        err_msg = (
+            f"FeatureScaler: column {column!r} has no transform configured "
+            f"({self._transform_config}), so its values cannot be brought back to its own units."
+        )
+
+        logger.error(err_msg)
+
+        raise ValueError(err_msg)
+
     def inverse_transform_volume(self, vh: "VolumeHandler") -> "VolumeHandler":
         """
         Directly inverts a VolumeHandler's internal data array.
