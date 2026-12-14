@@ -18,13 +18,13 @@ import numpy as np
 import pandas as pd
 import pytest
 import torch
+
+from tests.test_inference_memory_hygiene import MEMORY_CFG
+from views_hydranet.utils.feature_scaler import FeatureScaler
 from views_hydranet.utils.training_support import (
     largest_training_values,
     refuse_forecast_beyond,
 )
-
-from tests.test_inference_memory_hygiene import MEMORY_CFG
-from views_hydranet.utils.feature_scaler import FeatureScaler
 from views_hydranet.utils.volume_handler import PRED_PREFIX, VolumeHandler
 
 REG = list(MEMORY_CFG["regression_targets"])
