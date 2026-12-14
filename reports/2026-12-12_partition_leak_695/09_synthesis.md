@@ -536,3 +536,20 @@ Before a release: every model configuration in views-models must state the facto
 (views-models#810; reminder views-hydranet#710). Not shown: the individual draws of a healthy
 model on a pod. Every origin now logs the largest forecast value as a multiple of the largest
 training value, so the first pod run gives that number.
+
+## 17. Released as 0.1.19 (2026-12-14)
+
+- Published from `development` commit `8968130` (tag `v0.1.19`, version change in pull request
+  #719), after a green rehearsal on the same commit. It holds sections 15 and 16.
+- Order kept: views-models pull request #811 (the factor in the 32 configurations with an
+  estimating body, none in the 5 ranking ones) was merged to views-models `development`
+  first. No pod had installed anything before the release.
+- Checked before publishing: all 37 HydraNet configurations build with the release candidate
+  for calibration, validation and forecasting (111 of 111), and still build on 0.1.18. The
+  merge of meta, hyperparameters and partitions was an imitation of views-pipeline-core's.
+- Checked after publishing: the wheel downloaded from PyPI says 0.1.19 and its package is
+  identical to the commit (66 Python files, no difference).
+
+Not shown: any model trained with 0.1.19. Open: sweep configurations state no body, so which
+of them need the factor is not settled (views-models#810, views-hydranet#710); the first pod
+run gives the multiples of the individual draws (the log line of section 16).
