@@ -70,6 +70,7 @@ The `InferenceOrchestrator` is the **Unified Symmetry Engine** of the HydraNet p
 ## 6. Failure Modes and Loudness
 
 - **Numerical Instability:** Fails immediately if the model produces non-finite values (`NaN`, `Inf`) during the autoregressive loop.
+- **Value Not Finite After Inversion:** Fails if any value is `NaN` or `Inf` after the inversion to counts (`expm1` overflows float32 above about 88.7 in log1p space). The check runs before the collapse over draws, because a median hides a single infinite draw. Nothing is bounded or replaced: the origin is refused and no frame is produced (#707). In point mode the check runs once more after the collapse, because a float32 mean over draws that are each finite can itself overflow.
 - **Temporal Discontinuity:** Fails if the requested origin does not exist within the provided history.
 - **Sequence Violation:** Raises a `ContractViolation` (ADR-008) if the order of operations is bypassed.
 
