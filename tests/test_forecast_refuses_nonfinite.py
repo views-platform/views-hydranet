@@ -208,6 +208,32 @@ def test_the_largest_values_float32_can_invert_are_delivered(streaming):
     assert (delivered == np.expm1(LOG1P_OK)).sum() == DRAWS
 
 
+def _refusal_at_each_position(config, positions, value):
+    """
+    Plant `value` at each position in turn (one forecast per position, straight through the
+    pipeline) and return [(position, the refusal's message, or None if it was delivered)].
+    """
+    handler, scaler = _history_and_scaler(config)
+    inference = _make_mock_inference(config)
+    post_reg, post_cls = inference.generate_posterior_samples(handler, origin=ORIGINS[0])
+    orchestrator = InferenceOrchestrator(config, inference.model, torch.device("cpu"))
+    stub = MagicMock()
+    outcome = []
+    for position in positions(post_reg.shape):
+        bad = post_reg.copy()
+        bad[position] = value
+        stub.generate_posterior_samples.return_value = (bad, post_cls.copy())
+        try:
+            orchestrator._run_inference_pipeline(
+                handler, scaler, stub, ORIGINS[0], 0, 1, ALL_TARGETS
+            )
+        except RuntimeError as err:
+            outcome.append((position, str(err)))
+        else:
+            outcome.append((position, None))
+    return outcome
+
+
 @pytest.mark.parametrize("mode", ["stochastic", "arithmetic_mean", "median"])
 def test_a_bad_value_at_any_single_position_is_refused(mode):
     """
@@ -217,26 +243,56 @@ def test_a_bad_value_at_any_single_position_is_refused(mode):
     overrides = (
         {} if mode == "stochastic" else {"evaluation_mode": "point", "aggregate_method": mode}
     )
-    config = _config(**overrides)
-    handler, scaler = _history_and_scaler(config)
-    inference = _make_mock_inference(config)
-    post_reg, post_cls = inference.generate_posterior_samples(handler, origin=ORIGINS[0])
-    orchestrator = InferenceOrchestrator(config, inference.model, torch.device("cpu"))
-    stub = MagicMock()
-    delivered = []
-    for position in np.ndindex(post_reg.shape):
-        bad = post_reg.copy()
-        bad[position] = LOG1P_OVER
-        stub.generate_posterior_samples.return_value = (bad, post_cls.copy())
-        try:
-            orchestrator._run_inference_pipeline(
-                handler, scaler, stub, ORIGINS[0], 0, 1, ALL_TARGETS
-            )
-        except RuntimeError as err:
-            assert REFUSED in str(err), position
-        else:
-            delivered.append(position)
-    assert delivered == []
+    outcome = _refusal_at_each_position(_config(**overrides), np.ndindex, LOG1P_OVER)
+    assert len(outcome) == len(STEPS) * 2 * 2 * len(REG) * DRAWS
+    assert [p for p, message in outcome if message is None or REFUSED not in message] == []
+
+
+def _every_draw_of_each_cell(shape):
+    """Each (time step, row, column, target) in turn, with all its draws."""
+    return [(*cell, slice(None)) for cell in np.ndindex(shape[:-1])]
+
+
+@pytest.mark.parametrize(
+    ("transform", "method", "draws", "sign"),
+    [
+        ("log1p", "arithmetic_mean", 3, +1),
+        ("log1p", "median", 2, +1),  # a median over an even number of draws averages two of them
+        ("log1p", "median", 4, +1),
+        ("asinh", "arithmetic_mean", 3, -1),  # minus infinity
+    ],
+    ids=["mean of 3", "median of 2", "median of 4", "asinh mean, minus infinity"],
+)
+def test_a_collapse_that_overflows_in_any_cell_is_refused(transform, method, draws, sign):
+    """
+    Every draw of one cell is the largest finite count, so the check after the inversion has
+    nothing to refuse; the collapse over them is infinite. Each cell of each time step and target
+    in turn. Refused by the check after the collapse, whatever the collapse and the sign.
+    """
+    ok, _ = _boundary(transform)
+    _, inverse = TRANSFORMS[transform]
+    as_counts = np.full(draws, inverse(sign * ok), dtype=np.float32)
+    collapse = np.mean if method == "arithmetic_mean" else np.median
+    with np.errstate(over="ignore"):
+        assert np.isfinite(as_counts).all() and np.isinf(collapse(as_counts))
+
+    config = _config(
+        transform, evaluation_mode="point", aggregate_method=method, n_posterior_samples=draws
+    )
+    outcome = _refusal_at_each_position(config, _every_draw_of_each_cell, sign * ok)
+    assert len(outcome) == len(STEPS) * 2 * 2 * len(REG)
+    assert [
+        p for p, message in outcome if message is None or REFUSED_AT_COLLAPSE not in message
+    ] == []
+
+
+@BOTH_PATHS
+def test_a_collapse_that_overflows_in_a_later_origin_is_refused(streaming):
+    config = _config(evaluation_mode="point", aggregate_method="arithmetic_mean")
+    with pytest.raises(RuntimeError, match=f"Origin 2/2.*{REFUSED_AT_COLLAPSE}"):
+        _forecast(
+            config, {1: (EVERY_DRAW_OF_ONE_CELL, LOG1P_OK)}, origins=ORIGINS, streaming=streaming
+        )
 
 
 POINT_METHODS = pytest.mark.parametrize("method", ["arithmetic_mean", "median"])
