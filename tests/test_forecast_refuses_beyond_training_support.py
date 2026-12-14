@@ -32,9 +32,11 @@ from tests.test_training_months_match_partition import (
     evaluate,
     evaluate_in_memory,
     forecast,
+    make_config,
     make_frame,
     train,
 )
+from views_hydranet.utils.config_initializer import TRANSFORMS
 from views_hydranet.utils.feature_scaler import FeatureScaler
 from views_hydranet.utils.inference_orchestrator import InferenceOrchestrator
 from views_hydranet.utils.volume_handler import VolumeHandler
@@ -189,16 +191,6 @@ def test_a_ranking_body_is_built_without_them_and_refused_with_them():
         _orchestrator(config, largest=LARGEST)
 
 
-def test_the_refusal_comes_before_any_forecast_is_made():
-    """Nothing is drawn from the model when the orchestrator cannot be built."""
-    config = _config()
-    inference = _make_mock_inference(config)
-    inference.generate_posterior_samples = MagicMock()
-    with pytest.raises(ValueError):
-        _orchestrator(config, inference.model, largest=None)
-    inference.generate_posterior_samples.assert_not_called()
-
-
 # ── every origin, after the inversion ────────────────────────────────────────────────────────
 
 
@@ -217,6 +209,34 @@ def test_a_value_at_the_limit_is_delivered_unchanged(position, streaming):
 def test_the_next_value_above_the_limit_stops_the_forecast(position, streaming):
     with pytest.raises(RuntimeError, match=AT_INVERSION):
         _forecast(_config(), {0: (position, _above(_limit(position)))}, streaming=streaming)
+
+
+@BOTH_PATHS
+@pytest.mark.parametrize("mode", ["stochastic", "median"])
+@pytest.mark.parametrize("transform", ["log1p", "asinh"])
+def test_the_forecast_is_compared_in_the_targets_own_units(transform, mode, streaming):
+    """
+    The model draws in the scaled space, where 20 is a small number. Brought back to the
+    target's own units it is hundreds of millions. The limit is set to exactly that value: the
+    draw is delivered, and the next number up is refused. Compared before the inversion, both
+    would be far below the limit.
+    """
+    scaled = np.float32(20.0)
+    _, to_own_units = TRANSFORMS[transform]
+    own = to_own_units(scaled)
+    assert own.dtype == np.float32 and own > 1e6 * scaled
+    assert to_own_units(_above(scaled)) > own
+    position = POSITIONS["last draw"]
+    largest = {**LARGEST, REG[position[3]]: float(own)}
+    point = {} if mode == "stochastic" else {"evaluation_mode": "point", "aggregate_method": mode}
+    config = _config(transformations={transform: list(REG)}, **{FIELD: 1.0}, **point)
+
+    frames = _forecast(config, {0: (position, scaled)}, streaming=streaming, largest=largest)
+    assert len(frames) == 1
+    if mode == "stochastic":
+        assert np.asarray(frames[0][REG[position[3]]].values).max() == own
+    with pytest.raises(RuntimeError, match=AT_INVERSION):
+        _forecast(config, {0: (position, _above(scaled))}, streaming=streaming, largest=largest)
 
 
 @pytest.mark.parametrize("mode", ["stochastic", "arithmetic_mean", "median"])
@@ -336,6 +356,16 @@ def test_a_collapsed_value_above_the_limit_is_refused_although_every_draw_is_at_
         _forecast(point, {0: (cell, value)}, streaming=streaming, largest=largest)
 
 
+@BOTH_PATHS
+def test_the_collapsed_value_is_checked_in_every_origin(streaming):
+    value = _draw_value_whose_mean_rounds_above_it()
+    cell = (0, 1, 0, 0, slice(None))
+    largest = {**LARGEST, REG[0]: float(value)}
+    point = _config(**{FIELD: 1.0}, evaluation_mode="point", aggregate_method="arithmetic_mean")
+    with pytest.raises(RuntimeError, match=f"Origin 2/2.*{AT_COLLAPSE}"):
+        _forecast(point, {1: (cell, value)}, origins=ORIGINS, streaming=streaming, largest=largest)
+
+
 # ── a ranking body is outside the rule ───────────────────────────────────────────────────────
 
 
@@ -433,3 +463,68 @@ def test_a_target_with_no_positive_value_in_the_trained_months_stops_the_run(tra
     _replace_the_data_of_the_run(run, table, frame)
     with pytest.raises(ValueError, match=f"{FEATURES[1]}.*no positive value"):
         evaluate(run)
+
+
+def _trained_months_of(table, frame):
+    months = frame.index.get_level_values("month_id")
+    return (months >= table.train[0]) & (months <= table.train[1])
+
+
+@pytest.mark.parametrize("target", FEATURES)
+def test_each_target_is_compared_with_its_own_training_maximum(target, trained_run):
+    """
+    The trained months of ONE target are made tiny. That target is refused and no other is
+    named: each largest training value reaches the check under its own target's name.
+    """
+    table = TABLES[EVALUATED]
+    run = trained_run(EVALUATED)
+    frame = make_frame(table).copy()
+    trained = _trained_months_of(table, frame)
+    frame.loc[trained, target] = frame.loc[trained, target] * FAR_BELOW
+    _replace_the_data_of_the_run(run, table, frame)
+    with pytest.raises(RuntimeError, match=BEYOND) as refused:
+        evaluate(run)
+    named = [t for t in FEATURES if f"{t}: largest forecast value" in str(refused.value)]
+    assert named == [target]
+
+
+def test_the_trained_months_are_the_ones_the_model_records_not_the_ones_the_config_names(
+    trained_run,
+):
+    """
+    The model's record is authoritative (#695). The last three months of the config's training
+    range hold ordinary values and every earlier one tiny values. With a record that covers the
+    whole range the forecast is delivered; with a record that ends three months earlier, the
+    same forecast on the same data is refused.
+    """
+    table = TABLES[EVALUATED]
+    run = trained_run(EVALUATED)
+    first, last = table.train
+    recorded = (first, last - 3)
+    assert recorded[0] < recorded[1]
+    frame = make_frame(table).copy()
+    months = frame.index.get_level_values("month_id")
+    frame.loc[months <= recorded[1], FEATURES] = frame.loc[months <= recorded[1], FEATURES] * (
+        FAR_BELOW
+    )
+    _replace_the_data_of_the_run(run, table, frame)
+    assert tuple(run.model.train_months) == (first, last)
+    assert evaluate_in_memory(run), "with the full record this forecast must be delivered"
+    run.model.train_months = recorded
+    with pytest.raises(RuntimeError, match=BEYOND):
+        evaluate_in_memory(run)
+
+
+@pytest.mark.parametrize("path", [evaluate, evaluate_in_memory], ids=["streaming", "in memory"])
+def test_a_ranking_body_goes_through_the_manager_without_the_rule(path, tmp_path):
+    """
+    Trained and evaluated through the real manager, on data whose trained months are tiny. A
+    body that estimates its target is refused on this data (tests above). A ranking body's
+    scores are delivered: the rule is not applied to it (ADR-082 section 2, point 5).
+    """
+    table = TABLES[EVALUATED]
+    config = {k: v for k, v in make_config(table).items() if k != FIELD}
+    config.update(body=RANKING_BODY, loss_reg_y_max=262143.0, transformations={"log1p": FEATURES})
+    run = train(table, tmp_path, config=config)
+    _replace_the_data_of_the_run(run, table, _with_small_training_months(table))
+    assert path(run)

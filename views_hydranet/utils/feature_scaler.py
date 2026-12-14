@@ -208,10 +208,11 @@ class FeatureScaler:
 
             raise RuntimeError(err_msg)
 
-        for method, columns in self._transform_config.items():
-            if column in columns:
-                _, inverse_func = TRANSFORMS[method]
-                return inverse_func(np.asarray(values))
+        # The last transform that lists the column, as `inverse_transform_volume` reads it.
+        methods = [m for m, columns in self._transform_config.items() if column in columns]
+        if methods:
+            _, inverse_func = TRANSFORMS[methods[-1]]
+            return inverse_func(np.asarray(values))
 
         err_msg = (
             f"FeatureScaler: column {column!r} has no transform configured "

@@ -113,6 +113,22 @@ def test_to_own_units_agrees_with_the_volume_inversion(transform):
         assert scaler.to_own_units(target, scaled).dtype == scaled.dtype
 
 
+def test_to_own_units_agrees_with_the_volume_inversion_for_a_column_listed_twice():
+    """
+    A column listed under two transforms: the volume inversion reads the last one. The largest
+    training value must be brought back the same way as the forecast it is compared with.
+    """
+    config = {**MEMORY_CFG, "transformations": {"log1p": list(REG), "asinh": [REG[0]]}}
+    scaler = FeatureScaler(config)
+    history = VolumeHandler.from_df(scaler.fit_transform(_frame()), config)
+    scaled = _channel(history, REG[0])
+    assert not np.array_equal(np.expm1(scaled), np.sinh(scaled)), "the two inverses must differ"
+    np.testing.assert_array_equal(
+        scaler.to_own_units(REG[0], scaled),
+        _channel(scaler.inverse_transform_volume(history), REG[0]),
+    )
+
+
 def test_to_own_units_refuses_a_column_with_no_transform():
     _, scaler = _history()
     with pytest.raises(ValueError, match="no transform"):
@@ -140,6 +156,17 @@ def test_the_largest_value_of_each_target_over_the_trained_months(transform):
         # the fixture must be able to show a leak: larger values exist outside the trained months
         assert _largest_in_frame(frame, target, (MONTHS[0], TRAINED[0] - 1)) > largest[target]
         assert _largest_in_frame(frame, target, (TRAINED[1] + 1, MONTHS[-1])) > largest[target]
+
+
+@pytest.mark.parametrize("month", TRAINED, ids=["first trained month", "last trained month"])
+def test_the_first_and_the_last_trained_month_count(month):
+    """The largest value of the trained months sits in their first, or in their last, month."""
+    frame = _frame()
+    frame.loc[(frame.month_id == month) & (frame.priogrid_gid == 3), "lr_ged_sb"] = 600.0
+    assert _largest_in_frame(frame, "lr_ged_sb") == 600.0
+    history, scaler = _history("identity", frame)
+    largest = largest_training_values(history, scaler, targets=REG, train_months=TRAINED)
+    assert largest["lr_ged_sb"] == 600.0
 
 
 @pytest.mark.parametrize("transform", TRANSFORMS_UNDER_TEST)
@@ -173,8 +200,18 @@ def test_a_torch_history_gives_the_same_values():
 
 @pytest.mark.parametrize(
     "train_months",
-    [(MONTHS[0] - 1, TRAINED[1]), (TRAINED[0], MONTHS[-1] + 1), (MONTHS[-1] + 5, MONTHS[-1] + 9)],
-    ids=["starts before the data", "ends after the data", "wholly outside the data"],
+    [
+        (MONTHS[0] - 1, TRAINED[1]),
+        (TRAINED[0], MONTHS[-1] + 1),
+        (MONTHS[-1] + 5, MONTHS[-1] + 9),
+        (TRAINED[1], TRAINED[0]),
+    ],
+    ids=[
+        "starts before the data",
+        "ends after the data",
+        "wholly outside the data",
+        "last month before the first",
+    ],
 )
 def test_a_history_that_does_not_hold_every_trained_month_is_refused(train_months):
     history, scaler = _history()
@@ -221,6 +258,18 @@ def test_a_value_that_is_not_a_number_in_the_trained_months_is_refused():
     index[history.get_axis_idx("C")] = list(history.channel_map).index("lr_ged_sb")
     data[tuple(index)] = np.nan
     with pytest.raises(ValueError, match="lr_ged_sb"):
+        largest_training_values(history, scaler, targets=REG, train_months=TRAINED)
+
+
+def test_an_infinite_value_in_the_trained_months_is_refused():
+    """An infinite largest value would make every limit infinite, and the rule could not fire."""
+    history, scaler = _history("identity")
+    data = np.asarray(history.data)
+    index = [0] * data.ndim
+    index[history.get_axis_idx("T")] = MONTHS.index(TRAINED[1])
+    index[history.get_axis_idx("C")] = list(history.channel_map).index("lr_ged_ns")
+    data[tuple(index)] = np.inf
+    with pytest.raises(ValueError, match="lr_ged_ns.*no positive value that is a finite number"):
         largest_training_values(history, scaler, targets=REG, train_months=TRAINED)
 
 
@@ -285,6 +334,29 @@ def test_a_value_at_the_limit_is_delivered_and_the_next_one_up_is_refused(point)
             data[position] = 0.0
             count += 1
         assert count == STEPS * 2 * 2 * (1 if point else DRAWS)
+
+
+@pytest.mark.parametrize("point", [False, True], ids=["draws", "point"])
+def test_a_forecast_with_every_value_at_the_limit_is_delivered(point):
+    """Each value is compared by itself. Many values at the limit do not add up to a refusal."""
+    forecast = _forecast(point)
+    for target in REG:
+        for position in _positions(forecast, target):
+            np.asarray(forecast.data)[position] = _limit(target)
+    _check(forecast)
+
+
+def test_the_error_names_the_value_the_training_maximum_and_how_many_times():
+    """ADR-082 section 2, point 2: the error names the target, the value and the reference."""
+    forecast = _forecast()
+    largest = {**LARGEST, "lr_ged_ns": 3.5}
+    np.asarray(forecast.data)[next(_positions(forecast, "lr_ged_ns"))] = 8750.0
+    with pytest.raises(RuntimeError) as refused:
+        _check(forecast, largest_in_training=largest)
+    message = str(refused.value)
+    assert "lr_ged_ns: largest forecast value 8750 is 2500 times" in message
+    assert "the largest training value 3.5" in message
+    assert f"The limit is {RATIO:g} times" in message
 
 
 def test_the_limit_is_not_rounded_to_the_forecast_s_number_type():

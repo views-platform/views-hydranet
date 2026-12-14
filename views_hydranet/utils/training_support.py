@@ -79,7 +79,11 @@ def largest_training_values(
     months = history.month_ids()
     held = np.flatnonzero((months >= first) & (months <= last))
     wanted = np.arange(first, last + 1)
-    if held.size != wanted.size or not np.array_equal(months[held[0] : held[-1] + 1], wanted):
+    if (
+        held.size == 0
+        or held.size != wanted.size
+        or not np.array_equal(months[held[0] : held[-1] + 1], wanted)
+    ):
         err_msg = (
             f"The history of this run does not hold every month the model was trained on "
             f"({first}-{last}): it holds {int(months[0])}-{int(months[-1])}. The largest training "
@@ -126,8 +130,9 @@ def largest_training_values(
             raise ValueError(err_msg)
         if not (biggest > 0 and np.isfinite(biggest)):
             err_msg = (
-                f"Target {target!r} has no positive value in the training months {first}-{last} "
-                f"(largest: {biggest}), so no forecast of it could be compared with anything."
+                f"Target {target!r} has no positive value that is a finite number in the training "
+                f"months {first}-{last} (largest: {biggest}), so no forecast of it could be "
+                f"compared with anything."
             )
 
             logger.error(err_msg)
