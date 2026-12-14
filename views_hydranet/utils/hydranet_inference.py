@@ -22,7 +22,6 @@ from views_hydranet.utils.feedback_field_transforms import (
     thin,
 )
 from views_hydranet.utils.gate_field_structure import gate_structure_stats
-from views_hydranet.utils.integrity_guardian import IntegrityGuardian
 from views_hydranet.utils.visual_diagnostics import VisualDiagnostics
 
 if TYPE_CHECKING:
@@ -1356,15 +1355,17 @@ class HydraNetInference:
                     else t1_pred
                 )
 
-                # C-20: Soft magnitude guard — detect gradual drift
-                # C-51: three-tier escalation (100 → 500 → 1000)
+                # C-20: Soft magnitude guard — detect gradual drift. These two lines only report.
+                # Nothing stops the forecast here: the magnitude ceiling of
+                # IntegrityGuardian.monitor is applied in training only. A forecast is refused
+                # after the inversion to counts if a value is not finite
+                # (InferenceOrchestrator._run_inference_pipeline, #707).
                 max_pred = t1_pred.abs().max().item()
                 if max_pred > 500.0:
                     logger.error(
                         f"Autoregressive drift SEVERE: step {t}, max |pred| = {max_pred:.1f}. "
-                        f"Predictions are almost certainly diverging — "
-                        f"IntegrityGuardian will halt at "
-                        f"{IntegrityGuardian.PREDICTION_MAGNITUDE_CEILING}."
+                        f"Predictions are almost certainly diverging. The forecast is refused "
+                        f"after the inversion to counts if a value is not finite."
                     )
                 elif max_pred > 100.0:
                     logger.warning(

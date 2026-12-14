@@ -367,6 +367,17 @@ class InferenceOrchestrator:
                 "the forecast's regression channels are the raw scores (no inverse transform)."
             )
 
+        # A value can be finite in the model's space and infinite as a count: expm1 overflows
+        # float32 above about 88.7. The check after PREDICT cannot see that. This one looks at
+        # what is delivered. It runs before the collapse, because a median over draws hides a
+        # single infinite draw (#707).
+        IntegrityGuardian.monitor_numpy(
+            pred_handler.data,
+            context=(
+                f"Origin {origin_idx + 1}/{n_origins} predictions after the inversion to counts"
+            ),
+        )
+
         # --- 5. COLLAPSE (ADR 039.5) ---
         if self.config.get("evaluation_mode") == "point":
             pred_handler = pred_handler.collapse_to_point(method=self.config["aggregate_method"])

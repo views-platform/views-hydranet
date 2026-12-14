@@ -52,8 +52,8 @@ The `IntegrityGuardian` is the **Numerical Sentinel** of the HydraNet pipeline. 
 ## 6. Failure Modes and Loudness
 
 - **NaN/Inf Loss:** Immediate `RuntimeError` — "FATAL NUMERICAL EXPLOSION".
-- **Prediction Magnitude >1,000:** Immediate `RuntimeError` — includes the actual max absolute value. Three-tier escalation in inference: WARNING at 100, ERROR at 500, halt at 1,000.
-- **Non-finite Numpy Array:** `monitor_numpy()` raises `RuntimeError` with count of non-finite values.
+- **Prediction Magnitude >1,000 (training only):** Immediate `RuntimeError` from `monitor()` — includes the actual max absolute value. `monitor()` is called from the training loop and from nowhere else. In a forecast there is no magnitude stop: `HydraNetInference` logs a WARNING at 100 and an ERROR at 500 and continues. A forecast is stopped by `monitor_numpy()`, see the next line (#707).
+- **Non-finite Numpy Array:** `monitor_numpy()` raises `RuntimeError` with count of non-finite values. `InferenceOrchestrator` calls it twice per origin: on the model's draws, and again after the inversion to counts, where a value that was finite in log1p space can have become infinite.
 - **Gradient NaN/Inf:** Immediate `RuntimeError` — identifies the specific parameter name.
 - **Weight NaN/Inf:** Immediate `RuntimeError` — identifies the specific parameter name.
 
