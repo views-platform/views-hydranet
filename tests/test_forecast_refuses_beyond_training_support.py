@@ -34,6 +34,7 @@ from tests.test_training_months_match_partition import (
     forecast,
     make_config,
     make_frame,
+    rewrite_record,
     train,
 )
 from views_hydranet.utils.config_initializer import TRANSFORMS
@@ -46,6 +47,7 @@ ALL_TARGETS = REG + list(MEMORY_CFG["classification_targets"])
 STEPS = [1, 2, 3]
 DRAWS = 3
 ORIGINS = [0, 1]
+THREE_ORIGINS = [0, 1, 2]
 FIELD = "max_forecast_to_training_ratio"
 RATIO = 1000.0
 LARGEST = {"lr_ged_sb": 4.0, "lr_ged_ns": 0.5, "lr_ged_os": 16.0}
@@ -99,7 +101,7 @@ def _history_and_scaler(config):
             "lr_ged_ns": 0.25,
             "lr_ged_os": 1.0,
         }
-        for t in range(100, 105)
+        for t in range(100, 107)
         for r in range(2)
         for c in range(2)
     ]
@@ -126,7 +128,7 @@ def _forecast(
     draws = []
     for i, origin in enumerate(origins):
         post_reg, post_cls = inference.generate_posterior_samples(handler, origin=origin)
-        assert post_reg.shape == (len(STEPS), 2, 2, len(REG), DRAWS)
+        assert post_reg.shape == (len(STEPS), 2, 2, len(REG), config["n_posterior_samples"])
         post_reg = post_reg.copy()
         if i in planted:
             position, value = planted[i]
@@ -212,7 +214,7 @@ def test_the_next_value_above_the_limit_stops_the_forecast(position, streaming):
 
 
 @BOTH_PATHS
-@pytest.mark.parametrize("mode", ["stochastic", "median"])
+@pytest.mark.parametrize("mode", ["stochastic", "arithmetic_mean", "median"])
 @pytest.mark.parametrize("transform", ["log1p", "asinh"])
 def test_the_forecast_is_compared_in_the_targets_own_units(transform, mode, streaming):
     """
@@ -280,6 +282,32 @@ def test_a_value_above_the_limit_in_a_later_origin_stops_the_run(streaming):
         )
 
 
+@BOTH_PATHS
+@pytest.mark.parametrize("mode", ["stochastic", "arithmetic_mean", "median"])
+@pytest.mark.parametrize("refused", [1, 2, 3], ids=["first", "middle", "last"])
+def test_every_origin_is_checked_in_every_mode(refused, mode, streaming):
+    """Three origins, one draw above the limit in one of them: that origin stops the run."""
+    point = {} if mode == "stochastic" else {"evaluation_mode": "point", "aggregate_method": mode}
+    position = POSITIONS["last draw"]
+    with pytest.raises(RuntimeError, match=f"Origin {refused}/3.*{AT_INVERSION}"):
+        _forecast(
+            _config(**point),
+            {refused - 1: (position, _above(_limit(position)))},
+            origins=THREE_ORIGINS,
+            streaming=streaming,
+        )
+
+
+@BOTH_PATHS
+def test_a_forecast_with_a_single_draw_is_checked(streaming):
+    config = _config(n_posterior_samples=1)
+    position = POSITIONS["another cell"]
+    frames = _forecast(config, {0: (position, _limit(position))}, streaming=streaming)
+    assert np.asarray(frames[0][REG[position[3]]].values).max() == _limit(position)
+    with pytest.raises(RuntimeError, match=AT_INVERSION):
+        _forecast(config, {0: (position, _above(_limit(position)))}, streaming=streaming)
+
+
 def test_streaming_hands_over_no_frame_of_a_refused_origin():
     position = POSITIONS["first of everything"]
     sunk = []
@@ -302,6 +330,18 @@ def test_the_factor_is_read_from_the_configuration():
         _forecast(_config(), {0: (position, value)})
     frames = _forecast(_config(**{FIELD: 2 * RATIO}), {0: (position, value)})
     assert np.asarray(frames[0][REG[position[3]]].values).max() == value
+
+
+def test_a_factor_that_is_not_a_whole_number_is_used_as_it_is():
+    """A factor of 1.5: the limit is 1.5 times the largest training value, not 1 times it."""
+    position = POSITIONS["first of everything"]
+    config = _config(**{FIELD: 1.5})
+    limit = _limit(position, ratio=1.5)
+    assert limit > LARGEST[REG[position[3]]]
+    frames = _forecast(config, {0: (position, limit)})
+    assert np.asarray(frames[0][REG[position[3]]].values).max() == limit
+    with pytest.raises(RuntimeError, match=BEYOND):
+        _forecast(config, {0: (position, _above(limit))})
 
 
 def test_each_run_reports_how_far_the_forecast_is_from_the_training_maximum(caplog):
@@ -339,17 +379,20 @@ def _draw_value_whose_mean_rounds_above_it():
 
 
 @BOTH_PATHS
-def test_a_collapsed_value_above_the_limit_is_refused_although_every_draw_is_at_it(streaming):
+@pytest.mark.parametrize("target", range(len(REG)), ids=REG)
+def test_a_collapsed_value_above_the_limit_is_refused_although_every_draw_is_at_it(
+    target, streaming
+):
     """
     The only way the value after the collapse can be above a limit that every draw respects is
     rounding. One such case is constructed, so that the check after the collapse is exercised.
     """
     value = _draw_value_whose_mean_rounds_above_it()
-    cell = (0, 1, 0, 0, slice(None))  # every draw of one cell of the first target
-    largest = {**LARGEST, REG[0]: float(value)}
+    cell = (0, 1, 0, target, slice(None))  # every draw of one cell of one target
+    largest = {**LARGEST, REG[target]: float(value)}
     stochastic = _config(**{FIELD: 1.0})
     frames = _forecast(stochastic, {0: (cell, value)}, streaming=streaming, largest=largest)
-    assert np.asarray(frames[0][REG[0]].values).max() == value
+    assert np.asarray(frames[0][REG[target]].values).max() == value
 
     point = _config(**{FIELD: 1.0}, evaluation_mode="point", aggregate_method="arithmetic_mean")
     with pytest.raises(RuntimeError, match=AT_COLLAPSE):
@@ -518,13 +561,73 @@ def test_the_trained_months_are_the_ones_the_model_records_not_the_ones_the_conf
 @pytest.mark.parametrize("path", [evaluate, evaluate_in_memory], ids=["streaming", "in memory"])
 def test_a_ranking_body_goes_through_the_manager_without_the_rule(path, tmp_path):
     """
-    Trained and evaluated through the real manager, on data whose trained months are tiny. A
-    body that estimates its target is refused on this data (tests above). A ranking body's
-    scores are delivered: the rule is not applied to it (ADR-082 section 2, point 5).
+    Trained and evaluated through the real manager, on data whose trained months are tiny and
+    hold no positive value of one target. A body that estimates its target is stopped on such
+    data (tests above). A ranking body's scores are delivered: the rule is not applied to it,
+    and no largest training value is read for it (ADR-082 section 2, point 5).
     """
     table = TABLES[EVALUATED]
     config = {k: v for k, v in make_config(table).items() if k != FIELD}
     config.update(body=RANKING_BODY, loss_reg_y_max=262143.0, transformations={"log1p": FEATURES})
     run = train(table, tmp_path, config=config)
-    _replace_the_data_of_the_run(run, table, _with_small_training_months(table))
+    frame = _with_small_training_months(table)
+    frame.loc[_trained_months_of(table, frame), FEATURES[1]] = 0.0
+    _replace_the_data_of_the_run(run, table, frame)
     assert path(run)
+
+
+def _handed_to_the_orchestrator(path, run):
+    """The largest training values the manager hands over while `path(run)` runs."""
+    handed = []
+    build = InferenceOrchestrator.__init__
+
+    def recording(orchestrator, *args, **kwargs):
+        handed.append(kwargs["largest_training_values"])
+        build(orchestrator, *args, **kwargs)
+
+    with patch.object(InferenceOrchestrator, "__init__", recording):
+        assert path(run)
+    (values,) = handed
+    return values
+
+
+@pytest.mark.parametrize("transform", ["identity", "log1p", "asinh"])
+@pytest.mark.parametrize("case", ["streaming", "in memory", "forecast"])
+def test_the_manager_hands_over_the_largest_values_of_the_recorded_months_in_own_units(
+    case, transform, tmp_path
+):
+    """
+    The model's record starts two months after the config's training range and, for an
+    evaluation, ends three months before it. Larger values lie in the months outside the record
+    on both sides, and the largest values inside it lie in its first and its last month. What
+    the manager hands over must be the largest value of each target inside the record, as the
+    data states it, on every path a run can take.
+    """
+    table = TABLES[FORECAST if case == "forecast" else EVALUATED]
+    first, last = table.train
+    # A forecast needs a model trained up to the newest month, so only the start is moved there.
+    recorded = (first + 2, last if case == "forecast" else last - 3)
+    frame = make_frame(table).copy()
+    frame.loc[(first + 1, 2), FEATURES[0]] = 900.0  # before the record
+    if recorded[1] < last:
+        frame.loc[(last - 1, 2), FEATURES[1]] = 800.0  # after the record, in the config's range
+    frame.loc[(recorded[0], 2), FEATURES[0]] = 70.0  # the record's first month
+    frame.loc[(recorded[1], 2), FEATURES[2]] = 60.0  # the record's last month
+    config = {**make_config(table), "transformations": {transform: FEATURES}}
+    run = train(table, tmp_path, frame=frame, config=config)
+
+    if case == "in memory":
+        run.model.train_months = recorded
+    else:
+        rewrite_record(tmp_path, list(recorded))
+    path = {"streaming": evaluate, "in memory": evaluate_in_memory, "forecast": forecast}[case]
+    handed = _handed_to_the_orchestrator(path, run)
+
+    months = frame.index.get_level_values("month_id")
+    in_record = (months >= recorded[0]) & (months <= recorded[1])
+    expected = {target: float(frame.loc[in_record, target].max()) for target in FEATURES}
+    assert expected[FEATURES[0]] == 70.0 and expected[FEATURES[2]] == 60.0
+    assert expected[FEATURES[1]] < 70.0
+    assert list(handed) == FEATURES
+    for target in FEATURES:
+        assert handed[target] == pytest.approx(expected[target], rel=1e-6), target

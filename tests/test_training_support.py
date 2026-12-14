@@ -129,6 +129,25 @@ def test_to_own_units_agrees_with_the_volume_inversion_for_a_column_listed_twice
     )
 
 
+def test_each_target_is_brought_back_by_its_own_transform():
+    """Three targets under three transforms: each comes back by the one that lists it."""
+    config = {
+        **MEMORY_CFG,
+        "transformations": {"log1p": [REG[0]], "asinh": [REG[1]], "identity": [REG[2]]},
+    }
+    scaler = FeatureScaler(config)
+    frame = _frame()
+    history = VolumeHandler.from_df(scaler.fit_transform(frame.copy()), config)
+    inverted = scaler.inverse_transform_volume(history)
+    for target in REG:
+        np.testing.assert_array_equal(
+            scaler.to_own_units(target, _channel(history, target)), _channel(inverted, target)
+        )
+    largest = largest_training_values(history, scaler, targets=REG, train_months=TRAINED)
+    for target in REG:
+        assert largest[target] == pytest.approx(_largest_in_frame(frame, target), rel=1e-6)
+
+
 def test_to_own_units_refuses_a_column_with_no_transform():
     _, scaler = _history()
     with pytest.raises(ValueError, match="no transform"):
@@ -357,6 +376,22 @@ def test_the_error_names_the_value_the_training_maximum_and_how_many_times():
     assert "lr_ged_ns: largest forecast value 8750 is 2500 times" in message
     assert "the largest training value 3.5" in message
     assert f"The limit is {RATIO:g} times" in message
+
+
+def test_the_error_gives_each_refused_target_its_own_numbers():
+    forecast = _forecast()
+    np.asarray(forecast.data)[next(_positions(forecast, "lr_ged_sb"))] = 8000.0
+    np.asarray(forecast.data)[next(_positions(forecast, "lr_ged_os"))] = 48000.0
+    with pytest.raises(RuntimeError) as refused:
+        _check(forecast)
+    message = str(refused.value)
+    assert "lr_ged_sb: largest forecast value 8000 is 2000 times the largest training value 4" in (
+        message
+    )
+    assert (
+        "lr_ged_os: largest forecast value 48000 is 3000 times the largest training value 16"
+        in (message)
+    )
 
 
 def test_the_limit_is_not_rounded_to_the_forecast_s_number_type():

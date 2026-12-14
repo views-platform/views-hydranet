@@ -11,7 +11,7 @@ import pytest
 from pydantic import ValidationError
 
 from views_hydranet.body.vocabulary import BODY_NAMES
-from views_hydranet.utils.config_initializer import HydraNetConfig
+from views_hydranet.utils.config_initializer import ConfigInitializer, HydraNetConfig
 
 FIELD = "max_forecast_to_training_ratio"
 ESTIMATING = sorted(v for v, row in BODY_NAMES.items() if row.output_estimates_target)
@@ -67,6 +67,14 @@ def test_a_ranking_body_is_refused_with_the_factor(valid_config_dict, body):
 def test_a_factor_below_one_or_not_finite_is_refused(valid_config_dict, value):
     with pytest.raises(ValidationError, match=FIELD):
         HydraNetConfig(**_config(valid_config_dict, ESTIMATING[0], **{FIELD: value}))
+
+
+@pytest.mark.parametrize("value", [1.0, 1.5, 5, 1000, 20000.0])
+def test_the_factor_that_was_stated_is_the_factor_that_comes_out(valid_config_dict, value):
+    """No value is replaced by another one on the way through the configuration."""
+    stated = _config(valid_config_dict, ESTIMATING[0], **{FIELD: value})
+    assert HydraNetConfig(**stated).max_forecast_to_training_ratio == value
+    assert ConfigInitializer(stated).get_config()[FIELD] == value
 
 
 def test_a_factor_of_exactly_one_is_accepted(valid_config_dict):
