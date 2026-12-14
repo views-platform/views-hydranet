@@ -23,6 +23,7 @@ def _ranking(valid_config_dict, **overrides):
     return {
         **valid_config_dict,
         "body": "listwise_softplus_point",
+        "max_forecast_to_training_ratio": None,  # ADR-082 does not cover a ranking body
         "loss_reg_y_max": 262143.0,
         **overrides,
     }

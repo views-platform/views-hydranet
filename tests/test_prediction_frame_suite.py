@@ -30,6 +30,8 @@ import pandas as pd
 import pytest
 import torch
 
+from tests._training_support_for import never_refusing
+
 pytest.importorskip("views_pipeline_core")
 
 from views_frames import PredictionFrame, SpatialLevel, SpatioTemporalIndex
@@ -87,6 +89,7 @@ PF_BASE_CFG = {
     "warmup_steps": 1,
     "clip_grad_norm": True,
     "body": "mse_softplus_point",
+    "max_forecast_to_training_ratio": 1000.0,  # ADR-082: required for this body
     "loss_class": "bce",
     "loss_class_gamma": 1,
     "loss_class_alpha": 1,
@@ -439,7 +442,9 @@ class TestPredictionFrameBeige:
                 "evaluation_mode": "point",
                 "aggregate_method": alias,
             }
-            orc = InferenceOrchestrator(cfg, model, device)
+            orc = InferenceOrchestrator(
+                cfg, model, device, largest_training_values=never_refusing(cfg)
+            )
             with patch(
                 "views_hydranet.utils.inference_orchestrator.HydraNetInference"
             ) as mock_inf_cls:
@@ -667,7 +672,9 @@ class TestPredictionFrameRedTeam:
                 "evaluation_mode": "point",
                 "aggregate_method": method,
             }
-            orc = InferenceOrchestrator(cfg, model, device)
+            orc = InferenceOrchestrator(
+                cfg, model, device, largest_training_values=never_refusing(cfg)
+            )
             with patch(
                 "views_hydranet.utils.inference_orchestrator.HydraNetInference"
             ) as mock_inf_cls:

@@ -15,6 +15,8 @@ import pandas as pd
 import pytest
 import torch
 
+from tests._training_support_for import never_refusing
+
 pytest.importorskip("views_pipeline_core")
 
 from views_frames import PredictionFrame
@@ -72,6 +74,7 @@ ORCH_CFG = {
     "warmup_steps": 1,
     "clip_grad_norm": True,
     "body": "mse_softplus_point",
+    "max_forecast_to_training_ratio": 1000.0,  # ADR-082: required for this body
     "loss_class": "bce",
     "loss_class_gamma": 1,
     "loss_class_alpha": 1,
@@ -137,7 +140,9 @@ class TestGreen:
         posterior = np.random.rand(1, 2, 2, 6, S)
 
         cfg = {**ORCH_CFG, "evaluation_mode": "stochastic"}
-        orchestrator = InferenceOrchestrator(cfg, model, torch.device("cpu"))
+        orchestrator = InferenceOrchestrator(
+            cfg, model, torch.device("cpu"), largest_training_values=never_refusing(cfg)
+        )
 
         with patch(
             "views_hydranet.utils.inference_orchestrator.HydraNetInference"
@@ -162,7 +167,9 @@ class TestGreen:
         posterior = np.random.rand(1, 2, 2, 6, S)
 
         cfg = {**ORCH_CFG, "evaluation_mode": "stochastic"}
-        orchestrator = InferenceOrchestrator(cfg, model, torch.device("cpu"))
+        orchestrator = InferenceOrchestrator(
+            cfg, model, torch.device("cpu"), largest_training_values=never_refusing(cfg)
+        )
 
         with patch(
             "views_hydranet.utils.inference_orchestrator.HydraNetInference"
@@ -185,7 +192,9 @@ class TestGreen:
         posterior = np.random.rand(1, 2, 2, 6, S)
 
         cfg = {**ORCH_CFG, "evaluation_mode": "point", "aggregate_method": "arithmetic_mean"}
-        orchestrator = InferenceOrchestrator(cfg, model, torch.device("cpu"))
+        orchestrator = InferenceOrchestrator(
+            cfg, model, torch.device("cpu"), largest_training_values=never_refusing(cfg)
+        )
 
         with patch(
             "views_hydranet.utils.inference_orchestrator.HydraNetInference"
@@ -208,7 +217,9 @@ class TestGreen:
         posterior = np.random.rand(1, 2, 2, 6, S)
 
         cfg = {**ORCH_CFG, "evaluation_mode": "stochastic"}
-        orchestrator = InferenceOrchestrator(cfg, model, torch.device("cpu"))
+        orchestrator = InferenceOrchestrator(
+            cfg, model, torch.device("cpu"), largest_training_values=never_refusing(cfg)
+        )
 
         n_origins = 3
         origins = list(range(handler.shape[0] - n_origins - 1, handler.shape[0] - 1))
@@ -238,7 +249,9 @@ class TestGreenReproducibility:
 
         results = []
         for _ in range(2):
-            orch = InferenceOrchestrator(cfg, model, torch.device("cpu"))
+            orch = InferenceOrchestrator(
+                cfg, model, torch.device("cpu"), largest_training_values=never_refusing(cfg)
+            )
             with patch(
                 "views_hydranet.utils.inference_orchestrator.HydraNetInference"
             ) as mock_inf_cls:

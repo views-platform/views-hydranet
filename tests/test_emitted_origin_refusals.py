@@ -23,6 +23,8 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 import pytest
 
+from tests._training_support_for import never_refusing
+
 pytest.importorskip("views_pipeline_core")
 
 import torch  # noqa: E402
@@ -47,6 +49,7 @@ def _orchestrator(emit_horizons):
         {**CFG, "emit_horizons": emit_horizons},
         MagicMock(spec=torch.nn.Module),
         torch.device("cpu"),
+        largest_training_values=never_refusing({**CFG, "emit_horizons": emit_horizons}),
     )
 
 
@@ -206,7 +209,12 @@ def test_a_second_streaming_run_does_not_inherit_the_first_run_s_origins(env):
     are directories, mixing two runs' records in one manifest.
     """
     handler, scaler, model = env
-    orch = InferenceOrchestrator({**CFG, "emit_horizons": None}, model, torch.device("cpu"))
+    orch = InferenceOrchestrator(
+        {**CFG, "emit_horizons": None},
+        model,
+        torch.device("cpu"),
+        largest_training_values=never_refusing({**CFG, "emit_horizons": None}),
+    )
     posterior = np.random.default_rng(20261102).random((CFG["time_steps"], 2, 2, 6, S))
     origins = [handler.shape[0] - 4, handler.shape[0] - 3]
 

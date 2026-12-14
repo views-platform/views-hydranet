@@ -19,6 +19,7 @@ from views_hydranet.utils.feature_scaler import FeatureScaler
 from views_hydranet.utils.hydranet_inference import HydraNetInference
 from views_hydranet.utils.integrity_guardian import IntegrityGuardian
 from views_hydranet.utils.prediction_frame_assembler import PredictionFrameAssembler
+from views_hydranet.utils.training_support import refuse_forecast_beyond
 from views_hydranet.utils.visual_diagnostics import VisualDiagnostics
 from views_hydranet.utils.volume_handler import VolumeHandler
 
@@ -39,13 +40,23 @@ class InferenceOrchestrator:
         model: torch.nn.Module,
         device: torch.device,
         visualizer: Optional[VisualDiagnostics] = None,
+        *,
+        largest_training_values: Optional[Dict[str, float]],
     ) -> None:
         """
         Initializes with the static model context.
+
+        `largest_training_values` has no default on purpose (ADR-082). For a body that estimates
+        its target it is `{regression target: largest value in the model's training months}`,
+        from `training_support.largest_training_values`; for a ranking body it is `None`. It
+        must be stated either way, so the rule cannot be skipped by leaving it out.
         """
         self.config = config
         self.model = model
         self.device = device
+        self.largest_training_values = self._checked_training_support(
+            config, largest_training_values
+        )
         self.viz = visualizer or VisualDiagnostics(
             {"diagnostic_visualizations": False}
         )  # Null Object Fallback
@@ -122,6 +133,52 @@ class InferenceOrchestrator:
         # full depth, because the twelfth horizon exists only if the first eleven were computed
         # (ADR-078 §2.2). This field makes the output smaller, never the run shorter.
         self.emit_horizons: Optional[List[int]] = config.get("emit_horizons")
+
+    @staticmethod
+    def _checked_training_support(
+        config: Dict[str, Any], largest_training_values: Optional[Dict[str, float]]
+    ) -> Optional[Dict[str, float]]:
+        """
+        ADR-082, checked once, before any forecast is made: a body that estimates its target
+        comes with a largest training value for every regression target and with the factor; a
+        ranking body comes with neither.
+        """
+        targets = list(config.get("regression_targets", []))
+        problem = None
+        if not body_name(config).output_estimates_target:
+            if largest_training_values is not None:
+                problem = (
+                    f"body={config['body']!r} is a ranking body, which the rule of ADR-082 does "
+                    "not cover, but largest training values were given. Pass None."
+                )
+        elif largest_training_values is None or set(largest_training_values) != set(targets):
+            given = None if largest_training_values is None else sorted(largest_training_values)
+            problem = (
+                f"body={config['body']!r} estimates its target, so every regression target "
+                f"needs a largest training value (ADR-082). Targets: {targets}; given: {given}. "
+                "Without one a forecast of that target would go unchecked."
+            )
+        elif config.get("max_forecast_to_training_ratio") is None:
+            problem = (
+                f"body={config['body']!r} estimates its target, but the config has no "
+                "max_forecast_to_training_ratio (ADR-082). Build the config through "
+                "HydraNetConfig, which requires it, rather than passing a bare dict."
+            )
+        if problem is not None:
+            err_msg = f"InferenceOrchestrator cannot be built: {problem}"
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        return largest_training_values
+
+    def _refuse_beyond_training_support(self, pred_handler: VolumeHandler, context: str) -> None:
+        """ADR-082 for one origin's forecast, in the targets' own units."""
+        refuse_forecast_beyond(
+            pred_handler,
+            largest_in_training=self.largest_training_values,
+            ratio=self.config["max_forecast_to_training_ratio"],
+            targets=self.config["regression_targets"],
+            context=context,
+        )
 
     @staticmethod
     def _months_of(window: VolumeHandler) -> tuple:
@@ -359,12 +416,15 @@ class InferenceOrchestrator:
         # Only a body whose output estimates the target is inverted to counts. A ranking body's
         # score is emitted as it is: its order is what was trained, and expm1 of it overflows
         # float32 to +inf (ADR-081 amendment 2026-12-04, views-models#729).
-        if body_name(self.config).output_estimates_target:
+        estimates_target = body_name(self.config).output_estimates_target
+        if estimates_target:
             pred_handler = scaler.inverse_transform_volume(pred_handler)
         elif origin_idx == 0:
             logger.info(
                 f"🔢 body={self.config['body']!r} outputs a ranking score, not a count estimate: "
-                "the forecast's regression channels are the raw scores (no inverse transform)."
+                "the forecast's regression channels are the raw scores (no inverse transform). "
+                "The training-support rule of ADR-082 is not applied to a ranking body "
+                "(views-hydranet#711)."
             )
 
         # A value can be finite in the model's space and infinite as a count: expm1 overflows
@@ -377,6 +437,13 @@ class InferenceOrchestrator:
                 f"Origin {origin_idx + 1}/{n_origins} predictions after the inversion to counts"
             ),
         )
+        # ADR-082: finite is not enough. Every draw is compared with what the training data
+        # supports, here, before the collapse can hide one of them.
+        if estimates_target:
+            self._refuse_beyond_training_support(
+                pred_handler,
+                f"Origin {origin_idx + 1}/{n_origins} predictions after the inversion to counts",
+            )
 
         # --- 5. COLLAPSE (ADR 039.5) ---
         if self.config.get("evaluation_mode") == "point":
@@ -390,6 +457,12 @@ class InferenceOrchestrator:
                     "over draws"
                 ),
             )
+            if estimates_target:
+                self._refuse_beyond_training_support(
+                    pred_handler,
+                    f"Origin {origin_idx + 1}/{n_origins} point predictions after the collapse "
+                    "over draws",
+                )
 
         return pred_handler, window_handler
 

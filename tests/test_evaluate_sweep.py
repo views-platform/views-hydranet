@@ -15,12 +15,16 @@ pytest.importorskip("views_pipeline_core")
 from tests.conftest import mock_volume, trained_on  # noqa: E402
 from views_hydranet.manager.hydranet_manager import HydranetManager
 
+pytestmark = pytest.mark.usefixtures("no_history_to_read")  # the data is mocked (ADR-082)
+
 _CFG = {
     "run_type": "calibration",
     # The partition table, as a real run's config carries it (#695). The months are made up:
     # the data pipeline is mocked here.
     "calibration": {"train": (1, 60), "test": (61, 108)},
     "model": "HydraBNUNet06_LSTM4",
+    "body": "mse_softplus_point",
+    "max_forecast_to_training_ratio": 1000.0,  # ADR-082: required for this body
     "time_col": "month_id",
     "id_col": "priogrid_gid",
     "spatial_cols": ["row", "col"],

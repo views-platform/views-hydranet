@@ -17,6 +17,8 @@ import pandas as pd
 import pytest
 import torch
 
+from tests._training_support_for import never_refusing
+
 pytest.importorskip("views_pipeline_core")
 
 from views_hydranet.utils.feature_scaler import FeatureScaler
@@ -67,6 +69,7 @@ CFG = {
     "warmup_steps": 1,
     "clip_grad_norm": True,
     "body": "mse_softplus_point",
+    "max_forecast_to_training_ratio": 1000.0,  # ADR-082: required for this body
     "loss_class": "bce",
     "loss_class_gamma": 1,
     "loss_class_alpha": 1,
@@ -117,7 +120,9 @@ def _run(env, origins):
     """Run the real orchestrator over *origins* with a mocked model, and return it."""
     handler, scaler, model = env
     posterior = np.random.rand(CFG["time_steps"], 2, 2, 6, S)
-    orchestrator = InferenceOrchestrator(CFG, model, torch.device("cpu"))
+    orchestrator = InferenceOrchestrator(
+        CFG, model, torch.device("cpu"), largest_training_values=never_refusing(CFG)
+    )
     with patch("views_hydranet.utils.inference_orchestrator.HydraNetInference") as mock_cls:
         mock_cls.return_value.generate_posterior_samples.return_value = (posterior, None)
         orchestrator.generate_prediction_frames(

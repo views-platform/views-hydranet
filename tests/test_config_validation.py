@@ -39,7 +39,11 @@ class TestGreen:
         "body,extra",
         [
             ("mse_softplus_point", {}),
-            ("listwise_softplus_point", {"loss_reg_y_max": 262143.0}),
+            (
+                "listwise_softplus_point",
+                # ADR-082 does not cover a ranking body, so it must not state the factor.
+                {"loss_reg_y_max": 262143.0, "max_forecast_to_training_ratio": None},
+            ),
             ("nll_softplus_nb", {"forecast_composition": "soft_gate"}),
             ("nll_softplus_truncated_nb", {"forecast_composition": "soft_gate"}),
             ("nll_softplus_mixture_nb", {"forecast_composition": "soft_gate"}),

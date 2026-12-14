@@ -1,4 +1,4 @@
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pytest
@@ -48,6 +48,25 @@ def mock_volume(first_month, last_month):
     volume.month_ids.return_value = np.arange(first_month, last_month + 1)
     volume.shape = (last_month - first_month + 1, 10, 1, 12)
     return volume
+
+
+@pytest.fixture
+def no_history_to_read():
+    """For a test file that mocks the data pipeline or the scaler.
+
+    The manager reads the largest training value of each regression target from the history of
+    the run (ADR-082). A mocked history has none, so they are given here instead: 1.0 for every
+    target. Use it for a whole file with
+    ``pytestmark = pytest.mark.usefixtures("no_history_to_read")``.
+    """
+
+    def given(history, scaler, *, targets, train_months):
+        return {target: 1.0 for target in targets}
+
+    with patch(
+        "views_hydranet.manager.hydranet_manager.largest_training_values", side_effect=given
+    ):
+        yield
 
 
 class TinyModel(nn.Module):
@@ -115,6 +134,8 @@ def config_3target(**overrides):
         "warmup_steps": 5,
         "clip_grad_norm": True,
         "body": "mse_softplus_point",
+        # ADR-082: required for a body that estimates its target.
+        "max_forecast_to_training_ratio": 1000.0,
         "loss_class": "bce",
         "total_lessons": 10,
         "n_posterior_samples": 5,
@@ -171,6 +192,8 @@ def valid_config_dict():
         "total_lessons": 300,
         "n_posterior_samples": 10,
         "body": "mse_softplus_point",
+        # ADR-082: required for a body that estimates its target.
+        "max_forecast_to_training_ratio": 1000.0,
         "loss_class": "bce",
         "loss_class_gamma": 1.5,
         "loss_class_alpha": 0.75,

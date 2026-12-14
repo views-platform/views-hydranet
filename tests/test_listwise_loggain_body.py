@@ -91,7 +91,12 @@ def test_the_level_weights():
 
 
 def _cfg(valid_config_dict, **overrides):
-    cfg = {**valid_config_dict, "loss_reg_y_max": 10000.0, "body": BODY}
+    cfg = {
+        **valid_config_dict,
+        "loss_reg_y_max": 10000.0,
+        "body": BODY,
+        "max_forecast_to_training_ratio": None,  # ADR-082 does not cover a ranking body
+    }
     cfg.update(overrides)
     return cfg
 

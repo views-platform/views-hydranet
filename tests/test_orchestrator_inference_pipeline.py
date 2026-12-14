@@ -12,6 +12,7 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 import pytest
 
+from tests._training_support_for import never_refusing
 from views_hydranet.utils.inference_orchestrator import InferenceOrchestrator
 
 # ---------------------------------------------------------------------------
@@ -31,6 +32,8 @@ def _make_config(mode="stochastic"):
         "sampling_strategy": "threshold",
         "time_steps": 2,
         "steps": [1, 2],
+        "body": "mse_softplus_point",
+        "max_forecast_to_training_ratio": 1000.0,  # ADR-082: required for this body
     }
 
 
@@ -40,7 +43,7 @@ def _make_orchestrator(config=None):
     device = MagicMock()
     device.type = "cpu"
     device.__str__ = lambda self: "cpu"
-    return InferenceOrchestrator(cfg, model, device)
+    return InferenceOrchestrator(cfg, model, device, largest_training_values=never_refusing(cfg))
 
 
 # ---------------------------------------------------------------------------

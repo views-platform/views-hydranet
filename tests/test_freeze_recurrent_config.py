@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import pytest
 
+from tests._training_support_for import never_refusing
 from views_hydranet.utils.config_initializer import HydraNetConfig
 
 
@@ -70,7 +71,12 @@ class TestTheOffPathIsUnchanged:
         cfg.pop("freeze_recurrent_weight", None)
         orch = InferenceOrchestrator.__new__(InferenceOrchestrator)
         InferenceOrchestrator.__init__(
-            orch, config=cfg, model=_DummyModel(), device=_cpu(), visualizer=None
+            orch,
+            config=cfg,
+            model=_DummyModel(),
+            device=_cpu(),
+            visualizer=None,
+            largest_training_values=never_refusing(cfg),
         )
         assert orch.freeze_recurrent is None
 
@@ -91,7 +97,12 @@ class TestTheClampActuallyReachesInference:
         built = HydraNetConfig(**_with(cfg, freeze_recurrent="cell")).model_dump()
         orch = InferenceOrchestrator.__new__(InferenceOrchestrator)
         InferenceOrchestrator.__init__(
-            orch, config=built, model=_DummyModel(), device=_cpu(), visualizer=None
+            orch,
+            config=built,
+            model=_DummyModel(),
+            device=_cpu(),
+            visualizer=None,
+            largest_training_values=never_refusing(built),
         )
         assert orch.freeze_recurrent == "cell", (
             "a config with freeze_recurrent='cell' produced an orchestrator with "
@@ -109,7 +120,12 @@ class TestTheClampActuallyReachesInference:
         ).model_dump()
         orch = InferenceOrchestrator.__new__(InferenceOrchestrator)
         InferenceOrchestrator.__init__(
-            orch, config=built, model=_DummyModel(), device=_cpu(), visualizer=None
+            orch,
+            config=built,
+            model=_DummyModel(),
+            device=_cpu(),
+            visualizer=None,
+            largest_training_values=never_refusing(built),
         )
         assert orch.freeze_recurrent_weight == 0.25
 
@@ -131,7 +147,12 @@ class TestTheClampActuallyReachesInference:
         ).model_dump()
         orch = InferenceOrchestrator.__new__(InferenceOrchestrator)
         InferenceOrchestrator.__init__(
-            orch, config=built, model=_DummyModel(), device=_cpu(), visualizer=None
+            orch,
+            config=built,
+            model=_DummyModel(),
+            device=_cpu(),
+            visualizer=None,
+            largest_training_values=never_refusing(built),
         )
 
         received: dict = {}
@@ -168,7 +189,12 @@ class TestTheClampActuallyReachesInference:
         orch = InferenceOrchestrator.__new__(InferenceOrchestrator)
         with pytest.raises(ValueError, match="freeze_recurrent_weight is missing"):
             InferenceOrchestrator.__init__(
-                orch, config=bare, model=_DummyModel(), device=_cpu(), visualizer=None
+                orch,
+                config=bare,
+                model=_DummyModel(),
+                device=_cpu(),
+                visualizer=None,
+                largest_training_values=never_refusing(bare),
             )
 
 
@@ -370,7 +396,12 @@ class TestTheClampIsVisibleInTheLog:
         orch = InferenceOrchestrator.__new__(InferenceOrchestrator)
         with caplog.at_level(logging.INFO):
             InferenceOrchestrator.__init__(
-                orch, config=built, model=_DummyModel(), device=_cpu(), visualizer=None
+                orch,
+                config=built,
+                model=_DummyModel(),
+                device=_cpu(),
+                visualizer=None,
+                largest_training_values=never_refusing(built),
             )
         assert "freeze_recurrent='cell' from config" in caplog.text, caplog.text
         assert "CLAMPED" not in caplog.text and "evolves freely" not in caplog.text, (

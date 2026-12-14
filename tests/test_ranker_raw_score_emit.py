@@ -30,6 +30,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from tests._training_support_for import never_refusing
+
 torch = pytest.importorskip("torch")
 pytest.importorskip("views_pipeline_core")
 
@@ -67,6 +69,9 @@ CFG = {
     "sampling_strategy": "threshold",
     "evaluation_mode": "stochastic",
     "aggregate_method": "arithmetic_mean",
+    # ADR-082: needed by the count body. This dict is not validated; a validated config of a
+    # ranking body must not hold it.
+    "max_forecast_to_training_ratio": 1000.0,
 }
 
 
@@ -131,7 +136,12 @@ def _run(body: str, overflow: bool = True) -> tuple[dict[str, np.ndarray], np.nd
     handler = VolumeHandler.from_df(_df(), cfg)
     scaler = FeatureScaler(cfg)
     scaler._is_fitted = True
-    orch = InferenceOrchestrator(cfg, MagicMock(spec=torch.nn.Module), torch.device("cpu"))
+    orch = InferenceOrchestrator(
+        cfg,
+        MagicMock(spec=torch.nn.Module),
+        torch.device("cpu"),
+        largest_training_values=never_refusing(cfg),
+    )
     post = _posterior(overflow)
     inference = MagicMock()
     inference.generate_posterior_samples.return_value = (post.copy(), None)
@@ -192,7 +202,12 @@ def test_the_raw_score_reaches_the_prediction_frame():
     handler = VolumeHandler.from_df(_df(), cfg)
     scaler = FeatureScaler(cfg)
     scaler._is_fitted = True
-    orch = InferenceOrchestrator(cfg, MagicMock(spec=torch.nn.Module), torch.device("cpu"))
+    orch = InferenceOrchestrator(
+        cfg,
+        MagicMock(spec=torch.nn.Module),
+        torch.device("cpu"),
+        largest_training_values=never_refusing(cfg),
+    )
     post = _posterior()
     with patch("views_hydranet.utils.inference_orchestrator.HydraNetInference") as inf_cls:
         inf_cls.return_value.generate_posterior_samples.return_value = (post.copy(), None)
@@ -205,16 +220,12 @@ def test_the_raw_score_reaches_the_prediction_frame():
 
 
 def test_a_config_without_body_is_refused_not_defaulted():
+    """Since ADR-082 the body is read when the orchestrator is built, so the refusal comes
+    there, before any forecast is made."""
     cfg = {k: v for k, v in CFG.items()}
-    handler = VolumeHandler.from_df(_df(), cfg)
-    scaler = FeatureScaler(cfg)
-    scaler._is_fitted = True
-    orch = InferenceOrchestrator(cfg, MagicMock(spec=torch.nn.Module), torch.device("cpu"))
-    inference = MagicMock()
-    inference.generate_posterior_samples.return_value = (_posterior(), None)
     with pytest.raises(ValueError, match="'body' is required"):
-        orch._run_inference_pipeline(
-            handler, scaler, inference, handler.shape[0] - 2, 0, 1, TARGETS
+        InferenceOrchestrator(
+            cfg, MagicMock(spec=torch.nn.Module), torch.device("cpu"), largest_training_values=None
         )
 
 
@@ -231,7 +242,12 @@ def _setup(body: str, **overrides):
     handler = VolumeHandler.from_df(_df(), cfg)
     scaler = FeatureScaler(cfg)
     scaler._is_fitted = True
-    orch = InferenceOrchestrator(cfg, MagicMock(spec=torch.nn.Module), torch.device("cpu"))
+    orch = InferenceOrchestrator(
+        cfg,
+        MagicMock(spec=torch.nn.Module),
+        torch.device("cpu"),
+        largest_training_values=never_refusing(cfg),
+    )
     origins = [handler.shape[0] - k for k in ORIGIN_OFFSETS]
     return handler, scaler, orch, origins
 

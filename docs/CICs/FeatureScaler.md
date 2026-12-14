@@ -28,6 +28,7 @@ The `FeatureScaler` is the **Normalizer** of the HydraNet pipeline. Its primary 
 - **Stateful Lock:** Guarantees that once the scaler is fitted (`fit_transform`), its parameters are immutable for the duration of the run.
 - **Immediate Raw Principle:** Provides high-performance, vectorized inversion for whole volumes (`VolumeHandler`) via `inverse_transform_volume()` to ensure downstream math happens in Raw Space.
 - **DataFrame Inversion:** Provides `inverse_transform(df)` for DataFrame-level inversion (complement to the volume path).
+- **One Column's Values (ADR-082):** Provides `to_own_units(column, values)`, which applies to a few values the same inverse that `inverse_transform_volume()` applies to that column's channel, and keeps their number type. Raises `ValueError` for a column with no transform configured and `RuntimeError` before the scaler is fitted. Used to bring the largest training value of a target back to the target's own units without inverting the whole history.
 - **Introspection:** Provides `configured_columns` property returning the flat list of all columns configured for scaling.
 - **Scientific Accuracy:** Ensures that point-estimates (Averages) are calculated *after* inversion to avoid violating Jensen's Inequality.
 - **Spatial Convention Preservation:** `inverse_transform_volume()` propagates the input VolumeHandler's `spatial_convention` to the returned VolumeHandler.

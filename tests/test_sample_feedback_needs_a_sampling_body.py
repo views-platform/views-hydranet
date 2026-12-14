@@ -24,7 +24,11 @@ def _standard(valid_config_dict, **overrides):
     "body",
     [
         {"body": "mse_softplus_point"},
-        {"body": "listwise_softplus_point", "loss_reg_y_max": 262143.0},
+        {
+            "body": "listwise_softplus_point",
+            "loss_reg_y_max": 262143.0,
+            "max_forecast_to_training_ratio": None,  # ADR-082 does not cover a ranking body
+        },
     ],
     ids=["mean squared error", "ranking"],
 )

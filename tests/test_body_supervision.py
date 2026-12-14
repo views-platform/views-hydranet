@@ -160,6 +160,7 @@ def test_active_with_latent_loss_raises(valid_config_dict):
                 **valid_config_dict,
                 "body_supervision": "active",
                 "body": "listwise_softplus_point",
+                "max_forecast_to_training_ratio": None,  # ADR-082 does not cover a ranking body
                 "loss_reg_y_max": 100.0,
             }
         )

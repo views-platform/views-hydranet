@@ -23,6 +23,7 @@ from views_pipeline_core.managers.model import (
     ModelPathManager,
 )
 
+from views_hydranet.body.vocabulary import body_name
 from views_hydranet.infrastructure.coverage import declared_coverage_of
 from views_hydranet.infrastructure.emission_manifest import (
     SCHEMA_VERSION,
@@ -40,6 +41,7 @@ from views_hydranet.utils.feature_scaler import FeatureScaler
 from views_hydranet.utils.grid_naming import GRID_ID_ALIASES, canonicalize_config_grid_name
 from views_hydranet.utils.inference_orchestrator import InferenceOrchestrator
 from views_hydranet.utils.model_artifact_fetcher import ModelArtifactFetcher
+from views_hydranet.utils.training_support import largest_training_values
 from views_hydranet.utils.utils_device import setup_device
 from views_hydranet.utils.utils_logging import (
     log_device_report,
@@ -97,7 +99,6 @@ def _quantities_of(all_targets: "list[str]", config: dict) -> "dict[str, str]":
     targets are labelled `"score"`: a reader must not sum, threshold or calibrate them as counts
     (#685). The flag is read from `config["body"]`, which raises if the body is missing or unknown.
     """
-    from views_hydranet.body.vocabulary import body_name
     from views_hydranet.utils.volume_handler import BINARY_PREFIX, LINEAR_PREFIX
 
     body_label = "forecast" if body_name(config).output_estimates_target else "score"
@@ -608,7 +609,24 @@ class HydranetManager(ForecastingModelManager):
         all_targets = self.configs.get("regression_targets", []) + self.configs.get(
             "classification_targets", []
         )
-        orchestrator = InferenceOrchestrator(self.configs, model, self.device, visualizer=viz)
+        # ADR-082: a forecast is compared with the largest value of each target in the months
+        # this model was trained on. Read here, from the data of this run, because this is where
+        # the training months are known. A ranking body is outside the rule and gets None.
+        largest_in_training = None
+        if body_name(self.configs).output_estimates_target:
+            largest_in_training = largest_training_values(
+                handler,
+                scaler,
+                targets=self.configs["regression_targets"],
+                train_months=trained,
+            )
+        orchestrator = InferenceOrchestrator(
+            self.configs,
+            model,
+            self.device,
+            visualizer=viz,
+            largest_training_values=largest_in_training,
+        )
         if self.configs.get("dump_body_mean", False):
             # ⚠️ EXPERIMENTAL setting, may be removed (views-hydranet#690); see its field comment.
             # The exact body mean, one npz per origin (HydraNetInference._dump_body_mean). This
