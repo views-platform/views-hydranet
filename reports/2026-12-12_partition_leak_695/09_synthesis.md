@@ -481,3 +481,23 @@ Open and tracked elsewhere: the nearly empty month (views-models#802 and #805,
 views-datafactory#748 and its pull request #758, views-faoapi#793, views-postprocessing#379);
 no stop for a forecast that grows without bound (views-hydranet#707). Not shown: a full-length
 run with 0.1.18.
+
+## 15. The stop for a forecast that is not finite (2026-12-14, views-hydranet#707)
+
+Found during the rehearsal of section 13, older than the #695 fix, and fixed on its own.
+
+- Merged to `development` as pull request #709 (merge commit `dcfa693`). Not released: 0.1.18
+  does not hold it.
+- A forecast is refused with an error if any value is NaN or infinite after the inversion to
+  counts, and in point mode again after the collapse over draws. Nothing is bounded or replaced.
+- The second check was not in the first version. An independent reviewer found, with no bug
+  planted, that a float32 mean over draws that are each finite can be infinite.
+- Three rounds of planted bugs, 42 in total; the final tests catch 40. One of the other two is
+  caught by `tests/test_integrity_guardian.py`, and one changes no behaviour.
+- 8 existing tests in `tests/test_ranker_raw_score_emit.py` expected infinite counts to be
+  delivered. Rewritten to the new rule, none deleted.
+- Checked on delivered files: the 300-lesson `mellow_counter` run holds 0 values that are not
+  finite in 91 million (largest 325); the 30-lesson forecast of section 13 holds 32 in 224 million.
+
+Open in #707: whether to refuse a value that is finite but impossible as a count. Not shown: a
+run with a real model on a pod.
