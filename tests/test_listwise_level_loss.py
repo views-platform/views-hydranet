@@ -611,6 +611,7 @@ def test_the_ranking_body_cannot_start_without_declaring_its_level_set(valid_con
     per-run objective, so ``validate_loss_reg_params`` must refuse the omission."""
     cfg = dict(valid_config_dict)
     cfg["body"] = "listwise_softplus_point"
+    cfg["max_forecast_to_training_ratio"] = None  # not for a ranking body
     cfg["body_supervision"] = "all"
     cfg.pop("loss_reg_y_max", None)
     with pytest.raises(ValidationError, match="loss_reg_y_max"):
@@ -623,6 +624,7 @@ def _ranking_cfg(valid_config_dict: dict) -> dict:
     """-> a config dict shaped like the real ranking arm, as a base for the pairing guards."""
     cfg = dict(valid_config_dict)
     cfg["body"] = "listwise_softplus_point"
+    cfg["max_forecast_to_training_ratio"] = None  # not for a ranking body
     cfg["loss_reg_y_max"] = _Y_MAX
     cfg["body_supervision"] = "all"
     cfg["forecast_composition"] = "self_zeroed"
@@ -759,6 +761,7 @@ def test_a_supervision_window_on_the_ranking_body_is_refused(valid_config_dict):
     list's lower levels, and masking it away leaves a list with one level and a loss of 0."""
     cfg = dict(valid_config_dict)
     cfg["body"] = "listwise_softplus_point"
+    cfg["max_forecast_to_training_ratio"] = None  # not for a ranking body
     cfg["loss_reg_y_max"] = _Y_MAX
     cfg["body_supervision"] = "active"
     with pytest.raises(ValidationError, match="requires_all_cells"):

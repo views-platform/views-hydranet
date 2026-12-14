@@ -182,6 +182,7 @@ def make_config(table: Table) -> dict:
         "windows_per_lesson": 1,
         "clip_grad_norm": True,
         "body": "mse_softplus_point",
+        "max_forecast_to_training_ratio": 1000.0,  # ADR-082: required for this body
         "loss_class": "weighted_bce",
         "loss_class_pos_weight": 1.0,
         "n_posterior_samples": 2,

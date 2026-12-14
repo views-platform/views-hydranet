@@ -11,6 +11,8 @@ from tests.conftest import trained_on  # noqa: E402
 from views_hydranet.architectures.HydraBNrecurrentUnet_06_LSTM4 import HydraBNUNet06_LSTM4
 from views_hydranet.manager.hydranet_manager import HydranetManager
 
+pytestmark = pytest.mark.usefixtures("no_history_to_read")  # the data is mocked (ADR-082)
+
 # Minimal valid config for the Boring Architecture (Updated for ADR 020)
 TOY_CONFIG = {
     "run_type": "calibration",
@@ -34,6 +36,7 @@ TOY_CONFIG = {
     "scheduler": "WarmupDecay",
     "warmup_steps": 1,
     "body": "mse_softplus_point",
+    "max_forecast_to_training_ratio": 1000.0,  # ADR-082: required for this body
     "loss_class": "bce",
     "loss_class_gamma": 1,
     "loss_class_alpha": 1,

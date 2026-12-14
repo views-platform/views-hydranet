@@ -319,6 +319,13 @@ class HydraNetConfig(BaseModel):
     # ⛔ Declared here, not read via config.get, so a roster setting it against a package without
     # the field fails the schema instead of riding on extra="allow" (the W-22 trap).
     loss_reg_y_max: float | None = Field(default=None, ge=1.0)
+    # ADR-082: a forecast is refused when any value of a regression target is larger than this
+    # many times the largest value of that target in the months the model was trained on.
+    # REQUIRED for a body whose output estimates its target (`validate_max_forecast_to_training_
+    # ratio` below), and there is no number here to fall back on: each model states its own
+    # (owner decision, 2026-12-14). Refused on a ranking body, which the rule does not cover
+    # (views-hydranet#711). `None` only means "not stated".
+    max_forecast_to_training_ratio: float | None = Field(default=None, ge=1.0, allow_inf_nan=False)
     # Ranking body (body='listwise_softplus_point'): the normalising transformation T of the
     # listwise objective (Bai 2023 Def. 1). Only 'exp', Zhu's softmax form, is implemented; the
     # softplus version was removed on 2026-11-20 (issue #629) and is refused with the tag that
@@ -1253,6 +1260,32 @@ class HydraNetConfig(BaseModel):
                 "read it — only the ranking bodies do. An inert parameter "
                 "reads as an arm that changed a variable when it changed nothing (C-324). "
                 "Remove loss_reg_y_max, or use a ranking body."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        return self
+
+    @model_validator(mode="after")
+    def validate_max_forecast_to_training_ratio(self) -> "HydraNetConfig":
+        """ADR-082: the factor is stated exactly where the rule applies, and nowhere else."""
+        estimates_target = BODY_NAMES[self.body].output_estimates_target
+        if estimates_target and self.max_forecast_to_training_ratio is None:
+            err_msg = (
+                f"body='{self.body}' requires 'max_forecast_to_training_ratio' but it was not "
+                "provided. A forecast is refused when a value is larger than this many times "
+                "the largest value of that target in the model's training months (ADR-082). "
+                "There is no default: add 'max_forecast_to_training_ratio' to your config "
+                "(ADR-082 decided 1000)."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        if not estimates_target and self.max_forecast_to_training_ratio is not None:
+            err_msg = (
+                f"max_forecast_to_training_ratio={self.max_forecast_to_training_ratio} is set "
+                f"but does not apply to body='{self.body}': the rule of ADR-082 compares a "
+                "forecast with the training data of its target, and a ranking body's scores are "
+                "not on the target's scale (views-hydranet#711). A setting that does nothing "
+                "reads as protection that is not there (C-324). Remove it."
             )
             logger.error(err_msg)
             raise ValueError(err_msg)

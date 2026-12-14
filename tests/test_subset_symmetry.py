@@ -27,6 +27,8 @@ def _pf_dict(values: dict, n: int, month_id: int = 11) -> dict:
 
 
 # SUBSET AUDIT CONFIG
+pytestmark = pytest.mark.usefixtures("no_history_to_read")  # the data is mocked (ADR-082)
+
 SUBSET_CFG = {
     "run_type": "calibration",
     # The partition table, as a real run's config carries it (#695). The data below is months 1-10.
@@ -68,6 +70,7 @@ SUBSET_CFG = {
     "warmup_steps": 1,
     "clip_grad_norm": True,
     "body": "mse_softplus_point",
+    "max_forecast_to_training_ratio": 1000.0,  # ADR-082: required for this body
     "loss_class": "bce",
     "loss_class_gamma": 1,
     "loss_class_alpha": 1,

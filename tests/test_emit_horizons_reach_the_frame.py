@@ -21,6 +21,8 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 
+from tests._training_support_for import never_refusing
+
 pytest.importorskip("views_pipeline_core")
 
 from unittest.mock import MagicMock  # noqa: E402
@@ -61,7 +63,10 @@ def _run(env, origins, emit_horizons, assembler_patch=None):
     posterior = rng.random((CFG["time_steps"], 2, 2, 6, S))
 
     orchestrator = InferenceOrchestrator(
-        {**CFG, "emit_horizons": emit_horizons}, model, torch.device("cpu")
+        {**CFG, "emit_horizons": emit_horizons},
+        model,
+        torch.device("cpu"),
+        largest_training_values=never_refusing({**CFG, "emit_horizons": emit_horizons}),
     )
     with patch("views_hydranet.utils.inference_orchestrator.HydraNetInference") as mock_cls:
         mock_cls.return_value.generate_posterior_samples.return_value = (posterior, None)
@@ -250,10 +255,17 @@ def test_the_selection_travels_from_the_config_and_not_from_an_attribute(env):
     exactly where output volume costs. This test asserts the read, not the plumbing below it.
     """
     handler, _, model = env
-    orch = InferenceOrchestrator({**CFG, "emit_horizons": [1, 3]}, model, torch.device("cpu"))
+    orch = InferenceOrchestrator(
+        {**CFG, "emit_horizons": [1, 3]},
+        model,
+        torch.device("cpu"),
+        largest_training_values=never_refusing({**CFG, "emit_horizons": [1, 3]}),
+    )
     assert orch.emit_horizons == [1, 3]
 
-    bare = InferenceOrchestrator(CFG, model, torch.device("cpu"))
+    bare = InferenceOrchestrator(
+        CFG, model, torch.device("cpu"), largest_training_values=never_refusing(CFG)
+    )
     assert bare.emit_horizons is None, "a config without the key must emit everything"
 
 
@@ -269,7 +281,10 @@ def test_a_horizon_the_window_does_not_contain_is_refused(env):
     rng = np.random.default_rng(1)
     posterior = rng.random((CFG["time_steps"], 2, 2, 6, S))
     orchestrator = InferenceOrchestrator(
-        {**CFG, "emit_horizons": [CFG["time_steps"] + 5]}, model, torch.device("cpu")
+        {**CFG, "emit_horizons": [CFG["time_steps"] + 5]},
+        model,
+        torch.device("cpu"),
+        largest_training_values=never_refusing({**CFG, "emit_horizons": [CFG["time_steps"] + 5]}),
     )
 
     with patch("views_hydranet.utils.inference_orchestrator.HydraNetInference") as mock_cls:
@@ -297,7 +312,10 @@ def _run_streaming(env, origins, emit_horizons):
     posterior = rng.random((CFG["time_steps"], 2, 2, 6, S))
 
     orchestrator = InferenceOrchestrator(
-        {**CFG, "emit_horizons": emit_horizons}, model, torch.device("cpu")
+        {**CFG, "emit_horizons": emit_horizons},
+        model,
+        torch.device("cpu"),
+        largest_training_values=never_refusing({**CFG, "emit_horizons": emit_horizons}),
     )
     sunk = []
     with patch("views_hydranet.utils.inference_orchestrator.HydraNetInference") as mock_cls:

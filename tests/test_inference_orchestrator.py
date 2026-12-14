@@ -5,6 +5,7 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 import torch
 
+from tests._training_support_for import never_refusing
 from tests.test_inference_memory_hygiene import (
     MEMORY_CFG,
     _make_handler,
@@ -26,7 +27,12 @@ class TestGreen:
         scaler.inverse_transform_volume.side_effect = lambda h: h
 
         origins = [3]
-        orchestrator = InferenceOrchestrator(MEMORY_CFG, inference.model, torch.device("cpu"))
+        orchestrator = InferenceOrchestrator(
+            MEMORY_CFG,
+            inference.model,
+            torch.device("cpu"),
+            largest_training_values=never_refusing(MEMORY_CFG),
+        )
 
         with patch(
             "views_hydranet.utils.inference_orchestrator.HydraNetInference",
@@ -55,7 +61,12 @@ class TestGreen:
 
         all_targets = MEMORY_CFG["regression_targets"] + MEMORY_CFG["classification_targets"]
         origins = [3]
-        orchestrator = InferenceOrchestrator(MEMORY_CFG, inference.model, torch.device("cpu"))
+        orchestrator = InferenceOrchestrator(
+            MEMORY_CFG,
+            inference.model,
+            torch.device("cpu"),
+            largest_training_values=never_refusing(MEMORY_CFG),
+        )
         received_key_sets = []
 
         with patch(
@@ -90,7 +101,12 @@ class TestGreen:
                 weak_refs.append(weakref.ref(pf))
             # sink does NOT hold pf_dict
 
-        orchestrator = InferenceOrchestrator(MEMORY_CFG, inference.model, torch.device("cpu"))
+        orchestrator = InferenceOrchestrator(
+            MEMORY_CFG,
+            inference.model,
+            torch.device("cpu"),
+            largest_training_values=never_refusing(MEMORY_CFG),
+        )
 
         with patch(
             "views_hydranet.utils.inference_orchestrator.HydraNetInference",
@@ -125,7 +141,12 @@ class TestGreen:
 
         all_targets = MEMORY_CFG["regression_targets"] + MEMORY_CFG["classification_targets"]
         origins = [3]
-        orchestrator = InferenceOrchestrator(MEMORY_CFG, inference.model, torch.device("cpu"))
+        orchestrator = InferenceOrchestrator(
+            MEMORY_CFG,
+            inference.model,
+            torch.device("cpu"),
+            largest_training_values=never_refusing(MEMORY_CFG),
+        )
 
         with patch(
             "views_hydranet.utils.inference_orchestrator.HydraNetInference",

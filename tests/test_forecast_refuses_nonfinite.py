@@ -23,6 +23,7 @@ import pandas as pd
 import pytest
 import torch
 
+from tests._training_support_for import never_refusing
 from tests.test_inference_memory_hygiene import MEMORY_CFG, _make_mock_inference
 from views_hydranet.utils.config_initializer import TRANSFORMS
 from views_hydranet.utils.feature_scaler import FeatureScaler
@@ -126,7 +127,12 @@ def _forecast(config, planted, *, origins=ORIGINS[:1], streaming=False, sunk=Non
             post_reg[position] = value
         draws.append((post_reg, post_cls))
     inference.generate_posterior_samples = MagicMock(side_effect=draws)
-    orchestrator = InferenceOrchestrator(config, inference.model, torch.device("cpu"))
+    orchestrator = InferenceOrchestrator(
+        config,
+        inference.model,
+        torch.device("cpu"),
+        largest_training_values=never_refusing(config),
+    )
     sunk = [] if sunk is None else sunk
     with patch(
         "views_hydranet.utils.inference_orchestrator.HydraNetInference", return_value=inference
@@ -216,7 +222,12 @@ def _refusal_at_each_position(config, positions, value):
     handler, scaler = _history_and_scaler(config)
     inference = _make_mock_inference(config)
     post_reg, post_cls = inference.generate_posterior_samples(handler, origin=ORIGINS[0])
-    orchestrator = InferenceOrchestrator(config, inference.model, torch.device("cpu"))
+    orchestrator = InferenceOrchestrator(
+        config,
+        inference.model,
+        torch.device("cpu"),
+        largest_training_values=never_refusing(config),
+    )
     stub = MagicMock()
     outcome = []
     for position in positions(post_reg.shape):

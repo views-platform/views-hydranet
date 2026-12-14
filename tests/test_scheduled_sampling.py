@@ -149,6 +149,7 @@ class TestGreenConfigAcceptance:
             "warmup_steps": 5,
             "clip_grad_norm": True,
             "body": "mse_softplus_point",
+            "max_forecast_to_training_ratio": 1000.0,  # ADR-082: required for this body
             "loss_class": "bce",
             "total_lessons": 10,
             "n_posterior_samples": 5,
@@ -295,6 +296,7 @@ class TestRedConfigValidation:
             "warmup_steps": 5,
             "clip_grad_norm": True,
             "body": "mse_softplus_point",
+            "max_forecast_to_training_ratio": 1000.0,  # ADR-082: required for this body
             "loss_class": "bce",
             "total_lessons": 10,
             "n_posterior_samples": 5,
@@ -564,6 +566,7 @@ class TestGreenBackwardCompat:
                 "warmup_steps": 5,
                 "clip_grad_norm": True,
                 "body": "mse_softplus_point",
+                "max_forecast_to_training_ratio": 1000.0,  # ADR-082: required for this body
                 "loss_class": "bce",
                 "total_lessons": 10,
                 "n_posterior_samples": 5,
