@@ -381,6 +381,15 @@ class InferenceOrchestrator:
         # --- 5. COLLAPSE (ADR 039.5) ---
         if self.config.get("evaluation_mode") == "point":
             pred_handler = pred_handler.collapse_to_point(method=self.config["aggregate_method"])
+            # The collapse can itself produce infinity: a float32 mean over draws that are each
+            # finite overflows when their sum does (#707).
+            IntegrityGuardian.monitor_numpy(
+                pred_handler.data,
+                context=(
+                    f"Origin {origin_idx + 1}/{n_origins} point predictions after the collapse "
+                    "over draws"
+                ),
+            )
 
         return pred_handler, window_handler
 

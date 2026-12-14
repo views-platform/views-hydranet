@@ -10,9 +10,10 @@ These tests drive the real orchestrator, the real FeatureScaler and the real Vol
 the model's draws are replaced, so that one known value can be placed in them. No limit is written
 here as a number: each is found by stepping through float32 with the package's own transform.
 
-The bad value is planted at different time steps, cells, targets, draws and origins, and with both
-signs, because an independent audit (2026-12-14) showed that a check looking at only the first of
-any of these passed an earlier version of this file.
+The bad value is planted at different time steps, cells, targets, draws and origins, with both
+signs, and in point mode on both paths, because an independent audit (2026-12-14, two rounds)
+showed that a check looking at only part of the forecast passed earlier versions of this file.
+One test plants it at every single position in turn.
 """
 
 from unittest.mock import MagicMock, patch
@@ -34,6 +35,7 @@ STEPS = [1, 2, 3]
 DRAWS = 3
 ORIGINS = [0, 1]  # with 5 months of history, the only two origins that leave room for 3 steps
 REFUSED = "after the inversion"
+REFUSED_AT_COLLAPSE = "after the collapse"
 
 # Position of one value in the model's draws: (time step, row, column, regression target, draw).
 FIRST = (0, 0, 0, 0, 0)
@@ -45,6 +47,7 @@ POSITIONS = {
     "last draw": (0, 0, 0, 0, DRAWS - 1),
     "none of the first": (1, 1, 0, 1, 1),
 }
+EVERY_DRAW_OF_ONE_CELL = (0, 0, 1, 1, slice(None))
 
 
 def _boundary(transform):
@@ -52,11 +55,21 @@ def _boundary(transform):
     forward, inverse = TRANSFORMS[transform]
     with np.errstate(over="ignore"):
         ok = np.float32(forward(np.float64(np.finfo(np.float32).max)))
-        while not np.isfinite(inverse(ok)):
+        for _ in range(
+            64
+        ):  # a few float32 steps at most; never loop on a transform that is bounded
+            if np.isfinite(inverse(ok)):
+                break
             ok = np.nextafter(ok, np.float32(0))
         over = ok
-        while np.isfinite(inverse(over)):
+        for _ in range(64):
+            if not np.isfinite(inverse(over)):
+                break
             over = np.nextafter(over, np.float32(np.inf))
+    assert np.isfinite(inverse(ok)) and not np.isfinite(inverse(over)), (
+        f"{transform}: no float32 overflow boundary found near {ok!r}; "
+        "the inverse transform does not overflow where these tests expect it to"
+    )
     return ok, over
 
 
@@ -186,24 +199,82 @@ def test_streaming_hands_over_no_frame_of_a_refused_origin():
 
 
 @BOTH_PATHS
-def test_the_largest_value_float32_can_invert_is_delivered(streaming):
-    """A huge but finite count is not this check's business: nothing is refused or changed."""
-    frames = _forecast(_config(), {0: (FIRST, LOG1P_OK)}, streaming=streaming)
+def test_the_largest_values_float32_can_invert_are_delivered(streaming):
+    """Huge but finite counts are not this check's business: nothing is refused or changed."""
+    frames = _forecast(_config(), {0: (EVERY_DRAW_OF_ONE_CELL, LOG1P_OK)}, streaming=streaming)
     assert len(frames) == 1
-    delivered = np.asarray(frames[0][REG[0]].values)
+    delivered = np.asarray(frames[0][REG[EVERY_DRAW_OF_ONE_CELL[3]]].values)
     assert np.isfinite(delivered).all()
-    assert delivered.max() == np.expm1(LOG1P_OK)
+    assert (delivered == np.expm1(LOG1P_OK)).sum() == DRAWS
 
 
-def test_one_infinite_draw_is_not_hidden_by_a_median_over_draws():
+@pytest.mark.parametrize("mode", ["stochastic", "arithmetic_mean", "median"])
+def test_a_bad_value_at_any_single_position_is_refused(mode):
+    """
+    Every position of the model's draws in turn, in every mode. A check that looks at only some
+    time steps, cells, targets or draws lets at least one of these through.
+    """
+    overrides = (
+        {} if mode == "stochastic" else {"evaluation_mode": "point", "aggregate_method": mode}
+    )
+    config = _config(**overrides)
+    handler, scaler = _history_and_scaler(config)
+    inference = _make_mock_inference(config)
+    post_reg, post_cls = inference.generate_posterior_samples(handler, origin=ORIGINS[0])
+    orchestrator = InferenceOrchestrator(config, inference.model, torch.device("cpu"))
+    stub = MagicMock()
+    delivered = []
+    for position in np.ndindex(post_reg.shape):
+        bad = post_reg.copy()
+        bad[position] = LOG1P_OVER
+        stub.generate_posterior_samples.return_value = (bad, post_cls.copy())
+        try:
+            orchestrator._run_inference_pipeline(
+                handler, scaler, stub, ORIGINS[0], 0, 1, ALL_TARGETS
+            )
+        except RuntimeError as err:
+            assert REFUSED in str(err), position
+        else:
+            delivered.append(position)
+    assert delivered == []
+
+
+POINT_METHODS = pytest.mark.parametrize("method", ["arithmetic_mean", "median"])
+
+
+@BOTH_PATHS
+@POINT_METHODS
+def test_one_infinite_draw_is_refused_in_point_mode(method, streaming):
     """
     With a median over three draws, one infinite draw leaves a finite point value. The check must
-    therefore look at the draws, before they are collapsed.
+    therefore look at the draws, before they are collapsed, whatever the collapse is.
     """
     with np.errstate(over="ignore"):
         as_counts = np.expm1(np.array([0.0, 0.0, LOG1P_OVER], dtype=np.float32))
     assert np.isinf(as_counts).sum() == 1 and np.isfinite(np.median(as_counts))
 
-    config = _config(evaluation_mode="point", aggregate_method="median")
+    config = _config(evaluation_mode="point", aggregate_method=method)
     with pytest.raises(RuntimeError, match=REFUSED):
-        _forecast(config, {0: (POSITIONS["last draw"], LOG1P_OVER)})
+        _forecast(config, {0: (POSITIONS["last draw"], LOG1P_OVER)}, streaming=streaming)
+
+
+@BOTH_PATHS
+def test_a_mean_that_overflows_over_finite_draws_is_refused(streaming):
+    """Every draw is finite as a count, and their float32 mean is not: the collapse made it."""
+    as_counts = np.full(DRAWS, np.expm1(LOG1P_OK), dtype=np.float32)
+    with np.errstate(over="ignore"):
+        assert np.isfinite(as_counts).all() and np.isinf(np.mean(as_counts))
+
+    config = _config(evaluation_mode="point", aggregate_method="arithmetic_mean")
+    with pytest.raises(RuntimeError, match=REFUSED_AT_COLLAPSE):
+        _forecast(config, {0: (EVERY_DRAW_OF_ONE_CELL, LOG1P_OK)}, streaming=streaming)
+
+
+@BOTH_PATHS
+def test_a_median_over_the_same_finite_draws_is_delivered(streaming):
+    """The same draws under a median give a finite point value: nothing to refuse."""
+    config = _config(evaluation_mode="point", aggregate_method="median")
+    frames = _forecast(config, {0: (EVERY_DRAW_OF_ONE_CELL, LOG1P_OK)}, streaming=streaming)
+    delivered = np.asarray(frames[0][REG[EVERY_DRAW_OF_ONE_CELL[3]]].values)
+    assert np.isfinite(delivered).all()
+    assert delivered.max() == np.expm1(LOG1P_OK)
