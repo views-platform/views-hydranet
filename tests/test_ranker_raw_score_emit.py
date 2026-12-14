@@ -11,8 +11,9 @@ What these tests pin:
 * through the real pipeline (real VolumeHandler, real FeatureScaler): the count body's regression
   channels are ``expm1`` of the network output, the ranking bodies' are the network output to the
   bit, and the gate channels are the same for both;
-* a score that the count path turns into ``+inf`` stays finite for the ranker, and the order of
-  every finite cell is the same either way;
+* a score that ``expm1`` turns into ``+inf`` stops the count body's forecast (#707) and is
+  delivered unchanged by the ranker; where every count is finite, the order of the cells is the
+  same either way;
 * the raw scores reach the PredictionFrame the evaluation reads;
 * a config without ``body`` is refused, not defaulted;
 * added after the independent guard audit (2026-12-04): cell by cell on the emitted frame, against
@@ -108,27 +109,30 @@ def _df(n_months: int = 6) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def _posterior() -> np.ndarray:
+def _posterior(overflow: bool = True) -> np.ndarray:
     """(T=1, H=2, W=2, C=6, S) float32, as the network emits. Regression scores span small values
-    and values above float32's expm1 limit (~88.72); gate channels are probabilities."""
+    and, with ``overflow``, values above float32's expm1 limit (~88.72); gate channels are
+    probabilities. Since #707 a count body's forecast is refused when a count is not finite, so
+    the count body is run with ``overflow=False``: the same cell is then the largest finite one."""
     rng = np.random.default_rng(3)
     post = np.empty((1, 2, 2, 6, S), dtype=np.float32)
     post[..., :3, :] = rng.uniform(0.0, 5.0, size=(1, 2, 2, 3, S))
-    post[0, 0, 0, 0, :] = [95.0, 120.0, 300.0]  # +inf under expm1 in float32
+    # +inf under expm1 in float32, or the largest finite values of the fixture
+    post[0, 0, 0, 0, :] = [95.0, 120.0, 300.0] if overflow else [81.0, 83.0, 85.0]
     post[0, 1, 1, 1, :] = [60.0, 70.0, 80.0]  # finite but huge under expm1
     post[0, 1, 0, 2, :] = [-1.5, -0.2, -3.0]  # negative: "raw" must mean unchanged, not clipped
     post[..., 3:, :] = rng.uniform(0.0, 1.0, size=(1, 2, 2, 3, S))
     return post
 
 
-def _run(body: str) -> tuple[dict[str, np.ndarray], np.ndarray]:
+def _run(body: str, overflow: bool = True) -> tuple[dict[str, np.ndarray], np.ndarray]:
     """Run step 1-5 for one origin; return each prediction channel as (H, W, S), and the input."""
     cfg = {**CFG, "body": body}
     handler = VolumeHandler.from_df(_df(), cfg)
     scaler = FeatureScaler(cfg)
     scaler._is_fitted = True
     orch = InferenceOrchestrator(cfg, MagicMock(spec=torch.nn.Module), torch.device("cpu"))
-    post = _posterior()
+    post = _posterior(overflow)
     inference = MagicMock()
     inference.generate_posterior_samples.return_value = (post.copy(), None)
     with np.errstate(over="ignore"):
@@ -148,31 +152,39 @@ def _run(body: str) -> tuple[dict[str, np.ndarray], np.ndarray]:
 
 @pytest.mark.parametrize("ranker", RANKERS)
 def test_the_ranker_emits_the_raw_score_and_the_counter_emits_counts(ranker):
-    counted, post = _run(COUNTER)
-    ranked, _ = _run(ranker)
+    counted, post_finite = _run(COUNTER, overflow=False)
+    ranked, post = _run(ranker)
     for k, name in enumerate(REG):
-        with np.errstate(over="ignore"):
-            expected_counts = np.expm1(post[..., k, :])
+        expected_counts = np.expm1(post_finite[..., k, :])
+        assert np.isfinite(expected_counts).all(), "the count body's fixture must not overflow"
         np.testing.assert_array_equal(counted[name], expected_counts)
         np.testing.assert_array_equal(ranked[name], post[..., k, :])
     for k, name in enumerate(CLS, start=3):
         np.testing.assert_array_equal(ranked[name], post[..., k, :])
-        np.testing.assert_array_equal(counted[name], ranked[name])
+        np.testing.assert_array_equal(counted[name], post_finite[..., k, :])
 
 
 @pytest.mark.parametrize("ranker", RANKERS)
 def test_no_infinity_for_the_ranker_and_the_order_of_finite_cells_is_kept(ranker):
-    counted, _ = _run(COUNTER)
-    ranked, _ = _run(ranker)
-    sb_counts, sb_scores = counted["lr_ged_sb"], ranked["lr_ged_sb"]
-    assert np.isposinf(sb_counts).sum() == 3, "the fixture must reproduce the overflow"
+    # The scores that overflow under expm1: the count body's forecast is refused (#707) ...
+    with pytest.raises(RuntimeError, match="after the inversion"):
+        _run(COUNTER)
+    # ... and the ranker delivers them, finite, and still on top.
+    ranked, post = _run(ranker)
+    with np.errstate(over="ignore"):
+        would_overflow = np.isposinf(np.expm1(post[..., 0, :]))
+    assert would_overflow.sum() == 3, "the fixture must reproduce the overflow"
     for name in REG:
         assert np.isfinite(ranked[name]).all(), name
-        finite = np.isfinite(counted[name])
-        a, b = counted[name][finite], ranked[name][finite]
+    sb_scores = ranked["lr_ged_sb"]
+    assert sb_scores[0, 0].min() > sb_scores[~would_overflow].max()
+    # Where every count is finite, counts and scores order the cells the same way.
+    counted, _ = _run(COUNTER, overflow=False)
+    ranked_finite, _ = _run(ranker, overflow=False)
+    for name in REG:
+        assert np.isfinite(counted[name]).all(), name
+        a, b = counted[name].ravel(), ranked_finite[name].ravel()
         np.testing.assert_array_equal(np.argsort(a, kind="stable"), np.argsort(b, kind="stable"))
-    # The cells that became +inf are the largest scores, so the ranker still ranks them on top.
-    assert sb_scores[0, 0].min() > sb_scores[~np.isposinf(sb_counts)].max()
 
 
 def test_the_raw_score_reaches_the_prediction_frame():
@@ -224,9 +236,9 @@ def _setup(body: str, **overrides):
     return handler, scaler, orch, origins
 
 
-def _posteriors() -> list[np.ndarray]:
+def _posteriors(overflow: bool) -> list[np.ndarray]:
     """One posterior per origin, different from each other so a mix-up between origins shows."""
-    first = _posterior()
+    first = _posterior(overflow)
     second = first.copy()
     second[..., :3, :] = second[..., :3, :][:, ::-1, ::-1] + 0.25  # other cells, other values
     return [first, second]
@@ -247,7 +259,9 @@ def _unit_grid(handler, origin: int) -> np.ndarray:
 
 def _frames(body: str, streaming: bool, **overrides):
     handler, scaler, orch, origins = _setup(body, **overrides)
-    posts = _posteriors()
+    # A count body is refused when a count is not finite (#707), so only a ranking body, whose
+    # scores are not inverted, is given the scores that overflow under expm1.
+    posts = _posteriors(overflow=not BODY_NAMES[body].output_estimates_target)
     with (
         patch("views_hydranet.utils.inference_orchestrator.HydraNetInference") as inf_cls,
         np.errstate(over="ignore"),
