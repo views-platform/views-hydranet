@@ -81,6 +81,7 @@ Architectural decisions specific to the HydraNet system.
 - **[078](active/078_horizon_selection_for_emission.md)**: ADR-078: Horizons are selectable for emission, never for computation
 - **[079](active/079_definition_of_a_body.md)**: ADR-079: The Definition of a Body
 - **[081](active/081_declarative_body_vocabulary.md)**: ADR-081: One Field Names the Body
+- **[082](active/082_refuse_forecast_outside_training_support.md)**: ADR-082: A forecast far outside what the training data supports is refused
 
 ## [Proposed (Emerging)](./proposed/)
 
