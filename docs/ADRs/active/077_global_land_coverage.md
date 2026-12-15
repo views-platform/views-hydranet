@@ -13,6 +13,24 @@ A model forecasts over a set of grid cells — its **coverage**. Subnational Hyd
 Africa, then Africa and the Middle East. It is now **global land**: every land cell of the grid,
 excluding water.
 
+**Update, 2026-12-15: the region name is now `land_gaul`.** All 37 HydraNet models in views-models
+changed from `land` (64,818 cells) to `land_gaul` (64,742 cells) together, by the owner's decision
+(views-models pull request #813). `land_gaul` is the land cells that lie inside a GAUL country
+boundary; it is a strict subset of `land`. This decision is unchanged: the coverage is still global
+land, and it never named a region spelling.
+
+- **What the 76 dropped cells are.** They have no GAUL country code. views-models measured zero
+  UCDP deaths and zero UCDP events in all 76, for every month from January 1990 to October 2026.
+- **What does not change.** For a model whose only inputs are the three death counts, the model
+  reads the same numbers. A cell outside the region is filled with zeros, exactly as a land cell
+  with no deaths is, and the loss runs over the whole grid. Checked with release 0.1.19 on a
+  complete `land` data pull: the 76 cells are zero in all three inputs in months 121 to 504, and
+  the model's input built with and without them is identical for months 121 to 132, 445 to 456 and
+  493 to 504.
+- **What does change.** A forecast file holds only the cells of the region. Files made before
+  2026-12-15 hold 64,818 cells per month; files made after hold 64,742. Nothing in this repository
+  refuses to compare two such files (see "Still not enforced" below, and issue #720).
+
 **Coverage has always been set by what was funded, not by preference.** The original VIEWS ERC
 grants named **Africa** as the spatial extent of the subnational forecast — a choice shaped in
 large part by the hardware, software and compute available in 2017–18. A later, smaller UN ESCWA

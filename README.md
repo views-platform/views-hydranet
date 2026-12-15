@@ -138,7 +138,7 @@ anything else in the config is irrelevant to time.
 | `diagnostic_visualizations` | `True` — about 12 figures per lesson | ≈ +1 h on training |
 | BatchNorm recalibration | `bn_recalibrate: True`, 30 forward-only windows after training | minutes |
 
-A global run (`region="land"`, 360 × 720) or a bigger `n_posterior_samples` is a **different
+A global run (`region="land_gaul"`, 360 × 720) or a bigger `n_posterior_samples` is a **different
 workload** — start a new table, do not overwrite a row.
 
 | machine | GPU · driver | torch | train (workload A) | lessons / h | evaluate (workload A) | measured |
