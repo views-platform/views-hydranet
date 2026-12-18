@@ -7,6 +7,15 @@ route ran, and every parameter had to be `torch.equal`. The older route is gone 
 weights were recorded on 2026-11-20 at the commit before the deletion, after checking there that
 the body route reproduced them bit for bit, in `tests/golden/body_loop_golden.json`.
 
+Re-recorded on 2026-12-19 (#784), because the forget gate's starting bias changed and the final
+weights depend on the starting values. The recording is since then the body route's own. What
+ties it to the older route: at the commit before the re-recording, with the one new step switched
+off, the loop reproduced the older route's file bit for bit. Regenerate (only ever on an
+unmodified tree, and say why in the commit):
+
+    PYTHONPATH=. conda run --no-capture-output -n views-hydranet-env \
+        python tests/train/test_body_training_loop.py --write
+
 ⚠️ The comparison is exact, and only possible, on the machine that recorded them. Measured on the
 CI runner (PR #659, 2026-11-20): after the loop the weight sums differ from the recording by 0.2%
 to 0.5% for every body, because Adam turns float32 rounding differences between CPUs into
@@ -120,7 +129,7 @@ def _train(name, monkeypatch):
 
 
 @pytest.mark.parametrize("name", list(LIVE))
-def test_the_loop_reaches_the_older_routes_recorded_weights(name, monkeypatch):
+def test_the_loop_reaches_the_recorded_weights(name, monkeypatch):
     with_body, seen, initial = _train(name, monkeypatch)
     assert seen, "`train()` never asked for a body"
     assert all(type(b) is LIVE[name][1] for b in seen), (
@@ -136,8 +145,8 @@ def test_the_loop_reaches_the_older_routes_recorded_weights(name, monkeypatch):
     assert torch.isfinite(flat).all(), f"{name}: the weights after the loop are not finite"
     if golden["recorded_on"] == _fingerprint():
         assert _same(got, want, exact=True), (
-            f"{name}: the weights after the loop differ bit-for-bit from the older route's "
-            f"recording; sums {got['sum']!r} vs {want['sum']!r}"
+            f"{name}: the weights after the loop differ bit-for-bit from the recording; "
+            f"sums {got['sum']!r} vs {want['sum']!r}"
         )
     else:
         warnings.warn(
@@ -165,3 +174,35 @@ def test_the_training_step_has_no_default_body():
     parameter = inspect.signature(_process_sequence).parameters["body"]
     assert parameter.kind is inspect.Parameter.KEYWORD_ONLY
     assert parameter.default is inspect.Parameter.empty
+
+
+if __name__ == "__main__":
+    import sys
+
+    if "--write" not in sys.argv:
+        sys.exit("usage: python tests/train/test_body_training_loop.py --write")
+    import views_hydranet
+
+    _repo = Path(__file__).resolve().parents[2]
+    if _repo not in Path(views_hydranet.__file__).resolve().parents:
+        sys.exit(
+            f"refusing to record: views_hydranet was imported from {views_hydranet.__file__}, "
+            f"not from {_repo}. Run with PYTHONPATH=."
+        )
+    cases = {}
+    for _name in LIVE:
+        with pytest.MonkeyPatch.context() as _patch:
+            _model, _, _ = _train(_name, _patch)
+        cases[_name] = _digest(
+            torch.cat(
+                [v.detach().to(torch.float32).reshape(-1) for v in _model.state_dict().values()]
+            )
+        )
+    payload = {
+        "what": "Every state_dict entry, concatenated, after the training loop of "
+        "tests/train/test_body_training_loop.py, per live body.",
+        "recorded_on": _fingerprint(),
+        "cases": cases,
+    }
+    GOLDEN_LOOP.write_text(json.dumps(payload, indent=1) + "\n")
+    print(f"wrote {GOLDEN_LOOP} ({len(cases)} cases) on {payload['recorded_on']}")

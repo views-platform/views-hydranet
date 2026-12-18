@@ -21,7 +21,8 @@ it falls back to a tolerance of 1e-4 of each tensor's mean absolute value, and s
 version used `rtol=1e-5, atol=1e-7` per value and failed on the CI runner: 7 of 9 cases, all in
 the one gradient that passes through the whole rollout, by about 2e-6.)
 
-Regenerate (only ever on an unmodified tree, and say why in the commit):
+Regenerate both files of this module (only ever on an unmodified tree, and say why in the
+commit):
 
     PYTHONPATH=. conda run --no-capture-output -n views-hydranet-env \
         python tests/test_body_golden.py --write
@@ -52,7 +53,8 @@ from views_hydranet.train.training_engine import _process_sequence, _SequenceInd
 from views_hydranet.utils.utils import choose_loss, choose_model  # noqa: E402
 
 GOLDEN = Path(__file__).parent / "golden" / "body_golden.json"
-#: Every parameter's gradient per case, recorded from the older route before #629 deleted it.
+#: Every parameter's gradient per case. First recorded from the older route before #629 deleted
+#: it; re-recorded by `--write` on 2026-12-19 (#784), see the test that reads it.
 GOLDEN_GRAD_ALL = Path(__file__).parent / "golden" / "body_grad_all_golden.json"
 CPU = torch.device("cpu")
 
@@ -196,7 +198,7 @@ def _run(case: str) -> dict:
         "grad_reg_head1": _digest(model.dec_conv4_head1_reg.weight.grad),
         "grad_reg_head3": _digest(model.dec_conv4_head3_reg.weight.grad),
         "grad_first_conv": _digest(next(model.parameters()).grad),
-        # Every parameter's gradient. In its own golden file, recorded from the older route.
+        # Every parameter's gradient. In its own golden file.
         "grad_all": _digest(
             torch.cat([p.grad.reshape(-1) for p in model.parameters() if p.grad is not None])
         ),
@@ -241,12 +243,19 @@ def test_one_training_step_reproduces_the_golden(case):
 
 
 @pytest.mark.parametrize("case", list(CASES))
-def test_every_gradient_matches_the_older_path_as_recorded(case):
-    """Every parameter's gradient against the older route's, as recorded before #629 deleted it.
+def test_every_gradient_matches_the_recording(case):
+    """Every parameter's gradient against the recording.
 
-    Until #629 this ran both routes in one process. The older route is gone, so its numbers were
-    recorded on 2026-11-20 at the commit before the deletion, after checking there that the body
-    route reproduced them (bit for bit; the mixture body within the tolerance below).
+    Until #629 this ran the body route and the older route in one process. The older route is
+    gone, so its numbers were recorded on 2026-11-20 at the commit before the deletion, after
+    checking there that the body route reproduced them (bit for bit; the mixture body within the
+    tolerance below).
+
+    Re-recorded on 2026-12-19 (#784), because the forget gate's starting bias changed and every
+    number here depends on the starting values. The recording is since then the body route's own.
+    What ties it to the older route: at the commit before the re-recording, with the one new step
+    switched off (`_start_the_forget_gates_near_one`), the body route reproduced the older
+    route's file bit for bit.
     """
     golden = json.loads(GOLDEN_GRAD_ALL.read_text())
     assert set(golden["cases"]) == set(CASES), "the full-gradient golden lost a case"
@@ -260,7 +269,7 @@ def test_every_gradient_matches_the_older_path_as_recorded(case):
         # body's three head-bias gradients differ by up to 3e-8 between the two routes.
         exact = False
     assert _same(got, want, exact=exact), (
-        f"{case}: a parameter's gradient differs from the older route's recording "
+        f"{case}: a parameter's gradient differs from the recording "
         f"({'bit-for-bit' if exact else 'tolerance 1e-4'}); sums {got['sum']!r} vs "
         f"{want['sum']!r}"
     )
@@ -329,10 +338,19 @@ if __name__ == "__main__":
             f"not from {_repo}. Run with PYTHONPATH=."
         )
     GOLDEN.parent.mkdir(exist_ok=True)
+    runs = {case: _run(case) for case in CASES}
     payload = {
         "what": "One _process_sequence step per live body; see tests/test_body_golden.py (#617).",
         "recorded_on": _fingerprint(),
-        "cases": {case: _run(case) for case in CASES},
+        "cases": {c: {k: v for k, v in r.items() if k != "grad_all"} for c, r in runs.items()},
     }
     GOLDEN.write_text(json.dumps(payload, indent=1) + "\n")
     print(f"wrote {GOLDEN} ({len(payload['cases'])} cases) on {payload['recorded_on']}")
+    grad_all = {
+        "what": "Every parameter's gradient after one _process_sequence step, per golden case. "
+        "See test_every_gradient_matches_the_recording in tests/test_body_golden.py.",
+        "recorded_on": _fingerprint(),
+        "cases": {c: r["grad_all"] for c, r in runs.items()},
+    }
+    GOLDEN_GRAD_ALL.write_text(json.dumps(grad_all, indent=1) + "\n")
+    print(f"wrote {GOLDEN_GRAD_ALL} ({len(grad_all['cases'])} cases)")
