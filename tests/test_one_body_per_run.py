@@ -22,6 +22,7 @@ from tests.test_training_months_match_partition import (
     FEATURES,
     FORECAST,
     TABLES,
+    _Paths,
     evaluate,
     evaluate_in_memory,
     forecast,
@@ -211,3 +212,41 @@ def test_every_forecast_logs_what_it_feeds_back(caplog, distribution, feedback, 
     lines = [r.message for r in caplog.records if "fed back" in r.message]
     assert len(lines) == 1, f"expected one line on the feedback, found {len(lines)}"
     assert all(word in lines[0] for word in says), lines[0]
+
+
+# --- Added after the independent audit (14 planted bugs, 1 survived; 1 finding by reading) ------
+
+
+def test_a_pass_that_only_recomputes_batch_statistics_puts_no_body_on_the_model(tmp_path):
+    """A `bn_recal_from` pass trains nothing: it loads weights trained elsewhere. It does not know
+    which body they were trained with, so it leaves the model without one, exactly as it leaves
+    it without trained months. Such a model is refused at evaluation."""
+    from unittest.mock import MagicMock
+
+    from views_hydranet.train.train_model import train_model_artifact
+
+    table = TABLES[EVALUATED]
+    run = train(table, tmp_path)
+    saved = next((tmp_path / "artifacts").glob("*.pt"))
+    handler, _, _ = run.manager._run_data_pipeline(MagicMock(), partition_bound=table.train[1])
+    (tmp_path / "second").mkdir()
+    model, _ = train_model_artifact(
+        _Paths(tmp_path / "second"),
+        {**run.manager.configs, "bn_recal_from": str(saved)},
+        run.manager.device,
+        handler,
+    )
+    assert getattr(model, "body", None) is None
+    assert getattr(model, "train_months", None) is None
+
+
+def test_the_two_ranking_bodies_are_told_apart(tmp_path):
+    """Same head, same kind of output; only the name of the body differs."""
+    table = TABLES[EVALUATED]
+    config = {k: v for k, v in make_config(table).items() if k != "max_forecast_to_training_ratio"}
+    config.update(body=RANKING_BODY, loss_reg_y_max=262143.0, transformations={"log1p": FEATURES})
+    run = train(table, tmp_path, config=config)
+    assert evaluate(run)
+    _rewrite_recorded_body(tmp_path, "listwise_loggain_softplus_point")
+    with pytest.raises(ValueError, match=ANOTHER_BODY):
+        evaluate(run)
