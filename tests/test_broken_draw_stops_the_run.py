@@ -190,3 +190,71 @@ def test_the_forecast_has_no_cap_left():
     assert not hasattr(HydraNetInference, "_clamp_feedback")
     assert not hasattr(HydraNetInference, "_parse_feedback_clamp")
     assert "feedback_clamp_log1p" not in HydraNetConfig.model_fields
+
+
+# --- Added after the independent audit (16 planted bugs, 3 survived; one gap found by reading) --
+
+
+def test_one_runaway_cell_among_healthy_cells_stops_the_draw():
+    """Survivor: a check that reads only the first cell."""
+    mu, theta = torch.tensor([[50.0, RUNAWAY]]), torch.full((1, 2), 5.0)
+    with pytest.raises(RuntimeError, match="draw"):
+        NBCore.sample(mu, theta, 4, _gen())
+
+
+def test_a_rate_torch_cannot_draw_is_refused_on_the_cpu_too():
+    """The gap the audit found. On a GPU `torch.poisson` returns exactly 4294967296 for any rate
+    above about 4.29e9: no negative number, no error. So the rule is on the RATE, and it is the
+    same on every device: a rate above 2**31 is refused, although the CPU could still draw it."""
+    mu, theta = torch.tensor([[1e10]]), torch.tensor([[1e6]])  # large theta: the rate is ~mu
+    with pytest.raises(RuntimeError, match="draw"):
+        NBCore.sample(mu, theta, 4, _gen())
+
+
+def test_a_large_rate_below_the_limit_is_drawn_as_it_is():
+    mu, theta = torch.tensor([[1e9]]), torch.tensor([[1e6]])
+    out = NBCore.sample(mu, theta, 64, _gen())
+    assert ((out > 0.98e9) & (out < 1.02e9)).all(), "a draw at a rate of 1e9 is not near 1e9"
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a GPU; CI has none")
+def test_a_runaway_rate_stops_the_draw_on_a_gpu():
+    mu = torch.tensor([[RUNAWAY]], device="cuda")
+    theta = torch.tensor([[5.0]], device="cuda")
+    with pytest.raises(RuntimeError, match="draw"):
+        NBCore.sample(mu, theta, 4, torch.Generator(device="cuda").manual_seed(0))
+
+
+def test_a_large_healthy_draw_is_fed_back_as_it_is():
+    """Survivor: a helper that caps a large draw before the logarithm."""
+    from views_hydranet.distributions.sampling import log1p_of_fed_back_draws
+
+    draws = torch.full((1, 1, 1, 1), 1e15)
+    assert torch.equal(log1p_of_fed_back_draws(draws), torch.log1p(draws))
+
+
+@pytest.mark.parametrize(
+    "path, function",
+    [
+        ("train/training_engine.py", "_family_feedback_log1p"),
+        ("utils/hydranet_inference.py", "_sample_feedback"),
+    ],
+)
+def test_every_production_caller_says_where_the_draw_was_made(path, function):
+    """Survivor: a caller that passes no `context`, so the refusal could not say where it
+    happened. Read from the source, because a behavioural test would need a broken draw inside a
+    real training step and a real forecast."""
+    import ast
+    import pathlib
+
+    import views_hydranet
+
+    source = (pathlib.Path(views_hydranet.__file__).parent / path).read_text()
+    calls = [
+        node
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Call)
+        and getattr(node.func, "id", getattr(node.func, "attr", None)) == function
+    ]
+    assert len(calls) == 2, f"expected two callers of {function} in {path}, found {len(calls)}"
+    assert all(any(k.arg == "context" for k in call.keywords) for call in calls)
