@@ -1,0 +1,3883 @@
+{
+ "run_type": {
+  "line": 213,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/data_fetcher.py",
+    51,
+    "partition = self.config[\"run_type\"]"
+   ],
+   [
+    "views_hydranet/utils/model_artifact_fetcher.py",
+    109,
+    "self.run_type = config.get(\"run_type\", \"unknown\")"
+   ],
+   [
+    "views_hydranet/utils/model_artifact_fetcher.py",
+    140,
+    "logger.info(f\"Retriever: Using latest artifact for run type: {self.run_type}\")"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    222,
+    "f\"'{self.configs['run_type']}' run may use. Fetch the data again, or correct the \""
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    286,
+    "run_type = self.configs[\"run_type\"]"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    315,
+    "f\"run type '{self.configs['run_type']}' is {first} to {last} \""
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    356,
+    "f\"The data does not reach {what} of this '{self.configs['run_type']}' run. The \""
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    370,
+    "if self.configs[\"run_type\"] != \"forecasting\":"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    372,
+    "f\"A forecast was asked of a '{self.configs['run_type']}' run. A forecast covers \""
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    394,
+    "run_type = self.configs[\"run_type\"]"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    474,
+    "logger.info(f\"Starting HydraNet training: {self.configs['run_type']}\")"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    517,
+    "self._model_path.get_latest_model_artifact_path(self.configs[\"run_type\"]),"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    545,
+    "are **run types** and are what `self.configs[\"run_type\"]` holds. That wrong example is"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    635,
+    "run_type = \"forecasting\" if forecast else self.configs[\"run_type\"]"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    764,
+    "run_type = self.configs[\"run_type\"]"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    787,
+    "run_type=run_type,"
+   ],
+   [
+    "views_hydranet/infrastructure/emission_manifest.py",
+    285,
+    "run_type=payload[\"run_type\"],"
+   ],
+   [
+    "views_hydranet/train/train_model.py",
+    94,
+    "model_filename = f\"{config['run_type']}_model_{timestamp}.pt\""
+   ]
+  ]
+ },
+ "steps": {
+  "line": 216,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/training_forensics.py",
+    250,
+    "steps = sorted(self.lesson_y_step[key].keys())"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1189,
+    "steps = list(range(origin + 1, origin + time_steps))"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1491,
+    "time_steps = len(self.config[\"steps\"])"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    395,
+    "time_steps = len(self.configs[\"steps\"])"
+   ],
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    35,
+    "\"steps\","
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1605,
+    "steps = 0"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1654,
+    "total, steps = _mean_task_losses(ctx, windows, config, dropout_seed=None)"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1655,
+    "if total is None or steps == 0:"
+   ]
+  ]
+ },
+ "time_steps": {
+  "line": 217,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/utils_orchestration.py",
+    14,
+    "ensuring each origin has 'time_steps' months of ground truth following it."
+   ],
+   [
+    "views_hydranet/utils/utils_orchestration.py",
+    28,
+    "# Last valid origin index where we still have 'time_steps' remaining"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1121,
+    "time_steps = self.config[\"time_steps\"]"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1191,
+    "# Fail loud rather than run as the control. At time_steps == 2 there is one step to"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1192,
+    "# permute and no derangement of one element; at time_steps == 1 there are none, and"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1198,
+    "f\"be >= 3; got time_steps={time_steps} (steps to shuffle: {steps}). With \""
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1491,
+    "time_steps = len(self.config[\"steps\"])"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    395,
+    "time_steps = len(self.configs[\"steps\"])"
+   ],
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    36,
+    "\"time_steps\","
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1335,
+    "input_noise_segment=config[\"time_steps\"] if _input_noise is not None else None,"
+   ]
+  ]
+ },
+ "calibration": {
+  "line": 225,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    283,
+    "name: ``config[\"calibration\"][\"train\"] == (first, last)``. A run whose config does not say"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    544,
+    "An earlier version of this line gave the examples *\"calibration\", \"forecasting\"*, which"
+   ]
+  ]
+ },
+ "validation": {
+  "line": 226,
+  "default": "None",
+  "hits": []
+ },
+ "forecasting": {
+  "line": 227,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/utils/utils_logging.py",
+    29,
+    "(e.g. \"training\", \"evaluation\", \"forecasting\")."
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    370,
+    "if self.configs[\"run_type\"] != \"forecasting\":"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    374,
+    "f\"be 'forecasting'.\""
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    544,
+    "An earlier version of this line gave the examples *\"calibration\", \"forecasting\"*, which"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    548,
+    "`_write_emission_manifest`. On the forecast path the caller does pass `\"forecasting\"`,"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    635,
+    "run_type = \"forecasting\" if forecast else self.configs[\"run_type\"]"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    895,
+    "ctx = self._setup_evaluation(\"forecasting\", model, forecast=True)"
+   ]
+  ]
+ },
+ "input_channels": {
+  "line": 230,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/utils.py",
+    33,
+    "config[\"input_channels\"],"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    191,
+    "d = config[\"window_dim\"] * config[\"window_dim\"] * config[\"input_channels\"]"
+   ],
+   [
+    "views_hydranet/architectures/HydraBNrecurrentUnet_06_LSTM4.py",
+    132,
+    "# width, unchanged so the invariant input_channels == 3*output_channels + static holds)."
+   ],
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    38,
+    "\"input_channels\","
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    297,
+    "enforces `input_channels == 3*output_channels + len(static_channels)`. Measured 2026-09-04:"
+   ],
+   [
+    "views_hydranet/train/train_model.py",
+    100,
+    "\"input_channels\","
+   ]
+  ]
+ },
+ "output_channels": {
+  "line": 231,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/utils.py",
+    35,
+    "config[\"output_channels\"],"
+   ],
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    39,
+    "\"output_channels\","
+   ],
+   [
+    "views_hydranet/train/train_model.py",
+    102,
+    "\"output_channels\","
+   ]
+  ]
+ },
+ "regression_targets": {
+  "line": 232,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    445,
+    "targets = config[\"regression_targets\"] + config[\"classification_targets\"]"
+   ],
+   [
+    "views_hydranet/utils/training_forensics.py",
+    25,
+    "self.reg_targets = config.get(\"regression_targets\", [])"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    175,
+    "role_target_cols = list(config.get(\"regression_targets\", list(feature_cols))) + list("
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    146,
+    "targets = list(config.get(\"regression_targets\", []))"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    179,
+    "targets=self.config[\"regression_targets\"],"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    170,
+    "n_reg = len(config.get(\"regression_targets\", []))"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    574,
+    "n_targets = len(self.config.get(\"regression_targets\", []))"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    776,
+    "n_reg = len(self.config.get(\"regression_targets\", []) or [])"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1059,
+    "channel_names=self.config[\"regression_targets\"],"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1109,
+    "reg_targets = self.config.get(\"regression_targets\", [])"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1492,
+    "n_reg = len(self.config[\"regression_targets\"])"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    190,
+    "+ self.configs.get(\"regression_targets\", [])"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    447,
+    "n_reg = len(self.configs.get(\"regression_targets\", []))"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    609,
+    "all_targets = self.configs.get(\"regression_targets\", []) + self.configs.get("
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    620,
+    "targets=self.configs[\"regression_targets\"],"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    139,
+    "reg_targets = config.get(\"regression_targets\")"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    247,
+    "return [f\"loss/body/{n}\" for n in config[\"regression_targets\"]] + ["
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    254,
+    "return [f\"fixed/body/{n}\" for n in config[\"regression_targets\"]] + ["
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    261,
+    "return [f\"shared_grad/body/{n}\" for n in config[\"regression_targets\"]] + ["
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1883,
+    "# `self.reg_names = config[\"regression_targets\"]` \u2014 the same list object \u2014 and"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    2174,
+    "mtl_names = config.get(\"regression_targets\", []) + config.get("
+   ]
+  ]
+ },
+ "classification_targets": {
+  "line": 235,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    445,
+    "targets = config[\"regression_targets\"] + config[\"classification_targets\"]"
+   ],
+   [
+    "views_hydranet/utils/training_forensics.py",
+    26,
+    "self.cls_targets = config.get(\"classification_targets\", [])"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    176,
+    "config.get(\"classification_targets\", [])"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    171,
+    "n_cls = len(config.get(\"classification_targets\", []))"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1493,
+    "n_cls = len(self.config[\"classification_targets\"])"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    448,
+    "n_class = len(self.configs.get(\"classification_targets\", []))"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    610,
+    "\"classification_targets\", []"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    140,
+    "cls_targets = config.get(\"classification_targets\")"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    248,
+    "f\"loss/gate/{n}\" for n in config[\"classification_targets\"]"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    255,
+    "f\"fixed/gate/{n}\" for n in config[\"classification_targets\"]"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    262,
+    "f\"shared_grad/gate/{n}\" for n in config[\"classification_targets\"]"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    2175,
+    "\"classification_targets\", []"
+   ]
+  ]
+ },
+ "identity_cols": {
+  "line": 236,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    35,
+    "required = [\"identity_cols\", \"time_col\", \"id_col\", \"spatial_cols\", \"height\", \"width\"]"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    44,
+    "self.identity_cols = config[\"identity_cols\"]"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    307,
+    "set(self.identity_cols + self.config[\"features\"] + list(spatial_cols))"
+   ],
+   [
+    "views_hydranet/utils/grid_naming.py",
+    51,
+    "for key in (\"identity_cols\", \"index_names\"):"
+   ],
+   [
+    "views_hydranet/utils/volume_sampler.py",
+    100,
+    "identity_cols=train_vh.identity_cols,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    79,
+    "identity_cols=tuple(identity_cols),"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    136,
+    "identity_cols = config.get(\"identity_cols\", [])"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    354,
+    "identity_cols=identity_cols,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    428,
+    "n for n in self.channel_map if n in self.identity_cols and n not in [time_col, id_col]"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    493,
+    "identity_cols=tuple(identity_names),"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    547,
+    "identity_cols=self.identity_cols,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    587,
+    "identity_cols=self.identity_cols,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    634,
+    "identity_cols=self.identity_cols,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    666,
+    "identity_cols=self.identity_cols,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    697,
+    "identity_cols=self.identity_cols,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    821,
+    "return self._metadata.identity_cols"
+   ],
+   [
+    "views_hydranet/utils/feature_scaler.py",
+    284,
+    "identity_cols=vh.identity_cols,"
+   ]
+  ]
+ },
+ "features": {
+  "line": 237,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    307,
+    "set(self.identity_cols + self.config[\"features\"] + list(spatial_cols))"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    137,
+    "feature_cols = config.get(\"features\", [])"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    170,
+    "# via to_pytorch but config['features'] (the targets-equality set) stays the dynamic ones."
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    385,
+    "\"handler was not constructed via from_df or config['features'] is missing.\""
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    436,
+    "not_log1p = [f for f in config.get(\"features\", []) if f not in log1p_cols]"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1101,
+    "input_features = self.config.get(\"features\", [])"
+   ],
+   [
+    "views_hydranet/utils/feature_scaler.py",
+    33,
+    "self._features = config.get(\"features\", [])"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    194,
+    "viz.biopsy_dataframe(df, \"Stage 1: Raw Ingestion\", features=plot_feats)"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    209,
+    "viz.biopsy_dataframe(df, \"Stage 2: Scaled DataFrame\", features=plot_feats)"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    141,
+    "input_features = config.get(\"features\")"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    289,
+    "`dyn_input` is `t0[:, idx.feat]`, so its channel j is `config[\"features\"][j]`. Statics are a"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    296,
+    "`features == regression_targets`, rejects statics appearing in targets (ADR-060 I1), and"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    306,
+    "return [j for j, name in enumerate(config.get(\"features\") or []) if name not in statics]"
+   ]
+  ]
+ },
+ "transformations": {
+  "line": 240,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    435,
+    "log1p_cols = set((config.get(\"transformations\") or {}).get(\"log1p\", []))"
+   ],
+   [
+    "views_hydranet/utils/feature_scaler.py",
+    25,
+    "Matches the pipeline configuration 1-to-1: consumes the 'transformations' dict."
+   ],
+   [
+    "views_hydranet/utils/feature_scaler.py",
+    30,
+    "Initialize with the explicit 'transformations' dictionary."
+   ],
+   [
+    "views_hydranet/utils/feature_scaler.py",
+    32,
+    "self._transform_config = config.get(\"transformations\", {})"
+   ],
+   [
+    "views_hydranet/utils/feature_scaler.py",
+    89,
+    "\"from the 'transformations' dict:\\n\""
+   ],
+   [
+    "views_hydranet/utils/feature_scaler.py",
+    93,
+    "\"Add these columns to the 'transformations' config dict to resolve.\""
+   ]
+  ]
+ },
+ "derivations": {
+  "line": 243,
+  "default": "dict()",
+  "hits": [
+   [
+    "views_hydranet/utils/body_supervision.py",
+    83,
+    "derivations = config.get(\"derivations\") or {}"
+   ],
+   [
+    "views_hydranet/utils/data_fetcher.py",
+    163,
+    "derivations = config.get(\"derivations\", {})"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    102,
+    "if config and \"derivations\" in config:"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    103,
+    "self._execute_derivations(config[\"derivations\"])"
+   ]
+  ]
+ },
+ "height": {
+  "line": 248,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    35,
+    "required = [\"identity_cols\", \"time_col\", \"id_col\", \"spatial_cols\", \"height\", \"width\"]"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    261,
+    "height = self.config[\"height\"]"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    99,
+    "self.height = config.get(\"height\", 180)"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    144,
+    "vol_slice = np.zeros((5, self.height, self.width, len(features)))"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    151,
+    "(\"row\", r_idx, self.height, self.y_col, self.row_offset),"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    1125,
+    "top_rel_idx = (self.height - 1) - (offset[0] + patch_h - 1)"
+   ],
+   [
+    "views_hydranet/utils/static_channels.py",
+    45,
+    "if out.shape != (geom.height, geom.width):"
+   ],
+   [
+    "views_hydranet/utils/static_channels.py",
+    48,
+    "f\"{(geom.height, geom.width)} \u2014 a derivation must cover the full pre-flip grid.\""
+   ],
+   [
+    "views_hydranet/utils/static_channels.py",
+    56,
+    "h = geom.height"
+   ],
+   [
+    "views_hydranet/utils/static_channels.py",
+    65,
+    "return np.broadcast_to(cols.astype(np.float32)[None, :], (geom.height, w)).copy()"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    117,
+    "height, width = config[\"height\"], config[\"width\"]"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    220,
+    "f\"Increase config['height'] or adjust offsets.\""
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    333,
+    "height=height, width=width, row_offset=row_offset, col_offset=col_offset"
+   ]
+  ]
+ },
+ "width": {
+  "line": 249,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    35,
+    "required = [\"identity_cols\", \"time_col\", \"id_col\", \"spatial_cols\", \"height\", \"width\"]"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    262,
+    "width = self.config[\"width\"]"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    100,
+    "self.width = config.get(\"width\", 360)"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    144,
+    "vol_slice = np.zeros((5, self.height, self.width, len(features)))"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    152,
+    "(\"col\", c_idx, self.width, self.x_col, self.col_offset),"
+   ],
+   [
+    "views_hydranet/utils/static_channels.py",
+    45,
+    "if out.shape != (geom.height, geom.width):"
+   ],
+   [
+    "views_hydranet/utils/static_channels.py",
+    48,
+    "f\"{(geom.height, geom.width)} \u2014 a derivation must cover the full pre-flip grid.\""
+   ],
+   [
+    "views_hydranet/utils/static_channels.py",
+    58,
+    "return np.broadcast_to(rows.astype(np.float32)[:, None], (h, geom.width)).copy()"
+   ],
+   [
+    "views_hydranet/utils/static_channels.py",
+    63,
+    "w = geom.width"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    117,
+    "height, width = config[\"height\"], config[\"width\"]"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    230,
+    "f\"Increase config['width'] or adjust offsets.\""
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    333,
+    "height=height, width=width, row_offset=row_offset, col_offset=col_offset"
+   ],
+   [
+    "views_hydranet/architectures/dual_stream.py",
+    34,
+    "width = base if stream_width is None else stream_width"
+   ],
+   [
+    "views_hydranet/body/bodies.py",
+    93,
+    "w = self.width"
+   ],
+   [
+    "views_hydranet/body/bodies.py",
+    162,
+    "width = 1"
+   ],
+   [
+    "views_hydranet/body/bodies.py",
+    202,
+    "width = 1"
+   ],
+   [
+    "views_hydranet/body/bodies.py",
+    252,
+    "self.width = family.n_params"
+   ],
+   [
+    "views_hydranet/body/bodies.py",
+    269,
+    "w = self.width"
+   ]
+  ]
+ },
+ "index_names": {
+  "line": 250,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/grid_naming.py",
+    51,
+    "for key in (\"identity_cols\", \"index_names\"):"
+   ],
+   [
+    "views_hydranet/utils/data_fetcher.py",
+    73,
+    "- Level names must match config[\"index_names\"]."
+   ],
+   [
+    "views_hydranet/utils/data_fetcher.py",
+    89,
+    "expected_names = list(config[\"index_names\"])"
+   ],
+   [
+    "views_hydranet/utils/data_fetcher.py",
+    92,
+    "\"DataFetcher Contract Violation: 'index_names' missing from config.\\n\""
+   ]
+  ]
+ },
+ "time_col": {
+  "line": 251,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    35,
+    "required = [\"identity_cols\", \"time_col\", \"id_col\", \"spatial_cols\", \"height\", \"width\"]"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    73,
+    "time_col = handler.time_col"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    164,
+    "time_col = self.config[\"time_col\"]"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    281,
+    "time_col = self.config[\"time_col\"]"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    356,
+    "time_col = self.config[\"time_col\"]"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    422,
+    "expected_index = [config[\"time_col\"], config[\"id_col\"]]"
+   ],
+   [
+    "views_hydranet/utils/prediction_frame_assembler.py",
+    167,
+    "time_idx = provider.channel_map.index(provider.time_col)"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    98,
+    "self.time_col = config.get(\"time_col\", \"month_id\")"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    122,
+    "df_sorted = working_df.sort_values(by=[self.time_col, self.y_col, self.x_col])"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    125,
+    "t_min = df_sorted[self.time_col].min()"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    126,
+    "t_max = df_sorted[self.time_col].max()"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    134,
+    "df_slice = df_sorted[df_sorted[self.time_col].isin(global_months)]"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    183,
+    "t_idx = df_slice[self.time_col].map(month_map).values"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    473,
+    "meta_cols = {vh.time_col, vh.id_col, \"c_id\"} | set(vh.spatial_cols)"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    477,
+    "meta_order = [vh.time_col, vh.id_col, \"c_id\"] + list(vh.spatial_cols)"
+   ],
+   [
+    "views_hydranet/utils/volume_sampler.py",
+    97,
+    "time_col=train_vh.time_col,"
+   ],
+   [
+    "views_hydranet/utils/data_fetcher.py",
+    126,
+    "time_col = config.get(\"time_col\", \"month_id\")"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    76,
+    "time_col=time_col,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    120,
+    "time_col = config[\"time_col\"]"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    127,
+    "f\"  'time_col': The temporal index (e.g., 'month_id')\\n\""
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    351,
+    "time_col=time_col,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    409,
+    "time_col = self._metadata.time_col"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    490,
+    "time_col=time_col,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    544,
+    "time_col=self.time_col,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    584,
+    "time_col=self.time_col,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    616,
+    "m_col = self._metadata.time_col"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    631,
+    "time_col=self.time_col,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    663,
+    "time_col=self.time_col,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    694,
+    "time_col=self.time_col,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    726,
+    "index[c_idx] = self.channel_map.index(self.time_col)"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    739,
+    "f\"in its '{self.time_col}' channel ({lowest[step]} to {highest[step]}).\""
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    748,
+    "f\"'{self.time_col}' channel, which is not a whole month number.\""
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    779,
+    "return self._metadata.time_col"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    208,
+    "m_idx = window.channel_map.index(window.time_col)"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1476,
+    "t_idx = handler.channel_map.index(handler.time_col)"
+   ],
+   [
+    "views_hydranet/utils/feature_scaler.py",
+    281,
+    "time_col=vh.time_col,"
+   ],
+   [
+    "views_hydranet/utils/utils_logging.py",
+    126,
+    "time_col = config[\"time_col\"]"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    185,
+    "self.configs.get(\"time_col\", \"month_id\"),"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    212,
+    "time_col = self.configs.get(\"time_col\", \"month_id\")"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1268,
+    "time_idx = sample_handler.channel_map.index(sample_handler.time_col)"
+   ]
+  ]
+ },
+ "id_col": {
+  "line": 252,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    35,
+    "required = [\"identity_cols\", \"time_col\", \"id_col\", \"spatial_cols\", \"height\", \"width\"]"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    165,
+    "id_col = self.config[\"id_col\"]"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    282,
+    "id_col = self.config[\"id_col\"]"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    357,
+    "id_col = self.config[\"id_col\"]"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    422,
+    "expected_index = [config[\"time_col\"], config[\"id_col\"]]"
+   ],
+   [
+    "views_hydranet/utils/grid_naming.py",
+    41,
+    "own load-contract, but the ``DataSniffer`` and ``VolumeHandler`` read ``config['id_col']`` /"
+   ],
+   [
+    "views_hydranet/utils/grid_naming.py",
+    49,
+    "if config.get(\"id_col\") in GRID_ID_ALIASES:"
+   ],
+   [
+    "views_hydranet/utils/grid_naming.py",
+    50,
+    "config[\"id_col\"] = grid"
+   ],
+   [
+    "views_hydranet/utils/prediction_frame_assembler.py",
+    166,
+    "pg_idx = provider.channel_map.index(provider.id_col)"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    348,
+    "id_feat_idx = global_vh.channel_map.index(global_vh.id_col)"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    473,
+    "meta_cols = {vh.time_col, vh.id_col, \"c_id\"} | set(vh.spatial_cols)"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    477,
+    "meta_order = [vh.time_col, vh.id_col, \"c_id\"] + list(vh.spatial_cols)"
+   ],
+   [
+    "views_hydranet/utils/volume_sampler.py",
+    98,
+    "id_col=train_vh.id_col,"
+   ],
+   [
+    "views_hydranet/utils/data_fetcher.py",
+    106,
+    "id_col = grid_id_col(actual_names)"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    77,
+    "id_col=id_col,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    121,
+    "id_col = config[\"id_col\"]"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    128,
+    "f\"  'id_col':   The unit index (e.g., 'priogrid_gid')\\n\""
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    352,
+    "id_col=id_col,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    410,
+    "id_col = self._metadata.id_col"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    491,
+    "id_col=id_col,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    545,
+    "id_col=self.id_col,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    585,
+    "id_col=self.id_col,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    632,
+    "id_col=self.id_col,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    664,
+    "id_col=self.id_col,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    695,
+    "id_col=self.id_col,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    775,
+    "return self._metadata.id_col"
+   ],
+   [
+    "views_hydranet/utils/feature_scaler.py",
+    282,
+    "id_col=vh.id_col,"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    163,
+    "# DataSniffer + VolumeHandler (which read config['id_col']/identity_cols/index_names"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    186,
+    "self.configs.get(\"id_col\", \"priogrid_gid\"),"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1281,
+    "_pg = sample_handler.channel_map.index(sample_handler.id_col)"
+   ]
+  ]
+ },
+ "spatial_cols": {
+  "line": 253,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    35,
+    "required = [\"identity_cols\", \"time_col\", \"id_col\", \"spatial_cols\", \"height\", \"width\"]"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    74,
+    "y_col, x_col = handler.spatial_cols"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    166,
+    "y_col, x_col = self.config[\"spatial_cols\"]"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    213,
+    "y_col, x_col = self.config[\"spatial_cols\"]"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    303,
+    "spatial_cols = self.config["
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    304,
+    "\"spatial_cols\""
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    435,
+    "mandatory = [\"c_id\"] + list(config[\"spatial_cols\"])"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    97,
+    "self.y_col, self.x_col = config.get(\"spatial_cols\", [\"row_col\", \"col_col\"])"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    473,
+    "meta_cols = {vh.time_col, vh.id_col, \"c_id\"} | set(vh.spatial_cols)"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    477,
+    "meta_order = [vh.time_col, vh.id_col, \"c_id\"] + list(vh.spatial_cols)"
+   ],
+   [
+    "views_hydranet/utils/volume_sampler.py",
+    99,
+    "spatial_cols=train_vh.spatial_cols,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    78,
+    "spatial_cols=tuple(spatial_cols),"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    122,
+    "y_col, x_col = config[\"spatial_cols\"]"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    129,
+    "f\"  'spatial_cols': ['row_col', 'col_col']\\n\""
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    353,
+    "spatial_cols=(y_col, x_col),"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    492,
+    "spatial_cols=self.spatial_cols,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    546,
+    "spatial_cols=self.spatial_cols,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    586,
+    "spatial_cols=self.spatial_cols,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    633,
+    "spatial_cols=self.spatial_cols,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    665,
+    "spatial_cols=self.spatial_cols,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    696,
+    "spatial_cols=self.spatial_cols,"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    783,
+    "return self._metadata.spatial_cols"
+   ],
+   [
+    "views_hydranet/utils/feature_scaler.py",
+    283,
+    "spatial_cols=vh.spatial_cols,"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    189,
+    "+ self.configs.get(\"spatial_cols\", [])"
+   ]
+  ]
+ },
+ "row_offset": {
+  "line": 254,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    142,
+    "cfg_r_off = self.config.get(\"row_offset\")"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    148,
+    "f\"Config specifies row_offset={cfg_r_off}, col_offset={cfg_c_off}, \""
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    190,
+    "Verifies that df['row'].min() >= config['row_offset'] and"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    207,
+    "cfg_r_off = self.config.get(\"row_offset\")"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    220,
+    "f\"Config declares row_offset={cfg_r_off}, but \""
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    230,
+    "\"Anchor: df['%s'].min()=%d > row_offset=%d \u2014 \""
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    101,
+    "self.row_offset = config.get(\"row_offset\", 0)"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    147,
+    "r_idx = (df_slice[self.y_col] - self.row_offset).astype(int).values"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    151,
+    "(\"row\", r_idx, self.height, self.y_col, self.row_offset),"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    145,
+    "row_offset = config[\"row_offset\"]"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    195,
+    "f\"applying row_offset={row_offset}. \""
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    219,
+    "f\"df['{y_col}'].max()={df[y_col].max()} | row_offset={row_offset}. \""
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    333,
+    "height=height, width=width, row_offset=row_offset, col_offset=col_offset"
+   ]
+  ]
+ },
+ "col_offset": {
+  "line": 255,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    143,
+    "cfg_c_off = self.config.get(\"col_offset\")"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    148,
+    "f\"Config specifies row_offset={cfg_r_off}, col_offset={cfg_c_off}, \""
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    191,
+    "df['col'].min() >= config['col_offset']."
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    208,
+    "cfg_c_off = self.config.get(\"col_offset\")"
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    241,
+    "f\"Config declares col_offset={cfg_c_off}, but \""
+   ],
+   [
+    "views_hydranet/utils/data_sniffer.py",
+    251,
+    "\"Anchor: df['%s'].min()=%d > col_offset=%d \u2014 \""
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    102,
+    "self.col_offset = config.get(\"col_offset\", 0)"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    148,
+    "c_idx = (df_slice[self.x_col] - self.col_offset).astype(int).values"
+   ],
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    152,
+    "(\"col\", c_idx, self.width, self.x_col, self.col_offset),"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    146,
+    "col_offset = config[\"col_offset\"]"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    206,
+    "f\"applying col_offset={col_offset}. \""
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    229,
+    "f\"df['{x_col}'].max()={df[x_col].max()} | col_offset={col_offset}. \""
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    333,
+    "height=height, width=width, row_offset=row_offset, col_offset=col_offset"
+   ]
+  ]
+ },
+ "model": {
+  "line": 258,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    55,
+    "self.model = model"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    499,
+    "self.model,"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    581,
+    "self.model,"
+   ],
+   [
+    "views_hydranet/utils/model_artifact_fetcher.py",
+    183,
+    "model = factory(arch_config, torch.device(\"cpu\"))"
+   ],
+   [
+    "views_hydranet/utils/model_artifact_fetcher.py",
+    200,
+    "model = torch.load(path_model_artifact, map_location=\"cpu\", weights_only=False)"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    25,
+    "model_cls = get_architecture(config[\"model\"])"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    233,
+    "err_msg = \"Expected 'model' to be an instance of torch.nn.Module.\""
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    245,
+    "self.model: Module = model"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    502,
+    "self.model.to(self.device)"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    503,
+    "self.model.eval()"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    511,
+    "if hasattr(self.model, \"set_locked_dropout\"):"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    512,
+    "self.model.set_locked_dropout(True)"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1095,
+    "if hasattr(self.model, \"reset_locked_dropout\"):"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1096,
+    "self.model.reset_locked_dropout()"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1114,
+    "self.model.init_hTtime(hidden_channels=self.model.base, H=H, W=W)"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1240,
+    "h_tt = self.model(t0_input, h_tt).h_next"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1245,
+    "output = self.model(t0_input, h_tt)"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1337,
+    "output = self.model(t0_autoreg, h_tt)"
+   ],
+   [
+    "views_hydranet/architectures/registry.py",
+    3,
+    "`choose_model` was a hardcoded ``if config[\"model\"] == ...`` chain with a single branch. Adding an"
+   ],
+   [
+    "views_hydranet/architectures/registry.py",
+    73,
+    "Fails loud rather than returning None: a typo in `config['model']` must stop the run at"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    21,
+    "from views_pipeline_core.managers.model import ("
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    837,
+    "model = self._load_model_artifact(artifact_name)"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    878,
+    "model = self._load_model_artifact(artifact_name)"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    894,
+    "model = self._load_model_artifact(artifact_name)"
+   ],
+   [
+    "views_hydranet/infrastructure/coverage.py",
+    179,
+    "model=model_dir.name,"
+   ],
+   [
+    "views_hydranet/infrastructure/coverage.py",
+    185,
+    "return sorted(found, key=lambda d: d.model)"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    95,
+    "model = choose_model(config, device)"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1146,
+    "\"model\","
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1173,
+    "self.model = model"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1198,
+    "ctx.model.train()"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1218,
+    "model = ctx.model"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1531,
+    "model = ctx.model"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1592,
+    "model=copy.deepcopy(ctx.model),"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1776,
+    "model=model,"
+   ],
+   [
+    "views_hydranet/train/train_model.py",
+    26,
+    "from views_pipeline_core.managers.model import ModelPathManager"
+   ],
+   [
+    "views_hydranet/train/train_model.py",
+    99,
+    "\"model\","
+   ]
+  ]
+ },
+ "window_dim": {
+  "line": 259,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/volume_sampler.py",
+    32,
+    "dim = config[\"window_dim\"]"
+   ],
+   [
+    "views_hydranet/utils/volume_sampler.py",
+    70,
+    "dim = self.config[\"window_dim\"]"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    191,
+    "d = config[\"window_dim\"] * config[\"window_dim\"] * config[\"input_channels\"]"
+   ],
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    34,
+    "\"window_dim\","
+   ]
+  ]
+ },
+ "total_hidden_channels": {
+  "line": 260,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/utils.py",
+    34,
+    "config[\"total_hidden_channels\"],"
+   ],
+   [
+    "views_hydranet/architectures/upsample_interp.py",
+    42,
+    "``base = total_hidden_channels = 32`` the twelve upsample modules hold **246,336** of the"
+   ],
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    40,
+    "\"total_hidden_channels\","
+   ],
+   [
+    "views_hydranet/train/train_model.py",
+    101,
+    "\"total_hidden_channels\","
+   ]
+  ]
+ },
+ "dropout_rate": {
+  "line": 261,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/utils.py",
+    36,
+    "config[\"dropout_rate\"],"
+   ],
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    41,
+    "\"dropout_rate\","
+   ],
+   [
+    "views_hydranet/train/train_model.py",
+    103,
+    "\"dropout_rate\","
+   ]
+  ]
+ },
+ "weight_init": {
+  "line": 262,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/utils.py",
+    205,
+    "if config[\"weight_init\"] == \"xavier_uni\":"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    208,
+    "elif config[\"weight_init\"] == \"kaiming_uni\":"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    211,
+    "elif config[\"weight_init\"] == \"xavier_norm\":"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    216,
+    "f\"Unknown weight_init scheme: '{config['weight_init']}'. \""
+   ]
+  ]
+ },
+ "learning_rate": {
+  "line": 265,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/utils.py",
+    185,
+    "lr=config[\"learning_rate\"],"
+   ],
+   [
+    "views_hydranet/utils/utils_logging.py",
+    206,
+    "print(f\"  Final Learning Rate: {summary['learning_rate']:>12.6e}\")"
+   ],
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    30,
+    "\"learning_rate\","
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    2258,
+    "\"learning_rate\": optimizer.param_groups[0][\"lr\"],"
+   ]
+  ]
+ },
+ "weight_decay": {
+  "line": 266,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/utils.py",
+    187,
+    "weight_decay=config[\"weight_decay\"],"
+   ],
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    31,
+    "\"weight_decay\","
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    111,
+    "# weight_decay=0.0: log_vars are uncertainty estimates, not model weights \u2014"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    128,
+    "optimizer.add_param_group({\"params\": log_var_params, \"weight_decay\": 0.0})"
+   ]
+  ]
+ },
+ "windows_per_lesson": {
+  "line": 267,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/curriculum.py",
+    34,
+    "self.total_steps = config[\"total_lessons\"] * config[\"windows_per_lesson\"]"
+   ],
+   [
+    "views_hydranet/utils/utils_logging.py",
+    165,
+    "windows_per_lesson = config.get(\"windows_per_lesson\", \"?\")"
+   ],
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    33,
+    "\"windows_per_lesson\","
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1533,
+    "n_windows = config.get(\"bn_recal_windows\", config[\"windows_per_lesson\"] * 10)"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1646,
+    "n_windows = n_lessons * int(config[\"windows_per_lesson\"])"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1679,
+    "total_steps = int(config[\"total_lessons\"]) * int(config[\"windows_per_lesson\"])"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1825,
+    "total_iterations = config[\"total_lessons\"] * config[\"windows_per_lesson\"] * (seq_len - 1)"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1946,
+    "for window_idx in range(config[\"windows_per_lesson\"]):"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1948,
+    "global_step_idx = lesson_idx * config[\"windows_per_lesson\"] + window_idx"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1967,
+    "f\"Window {window_idx + 1}/{config['windows_per_lesson']} | \""
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1990,
+    "keep_task_terms=_probe_on and window_idx == config[\"windows_per_lesson\"] - 1,"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    2087,
+    "loss_history_reg.append(lesson_reg / config[\"windows_per_lesson\"])"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    2088,
+    "loss_history_cls.append(lesson_cls / config[\"windows_per_lesson\"])"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    2120,
+    "lesson_per_task, len(_traj_task_cols), config[\"windows_per_lesson\"]"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    2126,
+    "lesson_reg / config[\"windows_per_lesson\"],"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    2127,
+    "lesson_cls / config[\"windows_per_lesson\"],"
+   ]
+  ]
+ },
+ "scheduler": {
+  "line": 268,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/utils.py",
+    190,
+    "if config[\"scheduler\"] == \"WarmupDecay\":"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    192,
+    "scheduler = WarmupDecayLearningRateScheduler("
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    195,
+    "elif config[\"scheduler\"] == \"plateau\":"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    196,
+    "scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer)"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    198,
+    "scheduler = None"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    105,
+    "optimizer, scheduler = choose_scheduler(config, model)"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1148,
+    "\"scheduler\","
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1175,
+    "self.scheduler = scheduler"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1594,
+    "scheduler=ctx.scheduler,"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1778,
+    "scheduler=scheduler,"
+   ],
+   [
+    "views_hydranet/train/train_model.py",
+    73,
+    "model, criterion, optimizer, scheduler = make(config, device)"
+   ]
+  ]
+ },
+ "warmup_steps": {
+  "line": 269,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/warmup_decay_lr_scheduler.py",
+    7,
+    "self.warmup_steps = warmup_steps"
+   ],
+   [
+    "views_hydranet/utils/warmup_decay_lr_scheduler.py",
+    13,
+    "lr = scale * min(step_num ** (-0.5), step_num * self.warmup_steps ** (-1.5))"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    193,
+    "optimizer, d=d, warmup_steps=config[\"warmup_steps\"]"
+   ]
+  ]
+ },
+ "clip_grad_norm": {
+  "line": 270,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    37,
+    "\"clip_grad_norm\","
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    2161,
+    "if config.get(\"clip_grad_norm\"):"
+   ]
+  ]
+ },
+ "clip_grad_max_norm": {
+  "line": 271,
+  "default": "1.0",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    2163,
+    "model.parameters(), max_norm=config.get(\"clip_grad_max_norm\", 1.0)"
+   ]
+  ]
+ },
+ "body": {
+  "line": 288,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    783,
+    "l_reg = self.config.get(\"body\", \"Unknown\")"
+   ],
+   [
+    "views_hydranet/utils/config_initializer.py",
+    12,
+    "from views_hydranet.body.vocabulary import ("
+   ],
+   [
+    "views_hydranet/utils/config_initializer.py",
+    188,
+    "f\"body_nll_denominator={denominator!r} requires body='nll_softplus_truncated_nb' \""
+   ],
+   [
+    "views_hydranet/utils/listwise_level_loss.py",
+    11,
+    "reachable only through ``body='listwise_softplus_point'`` (ADR-081, #633)."
+   ],
+   [
+    "views_hydranet/utils/listwise_level_loss.py",
+    54,
+    "objective is scale-free. The ranking body (``RankingBody`` in ``views_hydranet.body.bodies``)"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    16,
+    "from views_hydranet.body.vocabulary import body_name"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    151,
+    "f\"body={config['body']!r} is a ranking body, which the rule of ADR-082 does \""
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    157,
+    "f\"body={config['body']!r} estimates its target, so every regression target \""
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    163,
+    "f\"body={config['body']!r} estimates its target, but the config has no \""
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    424,
+    "f\"\ud83d\udd22 body={self.config['body']!r} outputs a ranking score, not a count estimate: \""
+   ],
+   [
+    "views_hydranet/utils/model_artifact_fetcher.py",
+    66,
+    "from views_hydranet.body.vocabulary import OLD_BODY_SETTINGS, body_value_for_old_spelling"
+   ],
+   [
+    "views_hydranet/utils/model_artifact_fetcher.py",
+    68,
+    "if \"body\" in arch_config:"
+   ],
+   [
+    "views_hydranet/utils/model_artifact_fetcher.py",
+    84,
+    "restated[\"body\"] = value"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    29,
+    "from views_hydranet.body.vocabulary import body_name"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    58,
+    "# \u26d4 Nothing has been trained with it. Reachable only through body='listwise_softplus_point'."
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    73,
+    "# body='listwise_loggain_softplus_point'."
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    123,
+    "from views_hydranet.body.vocabulary import body_name"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    26,
+    "from views_hydranet.body.vocabulary import body_name"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    100,
+    "(#685). The flag is read from `config[\"body\"]`, which raises if the body is missing or unknown."
+   ],
+   [
+    "views_hydranet/infrastructure/coverage.py",
+    95,
+    "for node in reversed(tree.body):"
+   ],
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    42,
+    "\"body\","
+   ],
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    100,
+    "from views_hydranet.body.vocabulary import body_name"
+   ],
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    123,
+    "body = named.value"
+   ],
+   [
+    "views_hydranet/body/bodies.py",
+    40,
+    "This module imports torch. It is not imported by ``views_hydranet.body.__init__``."
+   ],
+   [
+    "views_hydranet/body/bodies.py",
+    52,
+    "from views_hydranet.body.vocabulary import RANKING_LOSSES"
+   ],
+   [
+    "views_hydranet/body/bodies.py",
+    150,
+    "self.body = body"
+   ],
+   [
+    "views_hydranet/body/bodies.py",
+    156,
+    "return self.body._loss(self.raw, self.activated, target, j, mask)"
+   ],
+   [
+    "views_hydranet/body/bodies.py",
+    302,
+    "from views_hydranet.body.vocabulary import body_name"
+   ],
+   [
+    "views_hydranet/body/bodies.py",
+    319,
+    "f\"No body for body={named.value!r} with the loss {type(criterion_reg).__name__}. The \""
+   ],
+   [
+    "views_hydranet/body/vocabulary.py",
+    107,
+    "err_msg = f\"'body' is required. Declared bodies: {declared} (ADR-081).\""
+   ],
+   [
+    "views_hydranet/body/vocabulary.py",
+    109,
+    "err_msg = f\"body={value!r} is not a declared body. Declared bodies: {declared} (ADR-081).\""
+   ],
+   [
+    "views_hydranet/body/vocabulary.py",
+    123,
+    "f\"{old} {'is' if len(old) == 1 else 'are'} no longer accepted: one setting, 'body', names \""
+   ],
+   [
+    "views_hydranet/body/vocabulary.py",
+    137,
+    "if replacement is not None and \"body\" not in config:"
+   ],
+   [
+    "views_hydranet/body/vocabulary.py",
+    138,
+    "err_msg += f\" These settings trained body={replacement!r}; write that and delete them.\""
+   ],
+   [
+    "views_hydranet/body/vocabulary.py",
+    148,
+    "value = config.get(\"body\")"
+   ],
+   [
+    "views_hydranet/body/__init__.py",
+    1,
+    "\"\"\"The regression bodies as objects (ADR-079). See ``views_hydranet.body.bodies``."
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    28,
+    "from views_hydranet.body.bodies import Body, build_body"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    29,
+    "from views_hydranet.body.vocabulary import body_name"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1341,
+    "body=build_body(config, ctx.criterion_reg),"
+   ],
+   [
+    "views_hydranet/train/train_model.py",
+    132,
+    "from views_hydranet.body.vocabulary import body_name"
+   ],
+   [
+    "views_hydranet/train/train_model.py",
+    135,
+    "config_snapshot[\"body\"] = named.value"
+   ],
+   [
+    "views_hydranet/distributions/family_loss.py",
+    6,
+    "parameters: the distribution body (``views_hydranet.body.bodies``) activates the raw head output"
+   ]
+  ]
+ },
+ "loss_class": {
+  "line": 289,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    784,
+    "l_cls = self.config.get(\"loss_class\", \"Unknown\")"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    150,
+    "if config[\"loss_class\"] == \"weighted_bce\" and isinstance(_pw, (list, tuple)):"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    157,
+    "criterion_class = LOSS_CLASS_REGISTRY[config[\"loss_class\"]][\"factory\"](config, device)"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    160,
+    "f\"Unknown classification loss: '{config['loss_class']}'. \""
+   ],
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    43,
+    "\"loss_class\","
+   ],
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    142,
+    "loss_class = config[\"loss_class\"]"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1111,
+    "loss_class = losses[idx.n_reg :].sum()"
+   ]
+  ]
+ },
+ "loss_class_gamma": {
+  "line": 291,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/utils/utils.py",
+    93,
+    "\"params\": [\"loss_class_alpha\", \"loss_class_gamma\"],"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    96,
+    "gamma=config[\"loss_class_gamma\"],"
+   ]
+  ]
+ },
+ "loss_class_alpha": {
+  "line": 292,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/utils/utils.py",
+    93,
+    "\"params\": [\"loss_class_alpha\", \"loss_class_gamma\"],"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    95,
+    "alpha=config[\"loss_class_alpha\"],"
+   ]
+  ]
+ },
+ "onset_bias_init": {
+  "line": 294,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    100,
+    "onset_bias = config.get(\"onset_bias_init\")"
+   ]
+  ]
+ },
+ "body_supervision": {
+  "line": 302,
+  "default": "'all'",
+  "hits": [
+   [
+    "views_hydranet/utils/config_initializer.py",
+    178,
+    "* ``body_supervision == \"all\"`` \u2014 under ``\"active\"`` the supervision mask IS a positive mask"
+   ],
+   [
+    "views_hydranet/utils/config_initializer.py",
+    197,
+    "f\"body_nll_denominator={denominator!r} requires body_supervision='all' (got \""
+   ],
+   [
+    "views_hydranet/utils/body_supervision.py",
+    19,
+    "* config ``body_supervision='all'``   \u2192 every cell           (old ``none``; loop's own branch)"
+   ],
+   [
+    "views_hydranet/utils/listwise_level_loss.py",
+    56,
+    "``validate_body_supervision_latent`` (``C-193``) refuses ``body_supervision='active'`` for it,"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    139,
+    "validate_body_nll_denominator_pair(_den, _dist, config.get(\"body_supervision\", \"all\"))"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    34,
+    "from views_hydranet.utils.body_supervision import ("
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    37,
+    "from views_hydranet.utils.body_supervision import ("
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    358,
+    "# ADR-065 (Epic #158): the point-body mask now lives in views_hydranet.utils.body_supervision."
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    706,
+    "apply_body_mask = body_supervision == \"active\" and not body.requires_all_cells"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1313,
+    "body_supervision=config.get(\"body_supervision\", \"all\"),"
+   ],
+   [
+    "views_hydranet/distributions/truncated_negative_binomial.py",
+    22,
+    "the caller supplying ``body_supervision='active'`` \u2014 the mask is applied inside the family."
+   ]
+  ]
+ },
+ "onset_lead": {
+  "line": 303,
+  "default": "0",
+  "hits": [
+   [
+    "views_hydranet/utils/body_supervision.py",
+    17,
+    "* ``onset_lead = cessation_lag = 0``  \u2192 per-step positives  (old ``pos_cells``)"
+   ],
+   [
+    "views_hydranet/utils/body_supervision.py",
+    60,
+    "# onset_lead: sup[t] |= active[t + d] for d in 1..onset_lead  (reach to future active)."
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1314,
+    "onset_lead=config.get(\"onset_lead\", 0),"
+   ]
+  ]
+ },
+ "cessation_lag": {
+  "line": 304,
+  "default": "0",
+  "hits": [
+   [
+    "views_hydranet/utils/body_supervision.py",
+    17,
+    "* ``onset_lead = cessation_lag = 0``  \u2192 per-step positives  (old ``pos_cells``)"
+   ],
+   [
+    "views_hydranet/utils/body_supervision.py",
+    65,
+    "# cessation_lag: sup[t] |= active[t - d] for d in 1..cessation_lag  (reach to past active)."
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1315,
+    "cessation_lag=config.get(\"cessation_lag\", 0),"
+   ]
+  ]
+ },
+ "struct_penalty_weight": {
+  "line": 311,
+  "default": "0.0",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    961,
+    "f\"struct_penalty_weight={struct_penalty_weight} requires a distribution \""
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    969,
+    "f\"struct_penalty_weight={struct_penalty_weight} needs one classification \""
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1309,
+    "struct_penalty_weight=config.get(\"struct_penalty_weight\", 0.0) or 0.0,"
+   ]
+  ]
+ },
+ "qs99_weight": {
+  "line": 313,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    1303,
+    "qs99_weight=config.get(\"qs99_weight\"),"
+   ]
+  ]
+ },
+ "qs99_tau": {
+  "line": 314,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    1304,
+    "qs99_tau=config.get(\"qs99_tau\"),"
+   ]
+  ]
+ },
+ "target_weights": {
+  "line": 316,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    1305,
+    "target_weights=config.get(\"target_weights\"),"
+   ]
+  ]
+ },
+ "loss_reg_y_max": {
+  "line": 321,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/utils/utils.py",
+    63,
+    "\"params\": [\"loss_reg_y_max\"],"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    65,
+    "y_max=config[\"loss_reg_y_max\"],"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    76,
+    "\"params\": [\"loss_reg_y_max\"],"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    78,
+    "y_max=config[\"loss_reg_y_max\"],"
+   ],
+   [
+    "views_hydranet/body/bodies.py",
+    207,
+    "required_numbers = (\"loss_reg_y_max\",)"
+   ]
+  ]
+ },
+ "max_forecast_to_training_ratio": {
+  "line": 328,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    161,
+    "elif config.get(\"max_forecast_to_training_ratio\") is None:"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    178,
+    "ratio=self.config[\"max_forecast_to_training_ratio\"],"
+   ]
+  ]
+ },
+ "loss_reg_listwise_transform": {
+  "line": 334,
+  "default": "'exp'",
+  "hits": [
+   [
+    "views_hydranet/utils/listwise_level_loss.py",
+    133,
+    "f\"loss_reg_listwise_transform={name!r} is not implemented. Only {list(TRANSFORMS)} is \""
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    68,
+    "transform=config.get(\"loss_reg_listwise_transform\", \"exp\"),"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    79,
+    "transform=config.get(\"loss_reg_listwise_transform\", \"exp\"),"
+   ],
+   [
+    "views_hydranet/train/train_model.py",
+    146,
+    "config_snapshot[\"loss_reg_listwise_transform\"] = criterion_reg.transform"
+   ]
+  ]
+ },
+ "loss_class_pos_weight": {
+  "line": 337,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/utils/utils.py",
+    104,
+    "pos_weight=config.get(\"loss_class_pos_weight\"),"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    149,
+    "_pw = config.get(\"loss_class_pos_weight\")"
+   ]
+  ]
+ },
+ "forecast_composition": {
+  "line": 341,
+  "default": "'self_zeroed'",
+  "hits": [
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    484,
+    "comp = self.config.get(\"forecast_composition\", \"self_zeroed\")"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    488,
+    "f\"forecast_composition='soft_gate' to have any effect; got \""
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    489,
+    "f\"rollout_feedback={self.rollout_feedback!r}, forecast_composition={comp!r}. \""
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    951,
+    "comp = self.config.get(\"forecast_composition\", \"self_zeroed\")"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    996,
+    "comp = self.config.get(\"forecast_composition\", \"self_zeroed\")"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1582,
+    "composition=self.config.get(\"forecast_composition\", \"self_zeroed\"),"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1320,
+    "forecast_composition=config.get(\"forecast_composition\", \"self_zeroed\"),"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1401,
+    "_composition = config.get(\"forecast_composition\", \"self_zeroed\")"
+   ]
+  ]
+ },
+ "gate_threshold": {
+  "line": 345,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    954,
+    "means, prob[:, :n_reg], comp, self.config.get(\"gate_threshold\")"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1015,
+    "compose_samples(cube, gate, comp, self.config.get(\"gate_threshold\"), generator)"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1024,
+    "cube, gate, comp, self.config.get(\"gate_threshold\"), generator"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1583,
+    "threshold=self.config.get(\"gate_threshold\"),"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1321,
+    "gate_threshold=config.get(\"gate_threshold\"),"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1407,
+    "config.get(\"gate_threshold\"),"
+   ]
+  ]
+ },
+ "body_nll_denominator": {
+  "line": 353,
+  "default": "'positives'",
+  "hits": [
+   [
+    "views_hydranet/utils/config_initializer.py",
+    188,
+    "f\"body_nll_denominator={denominator!r} requires body='nll_softplus_truncated_nb' \""
+   ],
+   [
+    "views_hydranet/utils/config_initializer.py",
+    197,
+    "f\"body_nll_denominator={denominator!r} requires body_supervision='all' (got \""
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    138,
+    "_den = config.get(\"body_nll_denominator\")"
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    141,
+    "resolve_family(_dist, body_nll_denominator=_den)"
+   ],
+   [
+    "views_hydranet/train/train_model.py",
+    155,
+    "if config.get(\"body_nll_denominator\") is not None:"
+   ],
+   [
+    "views_hydranet/train/train_model.py",
+    158,
+    "config_snapshot[\"body_nll_denominator\"] = config.get(\"body_nll_denominator\")"
+   ],
+   [
+    "views_hydranet/distributions/truncated_negative_binomial.py",
+    95,
+    "f\"body_nll_denominator={body_nll_denominator!r} is not valid. \""
+   ],
+   [
+    "views_hydranet/distributions/truncated_negative_binomial.py",
+    100,
+    "self.body_nll_denominator = body_nll_denominator"
+   ],
+   [
+    "views_hydranet/distributions/truncated_negative_binomial.py",
+    151,
+    "if self.body_nll_denominator == \"all_cells\":"
+   ]
+  ]
+ },
+ "emit_distribution": {
+  "line": 363,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    268,
+    "self._emit_distribution = config.get(\"emit_distribution\") or self.output_distribution"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    537,
+    "f\"emit_distribution={self._emit_distribution!r} requires both it and \""
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    545,
+    "f\"emit_distribution={self._emit_distribution!r} emits {emit_n} parameters per \""
+   ]
+  ]
+ },
+ "emit_horizons": {
+  "line": 372,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/utils/prediction_frame_assembler.py",
+    177,
+    "f\"ADR-078: emit_horizons={list(emit_horizons)} names horizon(s) {outside} \""
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    135,
+    "self.emit_horizons: Optional[List[int]] = config.get(\"emit_horizons\")"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    298,
+    "if self.emit_horizons is None and emitted != tuple(range(1, len(months) + 1)):"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    328,
+    "from `self.emit_horizons`. A record assembled from the configuration would agree with the"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    536,
+    "emit_horizons=self.emit_horizons,"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    617,
+    "emit_horizons=self.emit_horizons,"
+   ]
+  ]
+ },
+ "trajectory_log_path": {
+  "line": 386,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    1819,
+    "config.get(\"trajectory_fixed_windows\") if config.get(\"trajectory_log_path\") else None"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1846,
+    "# losses \u2192 CSV. config.trajectory_log_path=None (default) \u21d2 no hooks, no file, byte-unchanged."
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1847,
+    "_traj_path = config.get(\"trajectory_log_path\")"
+   ]
+  ]
+ },
+ "trajectory_shared_grad_probe": {
+  "line": 393,
+  "default": "False",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    1851,
+    "_probe_on = bool(_traj_path) and bool(config.get(\"trajectory_shared_grad_probe\", False))"
+   ]
+  ]
+ },
+ "trajectory_fixed_windows": {
+  "line": 400,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    1819,
+    "config.get(\"trajectory_fixed_windows\") if config.get(\"trajectory_log_path\") else None"
+   ]
+  ]
+ },
+ "loss_normalization": {
+  "line": 409,
+  "default": "'none'",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    679,
+    "``loss_scale`` (#729, ``loss_normalization='initial'``) is one frozen divisor per task, in"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1183,
+    "# #729: the frozen per-task divisors of `loss_normalization='initial'`; None = no division."
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1632,
+    "\"\"\"#729 `loss_normalization='initial'`: each task's mean per-step loss over the dry lessons."
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1808,
+    "if config.get(\"loss_normalization\", \"none\") == \"initial\" and not _bn_recal:"
+   ]
+  ]
+ },
+ "loss_normalization_lessons": {
+  "line": 410,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    1645,
+    "n_lessons = int(config[\"loss_normalization_lessons\"])"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1813,
+    "f\"{config['loss_normalization_lessons']} dry lessons\""
+   ]
+  ]
+ },
+ "rollout_feedback": {
+  "line": 416,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/utils/feedback_field_transforms.py",
+    6,
+    "sampled the two endpoints \u2014 a real field fed back (``rollout_feedback='teacher_forced'``, removed"
+   ],
+   [
+    "views_hydranet/utils/config_initializer.py",
+    121,
+    "f\"rollout_feedback={value!r} is not accepted. Use None (auto), \""
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    278,
+    "rf = config.get(\"rollout_feedback\")"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    282,
+    "self.rollout_feedback = rf"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    283,
+    "if self.rollout_feedback == \"sample\" and self._family is None:"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    285,
+    "\"rollout_feedback='sample' needs a registered distribution family \""
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    485,
+    "if self.rollout_feedback != \"sample\" or comp != \"soft_gate\":"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    487,
+    "\"feedback_length_scale needs rollout_feedback='sample' and \""
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    489,
+    "f\"rollout_feedback={self.rollout_feedback!r}, forecast_composition={comp!r}. \""
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1142,
+    "if self.rollout_feedback == \"sample\""
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1262,
+    "if self.rollout_feedback == \"sample\""
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1354,
+    "if self.rollout_feedback == \"sample\""
+   ]
+  ]
+ },
+ "dump_body_mean": {
+  "line": 432,
+  "default": "False",
+  "hits": [
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    630,
+    "if self.configs.get(\"dump_body_mean\", False):"
+   ]
+  ]
+ },
+ "ss_schedule": {
+  "line": 435,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    1834,
+    "if config.get(\"ss_schedule\") is not None:"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1838,
+    "schedule=config[\"ss_schedule\"],"
+   ]
+  ]
+ },
+ "ss_epsilon_max": {
+  "line": 436,
+  "default": "1.0",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    1839,
+    "epsilon_max=config.get(\"ss_epsilon_max\", 1.0),"
+   ]
+  ]
+ },
+ "ss_feedback": {
+  "line": 440,
+  "default": "'mean'",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    551,
+    "# C-259 validator rejects `ss_feedback='mean'` with a gated composition whenever SS is"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    830,
+    "if ss_backprop_through_feedback and ss_feedback == \"sample\":"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1319,
+    "ss_feedback=config.get(\"ss_feedback\", \"mean\"),"
+   ]
+  ]
+ },
+ "ss_warmup_lessons": {
+  "line": 441,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    1840,
+    "warmup_lessons=config.get(\"ss_warmup_lessons\"),"
+   ]
+  ]
+ },
+ "ss_k": {
+  "line": 442,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    1841,
+    "k=config.get(\"ss_k\"),"
+   ]
+  ]
+ },
+ "ss_reverse": {
+  "line": 448,
+  "default": "False",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    1842,
+    "reverse=config.get(\"ss_reverse\", False),"
+   ]
+  ]
+ },
+ "pushforward_weight": {
+  "line": 453,
+  "default": "0.0",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    1005,
+    "# main teacher-forced loop only \u2014 and at `pushforward_weight == 0.0` the branch is never"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1026,
+    "# reach the `pushforward_weight == 0.0` control, which never enters this branch), but two"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1322,
+    "pushforward_weight=config.get(\"pushforward_weight\", 0.0),"
+   ]
+  ]
+ },
+ "pushforward_detach_state": {
+  "line": 458,
+  "default": "False",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    1323,
+    "pushforward_detach_state=config.get(\"pushforward_detach_state\", False),"
+   ]
+  ]
+ },
+ "ss_backprop_through_feedback": {
+  "line": 459,
+  "default": "False",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    1324,
+    "ss_backprop_through_feedback=config.get(\"ss_backprop_through_feedback\", False),"
+   ]
+  ]
+ },
+ "ss_feedback_grad_clip": {
+  "line": 466,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    1327,
+    "ss_feedback_grad_clip=config.get(\"ss_feedback_grad_clip\"),"
+   ]
+  ]
+ },
+ "total_lessons": {
+  "line": 469,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/curriculum.py",
+    34,
+    "self.total_steps = config[\"total_lessons\"] * config[\"windows_per_lesson\"]"
+   ],
+   [
+    "views_hydranet/utils/utils_logging.py",
+    164,
+    "total_lessons = config.get(\"total_lessons\", \"?\")"
+   ],
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    32,
+    "\"total_lessons\","
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1679,
+    "total_steps = int(config[\"total_lessons\"]) * int(config[\"windows_per_lesson\"])"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1825,
+    "total_iterations = config[\"total_lessons\"] * config[\"windows_per_lesson\"] * (seq_len - 1)"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1920,
+    "for lesson_idx in range(config[\"total_lessons\"]):"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1966,
+    "f\"\ud83d\udc7e Training | Lesson {lesson_idx + 1}/{config['total_lessons']} | \""
+   ]
+  ]
+ },
+ "n_posterior_samples": {
+  "line": 470,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1499,
+    "posterior_D = self.config[\"n_posterior_samples\"]"
+   ]
+  ]
+ },
+ "n_head_samples": {
+  "line": 473,
+  "default": "1",
+  "hits": [
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1500,
+    "posterior_K = self.config.get(\"n_head_samples\", 1)"
+   ],
+   [
+    "views_hydranet/train/train_model.py",
+    154,
+    "config_snapshot[\"n_head_samples\"] = config.get(\"n_head_samples\", 1)"
+   ]
+  ]
+ },
+ "np_seed": {
+  "line": 474,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/volume_sampler.py",
+    48,
+    "seed = config[\"np_seed\"]"
+   ],
+   [
+    "views_hydranet/utils/volume_sampler.py",
+    50,
+    "logger.info(f\"VolumeSampler: Initialized with np_seed={seed}\")"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    584,
+    "np_seed=self.configs[\"np_seed\"], torch_seed=self.configs[\"torch_seed\"]"
+   ],
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    28,
+    "\"np_seed\","
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    91,
+    "if config.get(\"np_seed\") is not None:"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    93,
+    "np_seed=config[\"np_seed\"], torch_seed=config.get(\"torch_seed\")"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1590,
+    "ReproducibilityGate.lock_entropy(np_seed=dropout_seed, torch_seed=dropout_seed)"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1743,
+    "ReproducibilityGate.lock_entropy(np_seed=config[\"np_seed\"], torch_seed=config[\"torch_seed\"])"
+   ],
+   [
+    "views_hydranet/train/train_model.py",
+    121,
+    "config_snapshot[\"np_seed\"] = config.get(\"np_seed\")"
+   ]
+  ]
+ },
+ "torch_seed": {
+  "line": 475,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1141,
+    "torch.Generator(device=\"cpu\").manual_seed(int(self.config[\"torch_seed\"]) + sample_idx)"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1159,
+    "int(self.config[\"torch_seed\"]), _FB_CORRELATED_SEED_NAMESPACE, sample_idx"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1167,
+    "int(self.config[\"torch_seed\"]), _FB_GATE_PROBE_SEED_NAMESPACE, sample_idx"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1170,
+    "seed = int(self.config[\"torch_seed\"])"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1540,
+    "int(self.config[\"torch_seed\"])"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    584,
+    "np_seed=self.configs[\"np_seed\"], torch_seed=self.configs[\"torch_seed\"]"
+   ],
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    29,
+    "\"torch_seed\","
+   ],
+   [
+    "views_hydranet/infrastructure/reproducibility_gate.py",
+    70,
+    "torch_seed = np_seed"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    93,
+    "np_seed=config[\"np_seed\"], torch_seed=config.get(\"torch_seed\")"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1590,
+    "ReproducibilityGate.lock_entropy(np_seed=dropout_seed, torch_seed=dropout_seed)"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1743,
+    "ReproducibilityGate.lock_entropy(np_seed=config[\"np_seed\"], torch_seed=config[\"torch_seed\"])"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1925,
+    "ctx, _fixed_set, config, dropout_seed=int(config[\"torch_seed\"])"
+   ],
+   [
+    "views_hydranet/train/train_model.py",
+    120,
+    "config_snapshot[\"torch_seed\"] = config.get(\"torch_seed\")"
+   ]
+  ]
+ },
+ "sampling_strategy": {
+  "line": 477,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/volume_sampler.py",
+    52,
+    "strategy_name = config[\"sampling_strategy\"]"
+   ],
+   [
+    "views_hydranet/utils/volume_sampler.py",
+    56,
+    "f\"Unknown sampling_strategy='{strategy_name}'. \""
+   ]
+  ]
+ },
+ "sampling_alpha": {
+  "line": 478,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/utils/sampling_strategies.py",
+    39,
+    "alpha = config[\"sampling_alpha\"]"
+   ],
+   [
+    "views_hydranet/utils/sampling_strategies.py",
+    103,
+    "\"power_law\": {\"fn\": select_anchor_power_law, \"params\": [\"sampling_alpha\"]},"
+   ]
+  ]
+ },
+ "sampling_temperature": {
+  "line": 479,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/utils/sampling_strategies.py",
+    62,
+    "tau = config[\"sampling_temperature\"]"
+   ],
+   [
+    "views_hydranet/utils/sampling_strategies.py",
+    104,
+    "\"boltzmann\": {\"fn\": select_anchor_boltzmann, \"params\": [\"sampling_temperature\"]},"
+   ]
+  ]
+ },
+ "sampling_steepness": {
+  "line": 480,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/utils/sampling_strategies.py",
+    85,
+    "steepness = config[\"sampling_steepness\"]"
+   ],
+   [
+    "views_hydranet/utils/sampling_strategies.py",
+    105,
+    "\"sigmoid\": {\"fn\": select_anchor_sigmoid, \"params\": [\"sampling_steepness\"]},"
+   ]
+  ]
+ },
+ "min_events": {
+  "line": 483,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/curriculum.py",
+    42,
+    "self.min_events = config[\"min_events\"]"
+   ],
+   [
+    "views_hydranet/utils/volume_sampler.py",
+    60,
+    "self.min_events = config[\"min_events\"]"
+   ],
+   [
+    "views_hydranet/utils/volume_sampler.py",
+    75,
+    "activity, threshold, self.min_events, self.rng, self.config"
+   ]
+  ]
+ },
+ "slope_ratio": {
+  "line": 484,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/curriculum.py",
+    40,
+    "self.slope_ratio = config[\"slope_ratio\"]"
+   ],
+   [
+    "views_hydranet/utils/curriculum.py",
+    85,
+    "b = (-self.max_ratio + self.min_ratio) / (self.total_steps * self.slope_ratio)"
+   ]
+  ]
+ },
+ "roof_ratio": {
+  "line": 485,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/curriculum.py",
+    41,
+    "self.roof_ratio = config[\"roof_ratio\"]"
+   ],
+   [
+    "views_hydranet/utils/curriculum.py",
+    91,
+    "ratio = min(ratio, self.max_ratio * self.roof_ratio)"
+   ],
+   [
+    "views_hydranet/utils/utils_logging.py",
+    168,
+    "roof_ratio = config.get(\"roof_ratio\", 0.0)"
+   ]
+  ]
+ },
+ "max_ratio": {
+  "line": 486,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/curriculum.py",
+    38,
+    "self.max_ratio = config[\"max_ratio\"]"
+   ],
+   [
+    "views_hydranet/utils/curriculum.py",
+    85,
+    "b = (-self.max_ratio + self.min_ratio) / (self.total_steps * self.slope_ratio)"
+   ],
+   [
+    "views_hydranet/utils/curriculum.py",
+    88,
+    "ratio = self.max_ratio + b * global_step_idx"
+   ],
+   [
+    "views_hydranet/utils/curriculum.py",
+    91,
+    "ratio = min(ratio, self.max_ratio * self.roof_ratio)"
+   ],
+   [
+    "views_hydranet/utils/utils_logging.py",
+    166,
+    "max_ratio = config.get(\"max_ratio\", 0.0)"
+   ]
+  ]
+ },
+ "min_ratio": {
+  "line": 487,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/curriculum.py",
+    37,
+    "self.min_ratio = config[\"min_ratio\"]"
+   ],
+   [
+    "views_hydranet/utils/curriculum.py",
+    85,
+    "b = (-self.max_ratio + self.min_ratio) / (self.total_steps * self.slope_ratio)"
+   ],
+   [
+    "views_hydranet/utils/curriculum.py",
+    92,
+    "ratio = max(ratio, self.min_ratio)"
+   ],
+   [
+    "views_hydranet/utils/utils_logging.py",
+    167,
+    "min_ratio = config.get(\"min_ratio\", 0.0)"
+   ]
+  ]
+ },
+ "feedback_clamp_log1p": {
+  "line": 488,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    250,
+    "self.feedback_clamp = self._parse_feedback_clamp(config.get(\"feedback_clamp_log1p\"))"
+   ]
+  ]
+ },
+ "min_free_disk_gb": {
+  "line": 497,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    588,
+    "assert_disk_headroom(self.configs.get(\"min_free_disk_gb\"))"
+   ]
+  ]
+ },
+ "max_posterior_cube_gb": {
+  "line": 507,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1511,
+    "budget_gb=self.config.get(\"max_posterior_cube_gb\"),"
+   ]
+  ]
+ },
+ "static_channels": {
+  "line": 517,
+  "default": "list()",
+  "hits": [
+   [
+    "views_hydranet/utils/curriculum.py",
+    47,
+    "# from config['static_channels'] (the same source from_df uses to populate the statics)."
+   ],
+   [
+    "views_hydranet/utils/curriculum.py",
+    50,
+    "static_channels = config.get(\"static_channels\", [])"
+   ],
+   [
+    "views_hydranet/utils/static_channels.py",
+    3,
+    "A static channel is declared in ``config['static_channels']`` (never in ``features``/targets),"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    139,
+    "static_channels = config.get(\"static_channels\", [])"
+   ],
+   [
+    "views_hydranet/utils/volume_handler.py",
+    250,
+    "from views_hydranet.utils.static_channels import ("
+   ],
+   [
+    "views_hydranet/utils/utils.py",
+    38,
+    "n_static_channels=len(config.get(\"static_channels\", [])),  # ADR-061 top-skip"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1106,
+    "static_indices = [feature_names.index(s) for s in self.config.get(\"static_channels\", [])]"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    142,
+    "static_channels = config.get(\"static_channels\") or []  # ADR-060: input-only channels"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    305,
+    "statics = set(config.get(\"static_channels\") or [])"
+   ],
+   [
+    "views_hydranet/train/train_model.py",
+    112,
+    "config_snapshot[\"static_channels\"] = config.get(\"static_channels\", [])"
+   ]
+  ]
+ },
+ "freeze_multitask_balancer": {
+  "line": 528,
+  "default": "False",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    120,
+    "if config.get(\"freeze_multitask_balancer\", False):"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    2001,
+    "# (`freeze_multitask_balancer=True` pins log_vars at 0, so every term is >= 0)"
+   ]
+  ]
+ },
+ "rollout_horizon": {
+  "line": 537,
+  "default": "1",
+  "hits": []
+ },
+ "sweep": {
+  "line": 548,
+  "default": "False",
+  "hits": [
+   [
+    "views_hydranet/utils/gate_field_structure.py",
+    140,
+    "sweep = {}"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    492,
+    "is_sweep = self.configs.get(\"sweep\", False)"
+   ]
+  ]
+ },
+ "input_noise_dropout": {
+  "line": 556,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    1291,
+    "_input_noise = config.get(\"input_noise_dropout\") if training_augmentation else None"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    1334,
+    "input_noise_dropout=_input_noise,"
+   ]
+  ]
+ },
+ "random_flips": {
+  "line": 557,
+  "default": "True",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    1228,
+    "if config.get(\"random_flips\") and training_augmentation:"
+   ]
+  ]
+ },
+ "bn_recalibrate": {
+  "line": 563,
+  "default": "True",
+  "hits": [
+   [
+    "views_hydranet/train/training_engine.py",
+    1529,
+    "6/6 bad seeds GOOD and preserves 2/2 good. Disable with config['bn_recalibrate'] = False."
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    2212,
+    "# `config.get(\"bn_recalibrate\")` return None for any caller passing a plain dict \u2014 every test"
+   ],
+   [
+    "views_hydranet/train/training_engine.py",
+    2217,
+    "if config.get(\"bn_recalibrate\", True) and not _bn_recal:"
+   ]
+  ]
+ },
+ "require_cuda": {
+  "line": 569,
+  "default": "False",
+  "hits": [
+   [
+    "views_hydranet/utils/utils_logging.py",
+    39,
+    "f\"require_cuda=True but the device for {run_type} is {device.type!r}: \""
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    472,
+    "self.device, \"training\", require_cuda=bool(self.configs.get(\"require_cuda\", False))"
+   ],
+   [
+    "views_hydranet/manager/hydranet_manager.py",
+    580,
+    "self.device, eval_type, require_cuda=bool(self.configs.get(\"require_cuda\", False))"
+   ]
+  ]
+ },
+ "freeze_recurrent": {
+  "line": 576,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/utils/feedback_field_transforms.py",
+    94,
+    "# with freeze_recurrent='cell' it bounds the prize of the whole #324 epic for ~1 GPU-hour."
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    68,
+    "# See HydraNetInference.freeze_recurrent / blend_recurrent_state."
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    69,
+    "self.freeze_recurrent: Optional[str] = config.get(\"freeze_recurrent\")"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    79,
+    "if self.freeze_recurrent is not None and _weight is None:"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    91,
+    "# override the comment above sanctions. A driver that sets `orchestrator.freeze_recurrent`"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    99,
+    "\"InferenceOrchestrator: freeze_recurrent=%r from config (weight=%s). A driver may \""
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    102,
+    "self.freeze_recurrent,"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    503,
+    "freeze_recurrent=self.freeze_recurrent,"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    585,
+    "freeze_recurrent=self.freeze_recurrent,"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    312,
+    "# under the treatment's name. Say `freeze_recurrent=None` for the control."
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    315,
+    "f\"freeze_recurrent={freeze_recurrent!r} with freeze_recurrent_weight=0.0 is \""
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    319,
+    "\"freeze_recurrent=None for the control, or a weight > 0 to clamp.\""
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    323,
+    "self.freeze_recurrent = freeze_recurrent"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    330,
+    "if self.freeze_recurrent is not None:"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    332,
+    "\"\ud83e\uddca HydraNetInference: recurrent state CLAMPED \u2014 freeze_recurrent=%r, weight=%s \""
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    334,
+    "self.freeze_recurrent,"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1247,
+    "if self.freeze_recurrent:"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1339,
+    "if self.freeze_recurrent:"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1341,
+    "h_tt, state_anchor, self.freeze_recurrent, self.freeze_recurrent_weight"
+   ]
+  ]
+ },
+ "freeze_recurrent_weight": {
+  "line": 587,
+  "default": "1.0",
+  "hits": [
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    78,
+    "_weight = config.get(\"freeze_recurrent_weight\")"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    88,
+    "self.freeze_recurrent_weight: float = 1.0 if _weight is None else _weight"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    103,
+    "self.freeze_recurrent_weight,"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    504,
+    "freeze_recurrent_weight=self.freeze_recurrent_weight,"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    586,
+    "freeze_recurrent_weight=self.freeze_recurrent_weight,"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    313,
+    "if freeze_recurrent is not None and freeze_recurrent_weight == 0.0:"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    315,
+    "f\"freeze_recurrent={freeze_recurrent!r} with freeze_recurrent_weight=0.0 is \""
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    324,
+    "self.freeze_recurrent_weight = freeze_recurrent_weight"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    335,
+    "self.freeze_recurrent_weight,"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    1341,
+    "h_tt, state_anchor, self.freeze_recurrent, self.freeze_recurrent_weight"
+   ]
+  ]
+ },
+ "diagnostic_visualizations": {
+  "line": 588,
+  "default": "False",
+  "hits": [
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    73,
+    "self.active = config.get(\"diagnostic_visualizations\", False)"
+   ],
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    61,
+    "{\"diagnostic_visualizations\": False}"
+   ],
+   [
+    "views_hydranet/utils/hydranet_inference.py",
+    499,
+    "self.viz = visualizer or VisualDiagnostics({\"diagnostic_visualizations\": False})"
+   ]
+  ]
+ },
+ "evaluation_mode": {
+  "line": 591,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    449,
+    "if self.config.get(\"evaluation_mode\") == \"point\":"
+   ]
+  ]
+ },
+ "aggregate_method": {
+  "line": 600,
+  "default": "REQUIRED",
+  "hits": [
+   [
+    "views_hydranet/utils/inference_orchestrator.py",
+    450,
+    "pred_handler = pred_handler.collapse_to_point(method=self.config[\"aggregate_method\"])"
+   ]
+  ]
+ },
+ "model_time_stamp": {
+  "line": 610,
+  "default": "None",
+  "hits": [
+   [
+    "views_hydranet/utils/visual_diagnostics.py",
+    81,
+    "config_ts = config.get(\"model_time_stamp\")"
+   ]
+  ]
+ }
+}
