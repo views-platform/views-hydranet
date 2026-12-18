@@ -32,13 +32,17 @@ def pytest_collection_modifyitems(config, items):
 
 
 def trained_on(model, config, run_type=None):
-    """Give a hand-built model the record a trained model carries (#695).
+    """Give a hand-built model the record a trained model carries (#695, #724).
 
-    A trained model carries the first and last month it was trained on, and evaluation and
-    forecasting refuse a model without them. A test that builds its model by hand, or mocks it,
-    states here that it was trained on the training months of its run type's partition entry.
+    A trained model carries the first and last month it was trained on and its body, and
+    evaluation and forecasting refuse a model without them. A test that builds its model by hand,
+    or mocks it, states here that it was trained with its config's body, on the training months
+    of its run type's partition entry.
     """
     model.train_months = tuple(config[run_type or config["run_type"]]["train"])
+    # #724: a trained model also carries the body it was trained with, and a run refuses a model
+    # that carries another one or none.
+    model.body = config["body"]
     return model
 
 

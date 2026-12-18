@@ -176,9 +176,8 @@ class ModelArtifactFetcher:
         logger.debug(f"Retriever: Loading artifact from {path_model_artifact}")
         config_sidecar = path_model_artifact.with_suffix(".pt.config.json")
         if config_sidecar.exists():
-            arch_config = body_record_from_old_sidecar(
-                json.loads(config_sidecar.read_text()), path_model_artifact.name
-            )
+            record = json.loads(config_sidecar.read_text())
+            arch_config = body_record_from_old_sidecar(record, path_model_artifact.name)
             factory = self._model_factory or self._default_model_factory()
             model = factory(arch_config, torch.device("cpu"))
             state_dict = torch.load(path_model_artifact, map_location="cpu", weights_only=True)
@@ -191,6 +190,11 @@ class ModelArtifactFetcher:
             recorded = arch_config.get("train_months")
             if recorded is not None:
                 model.train_months = tuple(recorded) if isinstance(recorded, list) else recorded
+            # #724: the body the record ITSELF states. A record from before #633 states none; its
+            # head was rebuilt above from a guess, and a guess is not put on the model.
+            # `HydranetManager._refuse_another_body` refuses a model that carries no body.
+            if "body" in record:
+                model.body = record["body"]
         else:
             logger.warning(
                 f"Retriever: No config sidecar for {path_model_artifact.name} — "

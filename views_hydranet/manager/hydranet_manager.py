@@ -343,6 +343,39 @@ class HydranetManager(ForecastingModelManager):
             raise ValueError(err_msg)
         return int(record[0]), int(record[1])
 
+    def _refuse_another_body(self, model: Any) -> None:
+        """Stop when the model was built and trained with another body than this run's config.
+
+        The network is built from the model's own record, while this run decides from its config
+        whether the forecast is converted back to counts and whether the size limit of ADR-082
+        applies. The mean-squared-error body and the ranking bodies have the same head shape, so
+        without this check a ranking model's scores were delivered as deaths (#724).
+
+        ``training_loop`` puts the body on the model; ``ModelArtifactFetcher`` puts it back from a
+        saved model's record. A model that carries none is refused, not guessed: such a record is
+        from before 2026-11-20.
+        """
+        recorded = getattr(model, "body", None)
+        configured = self.configs["body"]
+        if not isinstance(recorded, str) or not recorded:
+            err_msg = (
+                f"The model does not record the body it was trained with (found: {recorded!r}), "
+                f"so it cannot be checked against this run's body={configured!r}. A model saved "
+                "before 2026-11-20 has no such record: train it again."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        if recorded != configured:
+            err_msg = (
+                f"The model was trained with body={recorded!r}, another body than this run's "
+                f"config names (body={configured!r}). The network would be built for one body "
+                "and its output read as the other's: a score delivered as a count, or the "
+                "reverse (views-hydranet#724). Use the config the model was trained with, or "
+                "train a model for this config."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+
     def _months_reaching(self, handler: "VolumeHandler", month: int, what: str) -> np.ndarray:
         """The months the volume holds. Stops unless the last one is ``month``.
 
@@ -599,6 +632,7 @@ class HydranetManager(ForecastingModelManager):
         # and the months the data actually holds, on every path: a saved model, the streaming
         # path, a forecast, and a model handed over in memory by a sweep.
         trained = self._trained_months(model)
+        self._refuse_another_body(model)
         if forecast:
             handler, scaler, origins = self._forecast_origin(viz, trained)
         else:

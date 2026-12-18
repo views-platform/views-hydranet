@@ -1912,6 +1912,28 @@ class HydraNetConfig(BaseModel):
                 raise ValueError(err_msg)
         return self
 
+    @model_validator(mode="after")
+    def reject_mean_feedback_for_a_distribution_body(self) -> "HydraNetConfig":
+        """A distribution body feeds back a draw, never its mean (ADR-070; issue #732).
+
+        Feeding back the mean made the forecast grow over the 36 months in 9 of 9 arms (ADR-070).
+        Until 2026-12-18 the field's own comment said the value "must stay 'sample'" while the
+        config accepted 'mean'. Placed after `validate_scheduled_sampling_params` on purpose: a
+        config with scheduled sampling on is still told about C-259 first.
+        """
+        from views_hydranet.distributions import family_names
+
+        if self.rollout_feedback == "mean" and self.body_distribution in family_names():
+            err_msg = (
+                f"rollout_feedback='mean' is not accepted for body={self.body!r}. A distribution "
+                "body feeds back a draw from the distribution: set rollout_feedback to 'sample', "
+                "or leave it unset (it then resolves to 'sample' for this body). Feeding back "
+                "the mean makes the forecast grow over the horizon (ADR-070)."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        return self
+
     # --- Dict-compatibility layer (gradual migration from config["key"]) ---
 
     def __getitem__(self, key: str) -> Any:

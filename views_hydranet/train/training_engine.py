@@ -2219,6 +2219,9 @@ def training_loop(
     # record rather than with a wrong one.
     if not _bn_recal:
         model.train_months = (first_month, last_month)
+    # #724: the body this model's head was built for. Evaluation and forecasting compare it with
+    # the body of their own config, and refuse a model that carries another one or none.
+    model.body = body_name(config).value
 
     # (the trajectory CSV is closed by _traj_cleanup on every exit path, including exceptions)
 
