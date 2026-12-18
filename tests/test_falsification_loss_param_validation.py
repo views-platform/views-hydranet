@@ -59,7 +59,8 @@ class TestF5_CICFieldCountDrift:
         # #695 / #698 (2026-12-12): +calibration, +validation, +forecasting (the partition table,
         # declared instead of riding on extra="allow") -> 102
         # 2026-12-14 (ADR-082, #715): +1 `max_forecast_to_training_ratio` -> 103
-        CIC_CLAIMED_COUNT = 103
+        # 2026-12-18 (#769, story #782): -1 `feedback_clamp_log1p`, removed -> 102
+        CIC_CLAIMED_COUNT = 102
         actual = len(HydraNetConfig.model_fields)
         assert actual == CIC_CLAIMED_COUNT, (
             f"CIC §3 claims {CIC_CLAIMED_COUNT} fields but HydraNetConfig has {actual}. "

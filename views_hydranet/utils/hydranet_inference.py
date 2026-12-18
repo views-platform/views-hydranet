@@ -244,10 +244,6 @@ class HydraNetInference:
 
         self.model: Module = model
         self.config = config
-        # C-113: optional in-domain feedback clamp (per-target log1p ceiling).
-        # Bounds ONLY the autoregressive feedback copy, never an emitted prediction.
-        # None (default) => no behavior change. See reports/preanalysis_feedback_clamp.md.
-        self.feedback_clamp = self._parse_feedback_clamp(config.get("feedback_clamp_log1p"))
         # The model carries the body it was built for (#100). A model unpickled without a sidecar
         # never passed `choose_model`, so the body is checked here as well (issue #628).
         self.output_distribution = getattr(model, "output_distribution", "standard")
@@ -549,51 +545,6 @@ class HydraNetInference:
             )
             logger.error(err_msg)
             raise ValueError(err_msg)
-
-    def _parse_feedback_clamp(self, raw):
-        """Validate the per-target log1p feedback ceiling (C-113). None => disabled.
-
-        Fail-loud (no silent correction): must be a non-empty list of positive
-        floats whose length matches regression_targets. Returns a broadcastable
-        [1, C, 1, 1] float32 tensor, or None.
-        """
-        if raw is None:
-            return None
-        if not isinstance(raw, (list, tuple)) or len(raw) == 0:
-            err_msg = (
-                "feedback_clamp_log1p must be a non-empty list of positive floats "
-                f"(one per regression target) or None; got {raw!r}."
-            )
-            logger.error(err_msg)
-            raise ValueError(err_msg)
-        vals = [float(v) for v in raw]
-        if any(v <= 0 for v in vals):
-            err_msg = f"feedback_clamp_log1p values must be positive (log1p space); got {vals}."
-            logger.error(err_msg)
-            raise ValueError(err_msg)
-        n_targets = len(self.config.get("regression_targets", []))
-        if n_targets and len(vals) != n_targets:
-            err_msg = (
-                f"feedback_clamp_log1p has {len(vals)} entries but there are "
-                f"{n_targets} regression_targets; provide one ceiling per target."
-            )
-            logger.error(err_msg)
-            raise ValueError(err_msg)
-        return torch.tensor(vals, dtype=torch.float32).view(1, len(vals), 1, 1)
-
-    def _clamp_feedback(self, t0_autoreg: torch.Tensor) -> torch.Tensor:
-        """Bound the fed-back prediction to the per-target in-domain ceiling (C-113).
-
-        Clamps ONLY the autoregressive feedback copy — never an emitted prediction —
-        to keep the next-step input within the log1p training range and break the
-        runaway ratchet (violet's free-running map settles at log ~40 -> expm1 ~1e17;
-        see reports/results_io_gain_diagnostic.md). Only the upper bound is applied
-        (ReLU already provides the >=0 floor). Identity when the clamp is unset.
-        """
-        if self.feedback_clamp is None:
-            return t0_autoreg
-        ceiling = self.feedback_clamp.to(device=t0_autoreg.device, dtype=t0_autoreg.dtype)
-        return torch.minimum(t0_autoreg, ceiling)
 
     def _real_dynamic(self, full_tensor, model_in_indices, n_dyn: int, step: int):
         """The REAL dynamic channels at ``step``, log1p space: month ``step`` of the input,
@@ -958,7 +909,12 @@ class HydraNetInference:
         return reg  # standard: identity (reg is already the log1p-space point prediction)
 
     def _sample_feedback(
-        self, reg: torch.Tensor, prob: torch.Tensor, generator: "torch.Generator"
+        self,
+        reg: torch.Tensor,
+        prob: torch.Tensor,
+        generator: "torch.Generator",
+        *,
+        context: str = "",
     ) -> torch.Tensor:
         """H-SAMPLE (EXP-2): one seeded, gate-COMPOSED family draw/cell → log1p, for AR feedback.
 
@@ -1025,7 +981,10 @@ class HydraNetInference:
                 )
             draws = cube.squeeze(-1).permute(0, 3, 1, 2)  # -> [B, n_reg, H, W]
         # log1p emit space, on the model device
-        return torch.log1p(draws.clamp(min=0.0)).to(reg.device)
+        # A draw that is negative or not finite stops the run here (#769); it is not set to zero.
+        from views_hydranet.distributions.sampling import log1p_of_fed_back_draws
+
+        return log1p_of_fed_back_draws(draws, context=context).to(reg.device)
 
     def _finalize_ar_forensic(
         self,
@@ -1258,7 +1217,12 @@ class HydraNetInference:
                 # (`dump_body_mean`, EXPERIMENTAL, #690) does not reach this line: it only reads
                 # the parameters after the pass has finished.
                 feedback_mag = (
-                    self._sample_feedback(output.reg, t1_pred_class, fb_gen)
+                    self._sample_feedback(
+                        output.reg,
+                        t1_pred_class,
+                        fb_gen,
+                        context=f"forecast, draw for step {t - origin + 1}",
+                    )
                     if self.rollout_feedback == "sample"
                     else t1_pred
                 )
@@ -1296,14 +1260,12 @@ class HydraNetInference:
 
             else:
                 # 3. AUTOREGRESSION: Pred[k] -> Pred[k+1]
-                # C-113: clamp ONLY the fed-back copy to the in-domain ceiling; the
-                # emitted prediction (appended below) is never capped.
-                # H-SAMPLE: feed back the previous step's chosen copy (mean default / sample).
+                # H-SAMPLE: feed back the previous step's chosen copy (mean default / sample),
+                # as it is. The optional cap on this value was removed on 2026-12-18 (#769).
                 fb = feedback_mag
-                t0_autoreg = self._clamp_feedback(fb.detach())
+                t0_autoreg = fb.detach()
                 # ADR-060 I3: re-attach the geometry-constant static channels to the feedback,
-                # matching the [dynamic ⧺ static] model-input order. The clamp bounds only the
-                # 3 dynamic prediction channels; statics are never clamped. Empty => unchanged.
+                # matching the [dynamic ⧺ static] model-input order. Empty => unchanged.
                 if static_indices:
                     t0_autoreg = torch.cat(
                         [t0_autoreg, full_tensor[:, origin, static_indices, :, :]], dim=1
@@ -1350,7 +1312,12 @@ class HydraNetInference:
                 t1_pred = self._emit_magnitude(t1_pred, t1_pred_class)  # #101: hurdle-NB E[y]
                 # H-SAMPLE: update the fed-back copy for the NEXT step (sample or mean).
                 feedback_mag = (
-                    self._sample_feedback(output.reg, t1_pred_class, fb_gen)
+                    self._sample_feedback(
+                        output.reg,
+                        t1_pred_class,
+                        fb_gen,
+                        context=f"forecast, draw for step {t - origin + 1}",
+                    )
                     if self.rollout_feedback == "sample"
                     else t1_pred
                 )

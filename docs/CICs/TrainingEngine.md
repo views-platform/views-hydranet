@@ -278,7 +278,8 @@ config["ss_feedback"] = "sample"   # MUST match inference feedback for parity (C
   consumption. `tests/test_reproducibility_gate.py`.
 - **🟥 Red — failure modes:** `tests/test_training_engine.py::TestRed` (NaN weights ⇒ non-finite
   loss, not silent continuation); `tests/test_optimization_gate.py`;
-  `tests/test_balancer_freeze.py` (C-113 bisect); `tests/test_feedback_clamp.py`.
+  `tests/test_balancer_freeze.py` (C-113 bisect); `tests/test_broken_draw_stops_the_run.py`
+  (a draw that is negative or not finite stops the run, #751/#769).
 
 ---
 

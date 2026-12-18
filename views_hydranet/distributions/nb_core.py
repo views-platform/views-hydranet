@@ -15,9 +15,12 @@ vectorised Marsaglia-Tsang Gamma on ``torch.randn``/``torch.rand`` (both take a 
 
 from __future__ import annotations
 
+import logging
 import math
 
 import torch
+
+logger = logging.getLogger(__name__)
 
 _EPS = 1e-6
 
@@ -108,6 +111,17 @@ def _standard_gamma(
     return torch.where(low, out * boost ** (1.0 / conc), out)
 
 
+def _refuse_broken_draw(what: str, mu: torch.Tensor, theta: torch.Tensor) -> None:
+    """Log and raise for a count draw that cannot be a count (ADR-008, ADR-082)."""
+    err_msg = (
+        f"A count draw is broken: {what}. Largest mean handed in {mu.max().item()!r}, smallest "
+        f"dispersion {theta.min().item()!r}. The body's parameters have run away. Nothing is "
+        "bounded or replaced (ADR-082, views-hydranet#751)."
+    )
+    logger.error(err_msg)
+    raise RuntimeError(err_msg)
+
+
 class NBCore:
     """Stateless helpers over an NB parameterised by per-cell ``(mu, theta)``."""
 
@@ -164,4 +178,25 @@ class NBCore:
         rate = (theta / mu).unsqueeze(-1).expand(shape)
         gamma = _standard_gamma(conc.contiguous(), generator)  # Gamma(theta, 1)
         lam = (gamma / rate).clamp_min(0.0)  # Gamma(theta, theta/mu) -> mean mu
-        return torch.poisson(lam, generator=generator)
+        # A count draw is a whole number >= 0. Two ways it breaks, both meaning that the body's
+        # parameters have run away (#751):
+        #   - the rate is not a finite number (torch then raises a message of its own);
+        #   - the rate is above about 9.2e18, where `torch.poisson` returns about -9.22e18.
+        # Neither is bounded or replaced (ADR-082): the run stops here, before the truncated
+        # family's floor or the feedback could turn the value into an ordinary number.
+        if not bool(torch.isfinite(lam).all()):
+            _refuse_broken_draw(
+                f"{int((~torch.isfinite(lam)).sum())} of {lam.numel()} Poisson rates are not "
+                "finite",
+                mu,
+                theta,
+            )
+        out = torch.poisson(lam, generator=generator)
+        if not bool((out >= 0).all()):
+            _refuse_broken_draw(
+                f"{int((~(out >= 0)).sum())} of {out.numel()} draws are negative (smallest "
+                f"{out.min().item()!r}): the Poisson draw overflows above a rate of about 9.2e18",
+                mu,
+                theta,
+            )
+        return out

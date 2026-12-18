@@ -528,7 +528,9 @@ def _biopsy_forecast_label(composition):
     return f"FORECAST log1p({composition}(E[y], gate))"
 
 
-def _family_feedback_log1p(reg, family, mode, gate, composition, threshold, generator=None):
+def _family_feedback_log1p(
+    reg, family, mode, gate, composition, threshold, generator=None, *, context: str = ""
+):
     """EXP-4 (GTF): the per-target log1p feedback for scheduled sampling with a family head.
 
     'mean' => log1p(composed E[y]) (fixes the legacy ss path, which fed raw n_params
@@ -578,7 +580,9 @@ def _family_feedback_log1p(reg, family, mode, gate, composition, threshold, gene
         g = gate[:, :n_reg].permute(0, 2, 3, 1)  # [B,H,W,n_reg]
         cube = compose_samples(cube, g, composition, threshold, generator)
         draws = cube.squeeze(-1).permute(0, 3, 1, 2)  # -> [B, n_reg, H, W]
-    return torch.log1p(draws.clamp(min=0.0))
+    from views_hydranet.distributions.sampling import log1p_of_fed_back_draws
+
+    return log1p_of_fed_back_draws(draws, context=context)
 
 
 def _attach_feedback_grad_clip(
@@ -825,7 +829,13 @@ def _process_sequence(
             if family is not None:
                 gate_p = torch.sigmoid(t1_pred_class)
                 fed = _family_feedback_log1p(
-                    t1_pred, family, ss_feedback, gate_p, forecast_composition, gate_threshold
+                    t1_pred,
+                    family,
+                    ss_feedback,
+                    gate_p,
+                    forecast_composition,
+                    gate_threshold,
+                    context=f"training, scheduled-sampling draw at step {i} of the window",
                 )
                 if ss_backprop_through_feedback and ss_feedback == "sample":
                     # STRAIGHT-THROUGH. A DRAW is not reparameterised: d(draw)/d(params) is exactly
@@ -1053,6 +1063,7 @@ def _process_sequence(
                 torch.sigmoid(t1_pred_class),
                 forecast_composition,
                 gate_threshold,
+                context=f"training, pushforward draw at step {i} of the window",
             ).detach()
             # The fed field stands in for t+1, so its static channels come from t1, matching how
             # the main path pairs `dyn_input` with its own `t0`. A no-op while statics are
