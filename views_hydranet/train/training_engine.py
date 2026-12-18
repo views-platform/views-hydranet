@@ -1219,6 +1219,10 @@ def train(
     device = ctx.device
     viz = ctx.viz
     forensics = ctx.forensics
+    # Diagnostics run only when they are switched on (#757). `viz` is always an object, and an
+    # inactive one is truthy, so `if viz` alone ran the midpoint biopsy on every window and threw
+    # the result away. An empty `stage_label` still means "forward only".
+    diagnostics_on = bool(stage_label) and viz is not None and bool(viz.active)
 
     # 1. Stochastic Data Augmentation (Tube-Level)
     # `training_augmentation` gates EVERY training-only augmentation, not one of them. C-328's own
@@ -1263,7 +1267,7 @@ def train(
     acc_yh_cls: list[np.ndarray] = []
     acc_months = []
     time_idx = -1
-    if viz and stage_label:
+    if diagnostics_on:
         try:
             time_idx = sample_handler.channel_map.index(sample_handler.time_col)
         except Exception:
@@ -1343,7 +1347,7 @@ def train(
     step_total, step_reg, step_cls = result["per_step_losses"]
 
     # --- STAGE 5 DIAGNOSTIC: Lightweight midpoint biopsy ---
-    if viz and stage_label:
+    if diagnostics_on:
         biopsy_start = max(0, (seq_len // 2) - 3)
         biopsy_end = min(seq_len - 1, biopsy_start + 6)
 
@@ -1768,8 +1772,9 @@ def training_loop(
     # Initialize Visual Truth Engine with Authoritative Timestamp
     viz = VisualDiagnostics(config, run_timestamp=run_timestamp)
 
-    # Initialize Forensic Auditor (ADR 001 Custodian)
-    forensics = TrainingForensics(config)
+    # Initialize Forensic Auditor (ADR 001 Custodian). Its only reader is the dossier plot below,
+    # so with diagnostics off it is not created and nothing is recorded (#757).
+    forensics = TrainingForensics(config) if viz.active else None
 
     # C-17: Bundle training components into context
     ctx = TrainingContext(
@@ -2093,16 +2098,20 @@ def training_loop(
                 )
 
                 # DIAGNOSTIC: Finalize Forensic Auditor and Trigger Dossiers
-                forensics.finalize_lesson()
-                logger.info(
-                    f"📊 Training: Finalized Forensic Lesson {lesson_idx + 1}. "
-                    f"Generating {len(forensics.history)} dossiers..."
-                )
-                for key, meta in forensics.target_map.items():
-                    dossier = forensics.get_dossier(key)
-                    viz.biopsy_feature_dossier(
-                        meta["name"], dossier, f"Lesson {lesson_idx + 1}", target_type=meta["type"]
+                if forensics is not None:
+                    forensics.finalize_lesson()
+                    logger.info(
+                        f"📊 Training: Finalized Forensic Lesson {lesson_idx + 1}. "
+                        f"Generating {len(forensics.history)} dossiers..."
                     )
+                    for key, meta in forensics.target_map.items():
+                        dossier = forensics.get_dossier(key)
+                        viz.biopsy_feature_dossier(
+                            meta["name"],
+                            dossier,
+                            f"Lesson {lesson_idx + 1}",
+                            target_type=meta["type"],
+                        )
 
                 # --- 1. Audit Raw Gradient Energy BEFORE Clipping ---
                 total_norm = 0.0

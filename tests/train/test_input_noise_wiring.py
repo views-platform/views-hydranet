@@ -13,6 +13,8 @@ These tests drive the production `training_loop`, so they see what production ac
 
 from __future__ import annotations
 
+from unittest.mock import MagicMock
+
 import pytest
 
 torch = pytest.importorskip("torch")
@@ -209,6 +211,9 @@ def test_the_diagnostic_biopsy_is_NEVER_noised(monkeypatch):
 
     monkeypatch.setattr(te, "_apply_input_noise", _rec_noise)
     monkeypatch.setattr(te, "_attach_static_channels", _rec_attach)
+    # The biopsy runs only with diagnostics on (#757). A diagnostics object that is on and writes
+    # no file, as `tests/test_forensic_evidence_integrity.py` uses.
+    monkeypatch.setattr(te, "VisualDiagnostics", lambda *a, **k: MagicMock())
     training_loop(cfg, model, criterion, optimizer, scheduler, loop_handler(cfg), device)
 
     biopsy = [s for s in attach_states if s == (False, False)]
