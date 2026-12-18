@@ -1,0 +1,54 @@
+1. Euler-Maclaurin remainder of the mean: E[y] of Form A with the exact sum stopped at K0
+   m=-2.6703 s=2.8573: K0=100: 22.348175  K0=1000: 22.348175  K0=10000: 22.348175  K0=100000: 22.348175  K0=1000000: 22.348175
+   m=-18.045 s=4.8927: K0=100: 17.585073  K0=1000: 17.585073  K0=10000: 17.585073  K0=100000: 17.585073  K0=1000000: 17.585073
+
+2. (alpha, c) pair, alpha=-m/s^2, c=1/s^2:  log P(Z>=x | Z>=1) = -(alpha t + c t^2/2) + log erfcx((sqrt(c) t + alpha/sqrt(c))/sqrt2) - log erfcx(alpha/sqrt(2c)),  t = ln x
+   m=-2.6703 s=2.8573 (alpha=0.3271, c=0.12249) x=2: erfcx form -0.380941066509  log_ndtr form -0.380941066509  Pareto limit -alpha*ln x = -0.226712
+   m=-2.6703 s=2.8573 (alpha=0.3271, c=0.12249) x=100: erfcx form -3.470328813345  log_ndtr form -3.470328813345  Pareto limit -alpha*ln x = -1.506240
+   m=-2.6703 s=2.8573 (alpha=0.3271, c=0.12249) x=100000: erfcx form -13.135251902658  log_ndtr form -13.135251902658  Pareto limit -alpha*ln x = -3.765599
+   m=-18.045 s=4.8927 (alpha=0.7538, c=0.04177) x=2: erfcx form -0.566168280712  log_ndtr form -0.566168280712  Pareto limit -alpha*ln x = -0.522499
+   m=-18.045 s=4.8927 (alpha=0.7538, c=0.04177) x=100: erfcx form -4.120518665710  log_ndtr form -4.120518665710  Pareto limit -alpha*ln x = -3.471406
+   m=-18.045 s=4.8927 (alpha=0.7538, c=0.04177) x=100000: erfcx form -11.902913901166  log_ndtr form -11.902913901166  Pareto limit -alpha*ln x = -8.678515
+   m=-500.0 s=25.0 (alpha=0.8000, c=0.00160) x=2: erfcx form -0.556280608902  log_ndtr form -0.556280608902  Pareto limit -alpha*ln x = -0.554518
+   m=-500.0 s=25.0 (alpha=0.8000, c=0.00160) x=100: erfcx form -3.710225535940  log_ndtr form -3.710225535940  Pareto limit -alpha*ln x = -3.684136
+   m=-500.0 s=25.0 (alpha=0.8000, c=0.00160) x=100000: erfcx form -9.339033154965  log_ndtr form -9.339033154965  Pareto limit -alpha*ln x = -9.210340
+   c -> 0 with alpha fixed at 0.8: log P(Z>=100|Z>=1): c=0.1: -5.135244  c=0.01: -3.844599  c=0.001: -3.700462  c=1e-05: -3.684300  c=1e-08: -3.684136   Pareto: -3.684136
+   mean E[Z|Z>=1] = exp((1/2-alpha)/c) Phi((1-alpha)/sqrt c)/Phi(-alpha/sqrt c);  approximation for alpha<1, small c: alpha*sqrt(2 pi/c)*exp((1-alpha)^2/(2c))
+     alpha=0.7538 c=0.0418: exact 18.008   approximation 19.083
+     alpha=0.7538 c=0.02: exact 60.25   approximation 60.806
+     alpha=0.7538 c=0.01: exact 395.27   approximation 391.36
+     alpha=0.7538 c=0.005: exact 11560   approximation 11463
+     alpha=1.5 c=0.01: exact 2.9049   Pareto alpha/(alpha-1) 3
+     alpha=1.5 c=0.0001: exact 2.9989   Pareto alpha/(alpha-1) 3
+
+3. concavity of the log-likelihood in (gamma = m/s, tau = 1/s): smallest eigenvalue of the Hessian of nll/n at 300 random points (>= 0 everywhere means convex nll)
+   state-based: A interval: min eig -0.4093, share of points with a negative eigenvalue 0.76; A continuous point: min eig -0.3755, share of points with a negative eigenvalue 0.66; B: min eig +0.2610, share of points with a negative eigenvalue 0.00; C point: min eig +0.5051, share of points with a negative eigenvalue 0.00; round-to-nearest cut 1/2: min eig -0.6911, share of points with a negative eigenvalue 0.73
+      share of recorded deaths in cell-months >=100: 0.634; >=1000: 0.284; >=10000: 0.081; the single largest: 0.015; observed mean without the 10 largest cell-months 19.73
+      round-to-nearest cut at 1/2: m=-0.2179 s=2.2844 mean 18.691 (E[Z|Z>=1/2] = 18.646)
+      Poisson-lognormal cut at zero: m=-0.9578 s=2.5203 P(0)=0.5601 nll/n=2.96809 (starts agree to 4.6e-08); pmf summed to 3e6 = 1.00000; mean = exp(m+s^2/2)/(1-P0) = 20.895; cell-months >=100: 3866.2, >=1000: 253.4, >=10000: 7.68
+      NB cut at zero, pooled: mu=5.223e-13 theta=5.346e-15 nll/n=3.10922, mean 21.29. Pull of one cell-month, d(-log f)/d(centre):
+         y=     1: NB (d/d log mu) +0.2055 | Form A (d/dm) +0.1478 | Form C (d/dm) +0.6946
+         y=    10: NB (d/d log mu) +0.1144 | Form A (d/dm) -0.0994 | Form C (d/dm) -0.4744
+         y=   100: NB (d/d log mu) -0.7974 | Form A (d/dm) -0.3763 | Form C (d/dm) -1.6434
+         y=  1000: NB (d/d log mu) -9.9150 | Form A (d/dm) -0.6578 | Form C (d/dm) -2.8124
+         y= 10000: NB (d/d log mu) -101.0914 | Form A (d/dm) -0.9398 | Form C (d/dm) -3.9815
+   non-state: A interval: min eig -0.3794, share of points with a negative eigenvalue 0.72; A continuous point: min eig -0.3410, share of points with a negative eigenvalue 0.61; B: min eig +0.2440, share of points with a negative eigenvalue 0.00; C point: min eig +0.5223, share of points with a negative eigenvalue 0.00; round-to-nearest cut 1/2: min eig -0.6681, share of points with a negative eigenvalue 0.69
+      share of recorded deaths in cell-months >=100: 0.321; >=1000: 0.030; >=10000: 0.000; the single largest: 0.004; observed mean without the 10 largest cell-months 10.12
+      round-to-nearest cut at 1/2: m=-0.3635 s=2.1250 mean 11.754 (E[Z|Z>=1/2] = 11.702)
+      Poisson-lognormal cut at zero: m=-1.1920 s=2.3887 P(0)=0.5971 nll/n=2.69473 (starts agree to 9.5e-09); pmf summed to 3e6 = 1.00000; mean = exp(m+s^2/2)/(1-P0) = 13.066; cell-months >=100: 763.1, >=1000: 34.6, >=10000: 0.66
+      NB cut at zero, pooled: mu=1.775e-13 theta=4.648e-15 nll/n=2.75946, mean 10.38. Pull of one cell-month, d(-log f)/d(centre):
+         y=     1: NB (d/d log mu) +0.2394 | Form A (d/dm) +0.1514 | Form C (d/dm) +0.7350
+         y=    10: NB (d/d log mu) +0.0097 | Form A (d/dm) -0.1414 | Form C (d/dm) -0.6864
+         y=   100: NB (d/d log mu) -2.2874 | Form A (d/dm) -0.4691 | Form C (d/dm) -2.1077
+         y=  1000: NB (d/d log mu) -25.2577 | Form A (d/dm) -0.8022 | Form C (d/dm) -3.5291
+         y= 10000: NB (d/d log mu) -254.9614 | Form A (d/dm) -1.1359 | Form C (d/dm) -4.9504
+   one-sided: A interval: min eig -0.3192, share of points with a negative eigenvalue 0.68; A continuous point: min eig -0.2747, share of points with a negative eigenvalue 0.57; B: min eig +0.2435, share of points with a negative eigenvalue 0.00; C point: min eig +0.5841, share of points with a negative eigenvalue 0.00; round-to-nearest cut 1/2: min eig -0.5756, share of points with a negative eigenvalue 0.69
+      share of recorded deaths in cell-months >=100: 0.816; >=1000: 0.710; >=10000: 0.612; the single largest: 0.164; observed mean without the 10 largest cell-months 11.70
+      round-to-nearest cut at 1/2: m=-2.2969 s=2.5996 mean 10.795 (E[Z|Z>=1/2] = 10.725)
+      Poisson-lognormal cut at zero: m=-3.0576 s=2.8140 P(0)=0.7913 nll/n=2.37598 (starts agree to 1.8e-08); pmf summed to 3e6 = 1.00000; mean = exp(m+s^2/2)/(1-P0) = 11.808; cell-months >=100: 685.9, >=1000: 41.8, >=10000: 1.37
+      NB cut at zero, pooled: mu=5.744e-14 theta=3.887e-16 nll/n=2.79017, mean 28.74. Pull of one cell-month, d(-log f)/d(centre):
+         y=     1: NB (d/d log mu) +0.1865 | Form A (d/dm) +0.0361 | Form C (d/dm) +0.6614
+         y=    10: NB (d/d log mu) +0.1260 | Form A (d/dm) -0.0489 | Form C (d/dm) -0.8910
+         y=   100: NB (d/d log mu) -0.4789 | Form A (d/dm) -0.1433 | Form C (d/dm) -2.4434
+         y=  1000: NB (d/d log mu) -6.5282 | Form A (d/dm) -0.2393 | Form C (d/dm) -3.9958
+         y= 10000: NB (d/d log mu) -67.0211 | Form A (d/dm) -0.3355 | Form C (d/dm) -5.5482

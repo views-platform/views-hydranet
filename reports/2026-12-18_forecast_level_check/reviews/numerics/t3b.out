@@ -1,0 +1,104 @@
+[1] page sampler, float32, EVERY value torch.rand can return (k * 2^-24, k = 0 .. 2^24 - 1).
+    columns: draws below 1 (floor would give 0) | draws not finite | chance per draw of a value below 1
+  section 5 form  V = exp(log U + log S(1))
+    (   0.9, 1.9): below 1:       0 | not finite: 1 (U = 0 gives inf) | 0.00e+00 per draw | smallest draw 1.000000358 | largest finite draw 6.564e+04
+    (  -2.7, 2.9): below 1:       0 | not finite: 1 (U = 0 gives inf) | 0.00e+00 per draw | smallest draw 1.000000000 | largest finite draw 7.676e+05
+    ( -18.0, 4.9): below 1:      23 | not finite: 1 (U = 0 gives inf) | 1.37e-06 per draw | smallest draw 0.999998093 | largest finite draw 3.615e+06
+    (   5.0, 0.3): below 1:       0 | not finite: 1 (U = 0 gives inf) | 0.00e+00 per draw | smallest draw 30.313364029 | largest finite draw 726.6
+    ( -40.0, 6.0): below 1:       0 | not finite: 1 (U = 0 gives inf) | 0.00e+00 per draw | smallest draw 1.000000000 | largest finite draw 3.316e+05
+    (   8.0, 3.0): below 1:       0 | not finite: 1 (U = 0 gives inf) | 0.00e+00 per draw | smallest draw 1.000014305 | largest finite draw 2.364e+10
+  section 4 form  V = U * S(1)
+    (   0.9, 1.9): below 1:       0 | not finite: 1 (U = 0 gives inf) | 0.00e+00 per draw | smallest draw 1.000000358 | largest finite draw 6.564e+04
+    (  -2.7, 2.9): below 1:       0 | not finite: 1 (U = 0 gives inf) | 0.00e+00 per draw | smallest draw 1.000000000 | largest finite draw 7.676e+05
+    ( -18.0, 4.9): below 1:       0 | not finite: 1 (U = 0 gives inf) | 0.00e+00 per draw | smallest draw 1.000139236 | largest finite draw 3.615e+06
+    (   5.0, 0.3): below 1:       0 | not finite: 1 (U = 0 gives inf) | 0.00e+00 per draw | smallest draw 30.313364029 | largest finite draw 726.6
+    ( -40.0, 6.0): below 1:       0 | not finite: 16777216 (U = 0 gives inf) | 0.00e+00 per draw | smallest draw inf | largest finite draw nan
+    (   8.0, 3.0): below 1:       0 | not finite: 1 (U = 0 gives inf) | 0.00e+00 per draw | smallest draw 1.000014305 | largest finite draw 2.364e+10
+
+[2] page sampler, float64: the 2^24 values of U nearest to 1 (1 - j * 2^-53), and 2^24 evenly spread values
+  section 5 form
+    (   0.9, 1.9): below 1 among the 2^24 nearest to 1:        0 -> at least 0.0e+00 per draw; among spread values: 0; U = 0 gives inf
+    (  -2.7, 2.9): below 1 among the 2^24 nearest to 1:        2 -> at least 2.2e-16 per draw; among spread values: 0; U = 0 gives inf
+    ( -18.0, 4.9): below 1 among the 2^24 nearest to 1:        0 -> at least 0.0e+00 per draw; among spread values: 0; U = 0 gives inf
+    (   5.0, 0.3): below 1 among the 2^24 nearest to 1:        0 -> at least 0.0e+00 per draw; among spread values: 0; U = 0 gives inf
+    ( -40.0, 6.0): below 1 among the 2^24 nearest to 1:        0 -> at least 0.0e+00 per draw; among spread values: 0; U = 0 gives inf
+    (   8.0, 3.0): below 1 among the 2^24 nearest to 1:        0 -> at least 0.0e+00 per draw; among spread values: 0; U = 0 gives inf
+  section 4 form
+    (   0.9, 1.9): below 1 among the 2^24 nearest to 1:        0 -> at least 0.0e+00 per draw; among spread values: 0; U = 0 gives inf
+    (  -2.7, 2.9): below 1 among the 2^24 nearest to 1:        0 -> at least 0.0e+00 per draw; among spread values: 0; U = 0 gives inf
+    ( -18.0, 4.9): below 1 among the 2^24 nearest to 1:      361 -> at least 4.0e-14 per draw; among spread values: 0; U = 0 gives inf
+    (   5.0, 0.3): below 1 among the 2^24 nearest to 1:        0 -> at least 0.0e+00 per draw; among spread values: 0; U = 0 gives inf
+    ( -40.0, 6.0): below 1 among the 2^24 nearest to 1:        0 -> at least 0.0e+00 per draw; among spread values: 0; U = 0 gives inf
+    (   8.0, 3.0): below 1 among the 2^24 nearest to 1:        0 -> at least 0.0e+00 per draw; among spread values: 0; U = 0 gives inf
+
+[3] stable sampler (float64): z = exp(s * d).  E = -log1p(-U).
+    2^24 smallest U (incl. 0)  (   0.9, 1.9): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1 largest z 1
+    2^24 smallest U (incl. 0)  (  -2.7, 2.9): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1 largest z 1
+    2^24 smallest U (incl. 0)  ( -18.0, 4.9): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1 largest z 1
+    2^24 smallest U (incl. 0)  (   5.0, 0.3): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1 largest z 25.31
+    2^24 smallest U (incl. 0)  ( -40.0, 6.0): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1 largest z 1
+    2^24 smallest U (incl. 0)  (   8.0, 3.0): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1 largest z 1
+    2^24 smallest U (incl. 0)  ( -40.0, 1.0): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1 largest z 1
+    2^24 smallest U (incl. 0)  (  -4.0, 0.1): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1 largest z 1
+    2^24 smallest U (incl. 0)  (-100.0, 0.5): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1 largest z 1
+    2^24 smallest U (incl. 0)  (   8.0, 0.2): below 1: 1 | d < 0: 1 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 0 largest z 916.7
+    2^24 smallest U (incl. 0)  (  50.0, 0.5): below 1: 1 | d < 0: 1 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 0 largest z 2.719e+20
+    2^24 evenly spread U       (   0.9, 1.9): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1 largest z 6.564e+04
+    2^24 evenly spread U       (  -2.7, 2.9): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1 largest z 7.676e+05
+    2^24 evenly spread U       ( -18.0, 4.9): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1 largest z 3.615e+06
+    2^24 evenly spread U       (   5.0, 0.3): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1 largest z 726.6
+    2^24 evenly spread U       ( -40.0, 6.0): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1 largest z 3.316e+05
+    2^24 evenly spread U       (   8.0, 3.0): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1 largest z 2.364e+10
+    2^24 evenly spread U       ( -40.0, 1.0): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1 largest z 1.512
+    2^24 evenly spread U       (  -4.0, 0.1): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1 largest z 1.042
+    2^24 evenly spread U       (-100.0, 0.5): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1 largest z 1.042
+    2^24 evenly spread U       (   8.0, 0.2): below 1: 1 | d < 0: 1 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 0 largest z 8595
+    2^24 evenly spread U       (  50.0, 0.5): below 1: 1 | d < 0: 1 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 0 largest z 7.319e+22
+    2^24 largest U             (   0.9, 1.9): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 203149.32639014799 largest z 1.595e+07
+    2^24 largest U             (  -2.7, 2.9): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 4040487.2606431339 largest z 2.67e+09
+    2^24 largest U             ( -18.0, 4.9): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 39053631.648751877 largest z 6.742e+11
+    2^24 largest U             (   5.0, 0.3): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 870.25421056714924 largest z 1742
+    2^24 largest U             ( -40.0, 6.0): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 3271001.7691645604 largest z 6.472e+10
+    2^24 largest U             (   8.0, 3.0): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 143522029103.06143 largest z 1.483e+14
+    2^24 largest U             ( -40.0, 1.0): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1.6472516168826479 largest z 2.478
+    2^24 largest U             (  -4.0, 0.1): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1.0511773495008931 largest z 1.095
+    2^24 largest U             (-100.0, 0.5): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 1.0515226904496515 largest z 1.096
+    2^24 largest U             (   8.0, 0.2): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 9693.3003796286721 largest z 1.54e+04
+    2^24 largest U             (  50.0, 0.5): below 1: 0 | d < 0: 0 | not finite: 0 | places where d decreases as E grows: 0 | smallest z 9.8858413074056282e+22 largest z 3.143e+23
+
+[4] stable sampler accuracy: error in ln z = s*d against the exact quantile (mpmath), for E on a grid
+    (    0.9, 1.9) u1 =   -0.47: worst abs error of ln z 2.6e-15; worst relative error of d 1.4e-11; all finite: True
+    (   -2.7, 2.9) u1 =    0.93: worst abs error of ln z 3.4e-15; worst relative error of d 8.5e-12; all finite: True
+    (  -18.0, 4.9) u1 =    3.67: worst abs error of ln z 3.0e-15; worst relative error of d 1.8e-11; all finite: True
+    (    5.0, 0.3) u1 =  -16.67: worst abs error of ln z 5.2e-16; worst relative error of d 1.3e-16; all finite: True
+    (  -40.0, 6.0) u1 =    6.67: worst abs error of ln z 1.0e-14; worst relative error of d 2.2e-12; all finite: True
+    (    8.0, 3.0) u1 =   -2.67: worst abs error of ln z 1.7e-15; worst relative error of d 1.3e-11; all finite: True
+    (  -40.0, 1.0) u1 =   40.00: worst abs error of ln z 4.9e-15; worst relative error of d 1.9e-11; all finite: True
+    (   -4.0, 0.1) u1 =   40.00: worst abs error of ln z 4.9e-16; worst relative error of d 1.9e-11; all finite: True
+    ( -100.0, 0.5) u1 =  200.00: worst abs error of ln z 7.8e-16; worst relative error of d 3.1e-12; all finite: True
+    (-1000.0, 1.0) u1 = 1000.00: worst abs error of ln z 5.0e-13; worst relative error of d 5.0e-11; all finite: True
+    (    8.0, 0.2) u1 =  -40.00: worst abs error of ln z 1.3e-15; worst relative error of d 1.8e-16; all finite: True
+    (   50.0, 0.5) u1 = -100.00: worst abs error of ln z 3.5e-15; worst relative error of d 7.4e-17; all finite: True
+
+[5] page sampler when the cut is deep in the tail (tail probability underflows)
+    float32 (m, s) = (-12.0, 1.0), S(1) = 1.78e-33: page: not finite 0 of 1e6, below 1: 2 | stable: not finite 0, below 1: 0, share with floor = 1: 0.999786 (exact 0.999818)
+    float32 (m, s) = (-13.0, 1.0), S(1) = 6.12e-39: page: not finite 0 of 1e6, below 1: 0 | stable: not finite 0, below 1: 0, share with floor = 1: 0.999895 (exact 0.999909)
+    float32 (m, s) = (-14.0, 1.0), S(1) = 7.79e-45: page: not finite 89871 of 1e6, below 1: 11130 | stable: not finite 0, below 1: 0, share with floor = 1: 0.999947 (exact 0.999954)
+    float32 (m, s) = (-15.0, 1.0), S(1) = 3.67e-51: page: not finite 1000000 of 1e6, below 1: 0 | stable: not finite 0, below 1: 0, share with floor = 1: 0.999977 (exact 0.999977)
+    float64 (m, s) = (-36.0, 1.0), S(1) = 4.18e-284: page: not finite 0 of 1e6, below 1: 0 | stable: not finite 0, below 1: 0, share with floor = 1: 1.000000 (exact 1.000000)
+    float64 (m, s) = (-37.0, 1.0), S(1) = 5.73e-300: page: not finite 0 of 1e6, below 1: 0 | stable: not finite 0, below 1: 0, share with floor = 1: 1.000000 (exact 1.000000)
+    float64 (m, s) = (-38.0, 1.0), S(1) = 2.89e-316: page: not finite 0 of 1e6, below 1: 0 | stable: not finite 0, below 1: 0, share with floor = 1: 1.000000 (exact 1.000000)
+    float64 (m, s) = (-39.0, 1.0), S(1) = 5.35e-333: page: not finite 1000000 of 1e6, below 1: 0 | stable: not finite 0, below 1: 0, share with floor = 1: 1.000000 (exact 1.000000)
+    float64 (m, s) = (-4.0, 0.1), S(1) = 3.66e-350: page: not finite 1000000 of 1e6, below 1: 0 | stable: not finite 0, below 1: 0, share with floor = 1: 1.000000 (exact 1.000000)
+
+[6] the same seed gives the same draws
+    page A  : shape (2, 3, 1000); same seed identical: True; other seed identical: False
+    page B  : shape (2, 3, 1000); same seed identical: True; other seed identical: False
+    stable A: shape (2, 3, 1000); same seed identical: True; other seed identical: False
+    stable B: shape (2, 3, 1000); same seed identical: True; other seed identical: False
+    page A, same seed, k=1 against the first of k=4: identical False (the stream is consumed cell by cell, so k changes every cell's draw)
+    page A, same seed, float32 against float64 parameters: max relative difference 3.56e+02
+
+[7] open_uniform: 1e8 values, smallest, largest, mean
+    min 7.477e-09 (> 0: True), max 0.9999999973507162 (< 1: True), mean 0.500039; grid ends: 1.110e-16, 0.9999999999999999
+    E at the grid ends: 1.110e-16 and 36.737

@@ -1,0 +1,51 @@
+/home/simon/anaconda3/envs/views-hydranet-env/lib/python3.11/site-packages/torch/autograd/graph.py:823: UserWarning: CUDA initialization: CUDA unknown error - this may be due to an incorrectly set up environment, e.g. changing env variable CUDA_VISIBLE_DEVICES after program start. Setting the available devices to be zero. (Triggered internally at /pytorch/c10/cuda/CUDAFunctions.cpp:109.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+[1] softplus as the link for s
+    float32: raw -> s: -110 -> 0, -104 -> 0, -103 -> 1.401e-45, -50 -> 1.929e-22, -20 -> 2.061e-09, -10 -> 4.54e-05, -5 -> 0.006715, 0 -> 0.6931, 5 -> 5.007, 20 -> 20, 21 -> 21, 100 -> 100, 10000 -> 1e+04
+    float64: raw -> s: -110 -> 1.689e-48, -104 -> 6.814e-46, -103 -> 1.852e-45, -50 -> 1.929e-22, -20 -> 2.061e-09, -10 -> 4.54e-05, -5 -> 0.006715, 0 -> 0.6931, 5 -> 5.007, 20 -> 20, 21 -> 21, 100 -> 100, 10000 -> 1e+04
+    raw = 0 (a zero bias) gives s = softplus(0) = 0.6931
+
+[2] starting values: mean loss and mean |gradient| per cell with y >= 1, on 200,000 values drawn from the pooled fits on the page
+    (data: form A at (-2.7, 2.9) for the form-A loss, form B at (0.9, 1.9) for the form-B loss)
+    form A, start zero bias (m 0, s 0.693)  : mean loss      5.780 | largest single-cell loss        135.4 | mean |d/dm|     2.381 | mean |d/draw_s|      5.851 | largest |d/draw_s|        179.0
+    form A, start m 0, s 1                  : mean loss      3.892 | largest single-cell loss         71.0 | mean |d/dm|     1.052 | mean |d/draw_s|      2.383 | largest |d/draw_s|         75.0
+    form A, start m 0, s 2                  : mean loss      3.017 | largest single-cell loss         26.8 | mean |d/dm|     0.259 | mean |d/draw_s|      0.468 | largest |d/draw_s|         12.5
+    form A, start m 1, s 2                  : mean loss      3.074 | largest single-cell loss         24.5 | mean |d/dm|     0.292 | mean |d/draw_s|      0.334 | largest |d/draw_s|         10.4
+    form A, start pooled fit                : mean loss      3.004 | largest single-cell loss         22.3 | mean |d/dm|     0.123 | mean |d/draw_s|      0.383 | largest |d/draw_s|          6.4
+    form A, start m 0, s 0.1                : mean loss    200.469 | largest single-cell loss       5995.1 | mean |d/dm|   134.194 | mean |d/draw_s|    378.170 | largest |d/draw_s|      11392.4
+    form A, start m 0, s 0.01               : mean loss  19840.445 | largest single-cell loss     598634.1 | mean |d/dm| 13864.761 | mean |d/draw_s|  39476.524 | largest |d/draw_s|    1191287.4
+    form B, start zero bias (m 0, s 0.693)  : mean loss      5.645 | largest single-cell loss        108.7 | mean |d/dm|     3.030 | mean |d/draw_s|      5.055 | largest |d/draw_s|        141.3
+    form B, start m 0, s 1                  : mean loss      3.947 | largest single-cell loss         57.9 | mean |d/dm|     1.538 | mean |d/draw_s|      2.021 | largest |d/draw_s|         59.1
+    form B, start m 0, s 2                  : mean loss      3.067 | largest single-cell loss         23.2 | mean |d/dm|     0.448 | mean |d/draw_s|      0.330 | largest |d/draw_s|          9.8
+    form B, start m 1, s 2                  : mean loss      2.983 | largest single-cell loss         20.9 | mean |d/dm|     0.382 | mean |d/draw_s|      0.345 | largest |d/draw_s|          7.8
+    form B, start pooled fit                : mean loss      2.979 | largest single-cell loss         22.1 | mean |d/dm|     0.416 | mean |d/draw_s|      0.367 | largest |d/draw_s|          9.2
+    form B, start m 0, s 0.1                : mean loss    175.687 | largest single-cell loss       4736.4 | mean |d/dm|   123.600 | mean |d/draw_s|    330.286 | largest |d/draw_s|       8997.6
+    form B, start m 0, s 0.01               : mean loss  17331.160 | largest single-cell loss     472806.3 | mean |d/dm| 11998.242 | mean |d/draw_s|  34482.850 | largest |d/draw_s|     940885.7
+
+[3] when is a draw infinite? chance per draw that exp(m + s*e) exceeds the largest float (3.4e38 float32, 1.8e308 float64), m = 0
+    s =   3.0: float32   1.6e-192 | float64 1.03e-12158 | chance of a draw above 2^24 (float32 no longer holds every whole number) 1.47e-8
+    s =   6.0: float32   8.87e-50 | float64  5.3e-3042 | chance of a draw above 2^24 (float32 no longer holds every whole number) 0.00278
+    s =   8.0: float32   6.99e-29 | float64 2.12e-1712 | chance of a draw above 2^24 (float32 no longer holds every whole number) 0.0188
+    s =  10.0: float32   3.58e-19 | float64 6.03e-1097 | chance of a draw above 2^24 (float32 no longer holds every whole number) 0.0481
+    s =  12.0: float32   7.15e-14 | float64  1.34e-762 | chance of a draw above 2^24 (float32 no longer holds every whole number) 0.0828
+    s =  15.0: float32    1.66e-9 | float64  5.21e-489 | chance of a draw above 2^24 (float32 no longer holds every whole number) 0.134
+    s =  20.0: float32    4.58e-6 | float64  3.62e-276 | chance of a draw above 2^24 (float32 no longer holds every whole number) 0.203
+    s =  30.0: float32    0.00155 | float64  4.72e-124 | chance of a draw above 2^24 (float32 no longer holds every whole number) 0.29
+    s =  50.0: float32      0.038 | float64   4.87e-46 | chance of a draw above 2^24 (float32 no longer holds every whole number) 0.37
+    softplus is unbounded above, so nothing in activate() keeps s below these values.
+
+[4] the loss on a cell whose recorded value is always 1 (the most common positive value)
+    whole-number forms are probabilities (loss >= 0); density forms have no lower limit when values are tied
+    (m, s)            form A      form B      form C (density)   continuous A (density)
+    (    0.0,  1e+00)      0.6699      0.6931        0.9189            0.2258
+    (    0.0,  1e-01)   4.165e-12      0.6931       -1.3836           -2.0768
+    (    0.0,  1e-03)          -0      0.6931       -5.9888           -6.6820
+    (    0.0,  1e-06)          -0      0.6931      -12.8966          -13.5897
+    (   -5.0,  1e+00)     0.02199   2.867e-07       13.4189           -1.6461
+    (  -50.0,  1e+00)          -0           0     1250.9189           -3.9124
+    ( -500.0,  1e+00)          -0           0   125000.9189           -6.2146
+    (-5000.0,  1e+00)          -0           0  12500000.9189           -8.5172
+    (    0.3,  1e-03)          -0   4.501e+04    44994.0112        44994.0112
+    (    0.3,  1e-06)          -0     4.5e+10  44999999987.1034  44999999987.1034
+    form C at y = 1, m = 0: loss = log s + 0.919 -> minus infinity as s -> 0.
+    continuous A at y = 1: loss ~ log(s^2 / -m) for m/s very negative -> minus infinity as m -> minus infinity.

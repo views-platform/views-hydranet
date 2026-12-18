@@ -1,0 +1,32 @@
+/home/simon/anaconda3/envs/views-hydranet-env/lib/python3.11/site-packages/torch/autograd/graph.py:823: UserWarning: CUDA initialization: CUDA unknown error - this may be due to an incorrectly set up environment, e.g. changing env variable CUDA_VISIBLE_DEVICES after program start. Setting the available devices to be zero. (Triggered internally at /pytorch/c10/cuda/CUDAFunctions.cpp:109.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+[1] section 3 'pull' formulas for form A (density limit) against the exact gradient of -log f_A
+    page: d/dm = [lambda(m/s) - u(y)]/s ;  d/ds = [1 - u(y)^2]/s - (m/s^2) lambda(m/s).  relative gap:
+    (   0.9, 1.9) y=1: dm 2.3e-01 ds 2.0e-01 | y=10: dm 1.0e-01 ds 2.2e-01 | y=100: dm 1.8e-03 ds 3.3e-03 | y=10000: dm 6.8e-06 ds 1.3e-05 | y=300000: dm 1.6e-07 ds 2.9e-07
+    (  -2.7, 2.9) y=1: dm 2.7e-01 ds 1.8e-01 | y=10: dm 6.0e-02 ds 8.5e-02 | y=100: dm 1.6e-03 ds 2.2e-03 | y=10000: dm 6.5e-06 ds 9.8e-06 | y=300000: dm 1.5e-07 ds 2.4e-07
+    ( -18.0, 4.9) y=1: dm 3.6e-01 ds 3.4e-01 | y=10: dm 4.0e-02 ds 4.3e-02 | y=100: dm 1.5e-03 ds 1.6e-03 | y=10000: dm 6.2e-06 ds 7.3e-06 | y=300000: dm 1.5e-07 ds 1.8e-07
+    (   5.0, 0.3) y=1: dm 1.6e-01 ds 3.4e-01 | y=10: dm 2.6e-02 ds 5.3e-02 | y=100: dm 1.3e-02 ds 6.3e-02 | y=10000: dm 1.2e-05 ds 2.4e-05 | y=300000: dm 2.2e-07 ds 4.4e-07
+    ( -40.0, 6.0) y=1: dm 5.4e-01 ds 5.3e-01 | y=10: dm 3.1e-02 ds 3.2e-02 | y=100: dm 1.3e-03 ds 1.4e-03 | y=10000: dm 6.0e-06 ds 6.6e-06 | y=300000: dm 1.4e-07 ds 1.6e-07
+    (   8.0, 3.0) y=1: dm 5.0e-02 ds 1.2e-01 | y=10: dm 8.5e-03 ds 2.4e-02 | y=100: dm 1.5e-03 ds 1.2e-02 | y=10000: dm 4.3e-05 ds 1.7e-05 | y=300000: dm 3.6e-07 ds 1.2e-06
+[2] NB comparison: d(-log NB)/d(log mu) = -(y - mu) theta/(theta + mu), autograd check
+    mu=3.0, theta=0.5, y=10.0: autograd -1, formula -1
+    mu=50.0, theta=0.01, y=4000.0: autograd -0.7898420316, formula -0.7898420316
+    mu=0.2, theta=2.0, y=0.0: autograd 0.1818181818, formula 0.1818181818
+[3] section 6: S(1) = Phi(m/s) for the fitted form A numbers
+    (-2.67, 2.86): Phi(m/s) = 0.175264 (page: 0.175)
+    (-2.65, 2.63): Phi(m/s) = 0.156822 (page: 0.156)
+    (-18.05, 4.89): Phi(m/s) = 0.000112 (page: 0.00011)
+[4] mean(): sum of P(y >= k) for k <= K0 plus the remainder  E[(Z-K)+] + S(K)/2 + phi(u(K))/(12 s K), K = K0+1
+    relative error of the mean against K0 = 2,000,000; and of the shortcuts E[Z|Z>=1] - 1/2 (A), E[Z] + 1/2 (B)
+    form A (   0.9, 1.9) E[y] = 21.25226: K0=1: 3.7e-06 | K0=10: 3.5e-08 | K0=100: 1.7e-11 | K0=1000: 1.5e-15 | shortcut: 1.1e-03
+    form A (  -2.7, 2.9) E[y] = 24.517568: K0=1: 8.5e-06 | K0=10: 2.9e-08 | K0=100: 9.4e-12 | K0=1000: 7.6e-16 | shortcut: 1.7e-03
+    form A ( -18.0, 4.9) E[y] = 18.094457: K0=1: 2.0e-05 | K0=10: 3.5e-08 | K0=100: 6.8e-12 | K0=1000: 1.9e-15 | shortcut: 3.5e-03
+    form A (   5.0, 0.3) E[y] = 154.7443: K0=1: 4.6e-17 | K0=10: 4.6e-17 | K0=100: 1.9e-11 | K0=1000: 4.6e-17 | shortcut: 0.0e+00
+    form A ( -40.0, 6.0) E[y] = 4.9701924: K0=1: 1.1e-04 | K0=10: 1.1e-07 | K0=100: 9.8e-12 | K0=1000: 4.8e-15 | shortcut: 1.8e-02
+    form A (   8.0, 3.0) E[y] = 269368.57: K0=1: 5.0e-13 | K0=10: 3.7e-14 | K0=100: 4.7e-16 | K0=1000: 1.5e-16 | shortcut: 1.2e-09
+    form B (   0.9, 1.9) E[y] = 15.496962: K0=1: 3.5e-06 | K0=10: 3.2e-08 | K0=100: 1.6e-11 | K0=1000: 1.4e-15 | shortcut: 2.8e-03
+    form B (  -2.7, 2.9) E[y] = 5.3130782: K0=1: 6.9e-06 | K0=10: 2.3e-08 | K0=100: 7.6e-12 | K0=1000: 6.9e-16 | shortcut: 5.8e-02
+    form B ( -18.0, 4.9) E[y] = 1.0021648: K0=1: 4.4e-08 | K0=10: 7.6e-11 | K0=100: 1.5e-14 | K0=1000: 1.9e-17 | shortcut: 5.0e-01
+    form B (   5.0, 0.3) E[y] = 155.7443: K0=1: 4.5e-17 | K0=10: 4.5e-17 | K0=100: 1.8e-11 | K0=1000: 4.5e-17 | shortcut: 0.0e+00
+    form B ( -40.0, 6.0) E[y] = 1: K0=1: 7.2e-15 | K0=10: 9.3e-17 | K0=100: 8.6e-17 | K0=1000: 8.6e-17 | shortcut: 5.0e-01
+    form B (   8.0, 3.0) E[y] = 268337.79: K0=1: 5.0e-13 | K0=10: 3.7e-14 | K0=100: 4.4e-16 | K0=1000: 1.3e-16 | shortcut: 1.0e-09

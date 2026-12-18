@@ -1,0 +1,250 @@
+--- form A, page formula, float64
+ m= 0.9 raw_s= -5.0 (s=6.72e-03) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 4.788e+02 4.592e+03 -9.466e+02
+ m= 0.9 raw_s= -10.0 (s=4.54e-05) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.038e+07 1.004e+08 -2.076e+07
+ m= 0.9 raw_s= -10.0 (s=4.54e-05) y=2 loss -0.000e+00 dm 0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m= 0.9 raw_s= -20.0 (s=2.06e-09) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 5.036e+15 4.869e+16 -1.007e+16
+ m= 0.9 raw_s= -20.0 (s=2.06e-09) y=2 loss -0.000e+00 dm 0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m= 0.9 raw_s= -20.0 (s=2.06e-09) y=100 loss 1.616e+18 dm -4.422e+230 ( 5e+212) draw -1.638e+231 ( 5e+212) ref: 1.616e+18 -8.721e+17 -3.231e+18
+ m= 0.9 raw_s= -20.0 (s=2.06e-09) y=300000 loss 1.614e+19 dm nan ( NaN ) draw nan ( NaN ) ref: 1.614e+19 -2.757e+18 -3.229e+19
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.185e+33 1.146e+34 -2.371e+33
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=2 loss -0.000e+00 dm nan ( NaN ) draw nan ( NaN ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=100 loss 3.803e+35 dm -9.391e+16 ( 1e+00) draw -3.479e+17 ( 1e+00) ref: 3.803e+35 -2.053e+35 -7.606e+35
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=300000 loss 3.800e+36 dm nan ( NaN ) draw nan ( NaN ) ref: 3.800e+36 -6.489e+35 -7.600e+36
+ m= 0.9 raw_s= -110.0 (s=1.69e-48) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 7.500e+93 0.000e+00 -0.000e+00
+ m= 0.9 raw_s= -110.0 (s=1.69e-48) y=2 loss -0.000e+00 dm nan ( NaN ) draw nan ( NaN ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m= 0.9 raw_s= -110.0 (s=1.69e-48) y=100 loss 2.406e+96 dm -2.362e+47 ( inf) draw -8.752e+47 ( inf) ref: 2.406e+96 -0.000e+00 -0.000e+00
+ m= 0.9 raw_s= -110.0 (s=1.69e-48) y=300000 loss 2.404e+97 dm nan ( NaN ) draw nan ( NaN ) ref: 2.404e+97 -0.000e+00 -0.000e+00
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=1 loss 4.259e-09 dm 8.175e-10 draw 7.346e-08 [true probability below 1e-(10^17): no reference]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=100 loss 1.319e+02 dm -1.267e+00 draw -1.161e+02 [true probability below 1e-(10^17): no reference]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss 3.807e+02 dm -3.484e+00 draw -3.316e+02 [true probability below 1e-(10^17): no reference]
+ m= 100.0 raw_s= 1.7 (s=1.90e+00) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.371e+03 2.752e+01 -1.223e+03
+ m= 100.0 raw_s= 1.7 (s=1.90e+00) y=100 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.266e+03 2.642e+01 -1.128e+03
+ m= 100.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.072e+03 2.421e+01 -9.464e+02
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=1 loss -0.000e+00 dm 0.000e+00 draw 0.000e+00 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=100 loss 1.276e+04 dm -1.276e+00 draw -1.142e+04 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss 3.496e+04 dm -3.493e+00 draw -3.129e+04 [true probability below 1e-(10^17): no reference]
+ m= 10000.0 raw_s= 1.7 (s=1.90e+00) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.385e+07 2.770e+03 -1.240e+07
+ m= 10000.0 raw_s= 1.7 (s=1.90e+00) y=100 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.384e+07 2.769e+03 -1.239e+07
+ m= 10000.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.382e+07 2.767e+03 -1.237e+07
+--- form A, page formula, float32
+ m= 0.9 raw_s= -3.0 (s=4.86e-02) y=1 loss 1.148e+01 dm 9.179e+01 ( 3e-03) draw -1.853e+01 ( 3e-03) ref: 1.148e+01 9.203e+01 -1.858e+01
+ m= 0.9 raw_s= -3.0 (s=4.86e-02) y=300000 loss 2.906e+04 dm -4.963e+03 ( 4e-04) draw -5.673e+04 ( 4e-04) ref: 2.906e+04 -4.961e+03 -5.671e+04
+ m= 0.9 raw_s= -5.0 (s=6.72e-03) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 4.788e+02 4.592e+03 -9.466e+02
+ m= 0.9 raw_s= -5.0 (s=6.72e-03) y=2 loss -0.000e+00 dm 0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 1.527e-192 6.731e-189 1.332e-189
+ m= 0.9 raw_s= -5.0 (s=6.72e-03) y=100 loss 1.522e+05 dm -8.236e+04 ( 2e-03) draw -3.041e+05 ( 2e-03) ref: 1.522e+05 -8.216e+04 -3.034e+05
+ m= 0.9 raw_s= -5.0 (s=6.72e-03) y=300000 loss 1.521e+06 dm -2.007e+05 ( 2e-01) draw -2.342e+06 ( 2e-01) ref: 1.521e+06 -2.597e+05 -3.031e+06
+ m= 0.9 raw_s= -10.0 (s=4.54e-05) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.038e+07 1.004e+08 -2.076e+07
+ m= 0.9 raw_s= -10.0 (s=4.54e-05) y=2 loss -0.000e+00 dm 0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m= 0.9 raw_s= -10.0 (s=4.54e-05) y=100 loss 3.330e+09 dm nan ( NaN ) draw nan ( NaN ) ref: 3.330e+09 -1.798e+09 -6.661e+09
+ m= 0.9 raw_s= -10.0 (s=4.54e-05) y=300000 loss 3.327e+10 dm 0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 3.327e+10 -5.682e+09 -6.655e+10
+ m= 0.9 raw_s= -20.0 (s=2.06e-09) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 5.036e+15 4.869e+16 -1.007e+16
+ m= 0.9 raw_s= -20.0 (s=2.06e-09) y=2 loss -0.000e+00 dm 0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m= 0.9 raw_s= -20.0 (s=2.06e-09) y=100 loss 1.616e+18 dm nan ( NaN ) draw nan ( NaN ) ref: 1.616e+18 -8.721e+17 -3.231e+18
+ m= 0.9 raw_s= -20.0 (s=2.06e-09) y=300000 loss 1.614e+19 dm 0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 1.614e+19 -2.757e+18 -3.229e+19
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.185e+33 1.146e+34 -2.371e+33
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=2 loss -0.000e+00 dm 0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=100 loss 3.803e+35 dm 0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 3.803e+35 -2.053e+35 -7.606e+35
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=300000 loss 3.800e+36 dm -9.391e+16 ( 1e+00) draw -1.100e+18 ( 1e+00) ref: 3.800e+36 -6.489e+35 -7.600e+36
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=1 loss inf dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=2 loss -0.000e+00 dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=100 loss nan dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=300000 loss nan dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= 50.0 (s=5.00e+01) y=300000 loss 1.576e+01 dm 7.812e-03 ( 3e-01) draw 1.953e-03 ( 9e-01) ref: 1.679e+01 1.104e-02 1.862e-02
+ m= 0.9 raw_s= 1000.0 (s=1.00e+03) y=100 loss 1.173e+01 dm 7.935e-04 ( 2e-04) draw 9.888e-04 ( 1e-02) ref: 1.174e+01 7.936e-04 9.993e-04
+ m= 0.9 raw_s= 1000.0 (s=1.00e+03) y=300000 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.975e+01 7.856e-04 9.991e-04
+ m= 0.9 raw_s=1000000.0 (s=1.00e+06) y=1 loss 1.444e+01 dm 9.537e-07 ( 2e-01) draw 1.031e-06 ( 3e-02) ref: 1.441e+01 7.979e-07 1.000e-06
+ m= 0.9 raw_s=1000000.0 (s=1.00e+06) y=100 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.865e+01 7.979e-07 1.000e-06
+ m= 0.9 raw_s=1000000.0 (s=1.00e+06) y=300000 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 2.665e+01 7.979e-07 1.000e-06
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=1 loss -0.000e+00 dm 0.000e+00 draw 0.000e+00 [true probability below 1e-(10^17): no reference]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=100 loss 1.319e+02 dm -1.277e+00 draw -1.165e+02 [true probability below 1e-(10^17): no reference]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss inf dm nan draw nan [true probability below 1e-(10^17): no reference]
+ m= 100.0 raw_s= 1.7 (s=1.90e+00) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.371e+03 2.752e+01 -1.223e+03
+ m= 100.0 raw_s= 1.7 (s=1.90e+00) y=100 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.266e+03 2.642e+01 -1.128e+03
+ m= 100.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.072e+03 2.421e+01 -9.464e+02
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=1 loss -0.000e+00 dm 0.000e+00 draw 0.000e+00 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=100 loss 1.276e+04 dm 0.000e+00 draw -1.290e+03 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss inf dm nan draw nan [true probability below 1e-(10^17): no reference]
+ m= 10000.0 raw_s= 1.7 (s=1.90e+00) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.385e+07 2.770e+03 -1.240e+07
+ m= 10000.0 raw_s= 1.7 (s=1.90e+00) y=100 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.384e+07 2.769e+03 -1.239e+07
+ m= 10000.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.382e+07 2.767e+03 -1.237e+07
+--- form A, stable formula, float64
+ m= 0.9 raw_s= -10.0 (s=4.54e-05) y=2 loss -0.000e+00 dm -0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m= 0.9 raw_s= -20.0 (s=2.06e-09) y=2 loss -0.000e+00 dm -0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=2 loss -0.000e+00 dm nan ( NaN ) draw nan ( NaN ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m= 0.9 raw_s= -110.0 (s=1.69e-48) y=1 loss 7.500e+93 dm 7.252e+94 ( inf) draw -1.500e+94 ( inf) ref: 7.500e+93 0.000e+00 -0.000e+00
+ m= 0.9 raw_s= -110.0 (s=1.69e-48) y=2 loss -0.000e+00 dm -0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m= 0.9 raw_s= -110.0 (s=1.69e-48) y=100 loss 2.406e+96 dm -1.299e+96 ( inf) draw -4.813e+96 ( inf) ref: 2.406e+96 -0.000e+00 -0.000e+00
+ m= 0.9 raw_s= -110.0 (s=1.69e-48) y=300000 loss 2.404e+97 dm -4.106e+96 ( inf) draw -4.809e+97 ( inf) ref: 2.404e+97 -0.000e+00 -0.000e+00
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=1 loss 4.259e-09 dm 8.175e-10 draw 7.346e-08 [true probability below 1e-(10^17): no reference]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=100 loss 1.319e+02 dm -1.267e+00 draw -1.161e+02 [true probability below 1e-(10^17): no reference]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss 3.807e+02 dm -3.484e+00 draw -3.316e+02 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=1 loss -0.000e+00 dm 4.547e-13 draw 3.168e-09 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=100 loss 1.276e+04 dm -1.276e+00 draw -1.142e+04 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss 3.496e+04 dm -3.493e+00 draw -3.129e+04 [true probability below 1e-(10^17): no reference]
+--- form A, stable formula, float32
+ m= 0.9 raw_s= -3.0 (s=4.86e-02) y=2 loss 3.215e-05 dm 9.773e-04 ( 3e-03) draw 5.672e-04 ( 9e-04) ref: 3.212e-05 9.798e-04 5.667e-04
+ m= 0.9 raw_s= -5.0 (s=6.72e-03) y=2 loss -0.000e+00 dm -0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 1.527e-192 6.731e-189 1.332e-189
+ m= 0.9 raw_s= -10.0 (s=4.54e-05) y=2 loss -0.000e+00 dm -0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m= 0.9 raw_s= -20.0 (s=2.06e-09) y=2 loss -0.000e+00 dm -0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=1 loss 1.185e+33 dm 1.146e+34 ( 9e-09) draw nan ( NaN ) ref: 1.185e+33 1.146e+34 -2.371e+33
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=2 loss -0.000e+00 dm nan ( NaN ) draw nan ( NaN ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=100 loss 3.803e+35 dm -2.053e+35 ( 2e-08) draw -inf ( inf ) ref: 3.803e+35 -2.053e+35 -7.606e+35
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=300000 loss 3.800e+36 dm -6.489e+35 ( 3e-09) draw -inf ( inf ) ref: 3.800e+36 -6.489e+35 -7.600e+36
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=1 loss nan dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=2 loss nan dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=100 loss nan dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=300000 loss nan dm nan draw nan [softplus returned 0]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=1 loss -0.000e+00 dm 0.000e+00 draw 0.000e+00 [true probability below 1e-(10^17): no reference]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=100 loss 1.319e+02 dm -1.267e+00 draw -1.161e+02 [true probability below 1e-(10^17): no reference]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss 3.807e+02 dm -3.484e+00 draw -3.316e+02 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=1 loss -0.000e+00 dm 0.000e+00 draw 0.000e+00 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=100 loss 1.276e+04 dm -1.276e+00 draw -1.142e+04 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss 3.496e+04 dm -3.493e+00 draw -3.129e+04 [true probability below 1e-(10^17): no reference]
+--- form B, page formula, float64
+ m= 0.9 raw_s= -3.0 (s=4.86e-02) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.754e+02 3.823e+02 -3.359e+02
+ m= 0.9 raw_s= -5.0 (s=6.72e-03) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 8.987e+03 1.996e+04 -1.790e+04
+ m= 0.9 raw_s= -5.0 (s=6.72e-03) y=2 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 4.788e+02 4.592e+03 -9.466e+02
+ m= 0.9 raw_s= -10.0 (s=4.54e-05) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.965e+08 4.367e+08 -3.930e+08
+ m= 0.9 raw_s= -10.0 (s=4.54e-05) y=2 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.038e+07 1.004e+08 -2.076e+07
+ m= 0.9 raw_s= -20.0 (s=2.06e-09) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 9.533e+16 2.118e+17 -1.907e+17
+ m= 0.9 raw_s= -20.0 (s=2.06e-09) y=2 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 5.036e+15 4.869e+16 -1.007e+16
+ m= 0.9 raw_s= -20.0 (s=2.06e-09) y=100 loss 1.607e+18 dm -2.925e+119 ( 3e+101) draw -1.081e+120 ( 3e+101) ref: 1.607e+18 -8.698e+17 -3.214e+18
+ m= 0.9 raw_s= -20.0 (s=2.06e-09) y=300000 loss 1.614e+19 dm nan ( NaN ) draw nan ( NaN ) ref: 1.614e+19 -2.757e+18 -3.229e+19
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 2.244e+34 4.987e+34 -4.488e+34
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=2 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.185e+33 1.146e+34 -2.371e+33
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=100 loss 3.783e+35 dm -inf ( inf ) draw -inf ( inf ) ref: 3.783e+35 -2.047e+35 -7.565e+35
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=300000 loss 3.800e+36 dm nan ( NaN ) draw nan ( NaN ) ref: 3.800e+36 -6.489e+35 -7.600e+36
+ m= 0.9 raw_s= -110.0 (s=1.69e-48) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.420e+95 0.000e+00 -0.000e+00
+ m= 0.9 raw_s= -110.0 (s=1.69e-48) y=2 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 7.500e+93 0.000e+00 -0.000e+00
+ m= 0.9 raw_s= -110.0 (s=1.69e-48) y=100 loss 2.393e+96 dm -inf ( inf ) draw -inf ( inf ) ref: 2.393e+96 -inf -inf
+ m= 0.9 raw_s= -110.0 (s=1.69e-48) y=300000 loss 2.404e+97 dm -inf ( inf ) draw -inf ( inf ) ref: 2.404e+97 -0.000e+00 -0.000e+00
+ m= 0.9 raw_s= 50.0 (s=5.00e+01) y=1 loss 7.076e-01 dm 1.619e-02 ( 1e-16) draw nan ( NaN ) ref: 7.076e-01 1.619e-02 -2.914e-04
+ m= 0.9 raw_s= 1000.0 (s=1.00e+03) y=1 loss 6.939e-01 dm 7.985e-04 ( 5e-16) draw nan ( NaN ) ref: 6.939e-01 7.985e-04 -7.186e-07
+ m= 0.9 raw_s=1000000.0 (s=1.00e+06) y=1 loss 6.931e-01 dm 7.979e-07 ( 2e-16) draw nan ( NaN ) ref: 6.931e-01 7.979e-07 -7.181e-13
+ m= 0.9 raw_s=1000000.0 (s=1.00e+06) y=100 loss 1.933e+01 dm -3.709e-12 ( 2e-03) draw 1.000e-06 ( 1e-08) ref: 1.933e+01 -3.700e-12 1.000e-06
+ m= 0.9 raw_s=1000000.0 (s=1.00e+06) y=300000 loss 2.735e+01 dm 0.000e+00 ( ZERO ) draw 1.000e-06 ( 2e-06) ref: 2.735e+01 -1.171e-11 1.000e-06
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=1 loss 0.000e+00 dm 0.000e+00 ( ZERO ) draw nan ( NaN ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m= 100.0 raw_s= 1.7 (s=1.90e+00) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.390e+03 2.771e+01 -1.240e+03
+ m= 100.0 raw_s= 1.7 (s=1.90e+00) y=100 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.267e+03 2.643e+01 -1.128e+03
+ m= 100.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.072e+03 2.421e+01 -9.464e+02
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=1 loss 0.000e+00 dm 0.000e+00 ( ZERO ) draw nan ( NaN ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m= 10000.0 raw_s= 1.7 (s=1.90e+00) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.385e+07 2.770e+03 -1.240e+07
+ m= 10000.0 raw_s= 1.7 (s=1.90e+00) y=100 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.384e+07 2.769e+03 -1.239e+07
+ m= 10000.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.382e+07 2.767e+03 -1.237e+07
+--- form B, page formula, float32
+ m= 0.9 raw_s= -3.0 (s=4.86e-02) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.754e+02 3.823e+02 -3.359e+02
+ m= 0.9 raw_s= -3.0 (s=4.86e-02) y=2 loss 1.148e+01 dm 9.179e+01 ( 3e-03) draw -1.853e+01 ( 3e-03) ref: 1.148e+01 9.203e+01 -1.858e+01
+ m= 0.9 raw_s= -3.0 (s=4.86e-02) y=300000 loss 2.906e+04 dm -5.589e+03 ( 1e-01) draw -6.389e+04 ( 1e-01) ref: 2.906e+04 -4.961e+03 -5.671e+04
+ m= 0.9 raw_s= -5.0 (s=6.72e-03) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 8.987e+03 1.996e+04 -1.790e+04
+ m= 0.9 raw_s= -5.0 (s=6.72e-03) y=2 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 4.788e+02 4.592e+03 -9.466e+02
+ m= 0.9 raw_s= -5.0 (s=6.72e-03) y=100 loss 1.514e+05 dm -8.236e+04 ( 5e-03) draw -3.033e+05 ( 5e-03) ref: 1.514e+05 -8.194e+04 -3.018e+05
+ m= 0.9 raw_s= -5.0 (s=6.72e-03) y=300000 loss 1.521e+06 dm -2.984e+05 ( 1e-01) draw -3.483e+06 ( 1e-01) ref: 1.521e+06 -2.597e+05 -3.031e+06
+ m= 0.9 raw_s= -10.0 (s=4.54e-05) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.965e+08 4.367e+08 -3.930e+08
+ m= 0.9 raw_s= -10.0 (s=4.54e-05) y=2 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.038e+07 1.004e+08 -2.076e+07
+ m= 0.9 raw_s= -10.0 (s=4.54e-05) y=100 loss 3.312e+09 dm -8.787e+03 ( 1e+00) draw -3.247e+04 ( 1e+00) ref: 3.312e+09 -1.793e+09 -6.625e+09
+ m= 0.9 raw_s= -10.0 (s=4.54e-05) y=300000 loss 3.327e+10 dm -inf ( inf ) draw -inf ( inf ) ref: 3.327e+10 -5.682e+09 -6.655e+10
+ m= 0.9 raw_s= -20.0 (s=2.06e-09) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 9.533e+16 2.118e+17 -1.907e+17
+ m= 0.9 raw_s= -20.0 (s=2.06e-09) y=2 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 5.036e+15 4.869e+16 -1.007e+16
+ m= 0.9 raw_s= -20.0 (s=2.06e-09) y=100 loss 1.607e+18 dm -1.936e+08 ( 1e+00) draw -7.152e+08 ( 1e+00) ref: 1.607e+18 -8.698e+17 -3.214e+18
+ m= 0.9 raw_s= -20.0 (s=2.06e-09) y=300000 loss 1.614e+19 dm -1.936e+08 ( 1e+00) draw -2.267e+09 ( 1e+00) ref: 1.614e+19 -2.757e+18 -3.229e+19
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 2.244e+34 4.987e+34 -4.488e+34
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=2 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.185e+33 1.146e+34 -2.371e+33
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=100 loss 3.783e+35 dm 0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 3.783e+35 -2.047e+35 -7.565e+35
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=300000 loss 3.800e+36 dm -9.391e+16 ( 1e+00) draw -1.100e+18 ( 1e+00) ref: 3.800e+36 -6.489e+35 -7.600e+36
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=1 loss inf dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=2 loss inf dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=100 loss nan dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=300000 loss nan dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= 50.0 (s=5.00e+01) y=1 loss 7.076e-01 dm 1.619e-02 ( 1e-07) draw nan ( NaN ) ref: 7.076e-01 1.619e-02 -2.914e-04
+ m= 0.9 raw_s= 50.0 (s=5.00e+01) y=100 loss 9.434e+00 dm -1.472e-03 ( 5e-03) draw 1.989e-02 ( 2e-04) ref: 9.434e+00 -1.480e-03 1.989e-02
+ m= 0.9 raw_s= 50.0 (s=5.00e+01) y=300000 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.747e+01 -4.685e-03 1.890e-02
+ m= 0.9 raw_s= 1000.0 (s=1.00e+03) y=1 loss 6.939e-01 dm 7.985e-04 ( 2e-07) draw nan ( NaN ) ref: 6.939e-01 7.985e-04 -7.186e-07
+ m= 0.9 raw_s= 1000.0 (s=1.00e+03) y=100 loss 1.243e+01 dm 7.629e-06 ( 3e+00) draw 1.007e-03 ( 7e-03) ref: 1.243e+01 -3.700e-06 1.000e-03
+ m= 0.9 raw_s= 1000.0 (s=1.00e+03) y=300000 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 2.044e+01 -1.171e-05 9.999e-04
+ m= 0.9 raw_s=1000000.0 (s=1.00e+06) y=1 loss 6.931e-01 dm 7.979e-07 ( 5e-08) draw nan ( NaN ) ref: 6.931e-01 7.979e-07 -7.181e-13
+ m= 0.9 raw_s=1000000.0 (s=1.00e+06) y=100 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.933e+01 -3.700e-12 1.000e-06
+ m= 0.9 raw_s=1000000.0 (s=1.00e+06) y=300000 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 2.735e+01 -1.171e-11 1.000e-06
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=1 loss 0.000e+00 dm 0.000e+00 ( ZERO ) draw nan ( NaN ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=100 loss 1.522e+03 dm -2.896e+01 ( 5e-04) draw -1.355e+03 ( 5e-04) ref: 1.522e+03 -2.898e+01 -1.356e+03
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss 1.769e+03 dm -2.080e+01 ( 3e-01) draw -1.048e+03 ( 3e-01) ref: 1.771e+03 -3.119e+01 -1.572e+03
+ m= 100.0 raw_s= 1.7 (s=1.90e+00) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.390e+03 2.771e+01 -1.240e+03
+ m= 100.0 raw_s= 1.7 (s=1.90e+00) y=100 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.267e+03 2.643e+01 -1.128e+03
+ m= 100.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.072e+03 2.421e+01 -9.464e+02
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=1 loss 0.000e+00 dm 0.000e+00 ( ZERO ) draw nan ( NaN ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=100 loss 1.386e+07 dm -6.259e+02 ( 8e-01) draw -2.803e+06 ( 8e-01) ref: 1.386e+07 -2.771e+03 -1.241e+07
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.389e+07 -2.774e+03 -1.243e+07
+ m= 10000.0 raw_s= 1.7 (s=1.90e+00) y=1 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.385e+07 2.770e+03 -1.240e+07
+ m= 10000.0 raw_s= 1.7 (s=1.90e+00) y=100 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.384e+07 2.769e+03 -1.239e+07
+ m= 10000.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss inf dm nan ( NaN ) draw nan ( NaN ) ref: 1.382e+07 2.767e+03 -1.237e+07
+--- form B, stable formula, float64
+ m= 0.9 raw_s= -110.0 (s=1.69e-48) y=1 loss 1.420e+95 dm 3.155e+95 ( inf) draw -2.840e+95 ( inf) ref: 1.420e+95 0.000e+00 -0.000e+00
+ m= 0.9 raw_s= -110.0 (s=1.69e-48) y=2 loss 7.500e+93 dm 7.252e+94 ( inf) draw -1.500e+94 ( inf) ref: 7.500e+93 0.000e+00 -0.000e+00
+ m= 0.9 raw_s= -110.0 (s=1.69e-48) y=100 loss 2.393e+96 dm -1.295e+96 ( 1e+00) draw -4.787e+96 ( 1e+00) ref: 2.393e+96 -inf -inf
+ m= 0.9 raw_s= -110.0 (s=1.69e-48) y=300000 loss 2.404e+97 dm -4.106e+96 ( inf) draw -4.809e+97 ( inf) ref: 2.404e+97 -0.000e+00 -0.000e+00
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=1 loss 0.000e+00 dm 0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=1 loss 0.000e+00 dm 0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 0.000e+00 0.000e+00 0.000e+00
+--- form B, stable formula, float32
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=1 loss 2.244e+34 dm 4.987e+34 ( 3e-08) draw -inf ( inf ) ref: 2.244e+34 4.987e+34 -4.488e+34
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=2 loss 1.185e+33 dm 1.146e+34 ( 9e-09) draw nan ( NaN ) ref: 1.185e+33 1.146e+34 -2.371e+33
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=100 loss 3.783e+35 dm -2.047e+35 ( 4e-08) draw -inf ( inf ) ref: 3.783e+35 -2.047e+35 -7.565e+35
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=300000 loss 3.800e+36 dm -6.489e+35 ( 4e-08) draw -inf ( inf ) ref: 3.800e+36 -6.489e+35 -7.600e+36
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=1 loss inf dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=2 loss nan dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=100 loss nan dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=300000 loss nan dm nan draw nan [softplus returned 0]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=1 loss 0.000e+00 dm 0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 0.000e+00 0.000e+00 0.000e+00
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=1 loss 0.000e+00 dm 0.000e+00 ( ZERO ) draw 0.000e+00 ( ZERO ) ref: 0.000e+00 0.000e+00 0.000e+00
+--- form C, plain formula, float64
+--- form C, plain formula, float32
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=1 loss 2.244e+34 dm 4.987e+34 ( 3e-08) draw -inf ( inf ) ref: 2.244e+34 4.987e+34 -4.488e+34
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=2 loss 1.185e+33 dm 1.146e+34 ( 9e-09) draw -inf ( inf ) ref: 1.185e+33 1.146e+34 -2.371e+33
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=100 loss 3.803e+35 dm -2.053e+35 ( 2e-08) draw -inf ( inf ) ref: 3.803e+35 -2.053e+35 -7.606e+35
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=300000 loss 3.800e+36 dm -6.489e+35 ( 3e-09) draw -inf ( inf ) ref: 3.800e+36 -6.489e+35 -7.600e+36
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=1 loss nan dm inf draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=2 loss nan dm inf draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=100 loss nan dm -inf draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=300000 loss nan dm -inf draw nan [softplus returned 0]
+--- form Acont, page formula, float64
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=1 loss -3.322e+00 dm 9.993e-03 draw 8.949e-01 [true probability below 1e-(10^17): no reference]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=100 loss 1.318e+02 dm -1.266e+00 draw -1.159e+02 [true probability below 1e-(10^17): no reference]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss 3.807e+02 dm -3.484e+00 draw -3.316e+02 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=1 loss -7.927e+00 dm 1.058e-04 draw 9.213e-01 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=100 loss 1.276e+04 dm -1.276e+00 draw -1.142e+04 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss 3.496e+04 dm -3.493e+00 draw -3.129e+04 [true probability below 1e-(10^17): no reference]
+--- form Acont, page formula, float32
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=1 loss 2.244e+34 dm 4.987e+34 ( 3e-08) draw -inf ( inf ) ref: 2.244e+34 4.987e+34 -4.488e+34
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=2 loss 1.185e+33 dm 1.146e+34 ( 9e-09) draw -inf ( inf ) ref: 1.185e+33 1.146e+34 -2.371e+33
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=100 loss 3.803e+35 dm -2.053e+35 ( 2e-08) draw -inf ( inf ) ref: 3.803e+35 -2.053e+35 -7.606e+35
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=300000 loss 3.800e+36 dm -6.489e+35 ( 3e-09) draw -inf ( inf ) ref: 3.800e+36 -6.489e+35 -7.600e+36
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=1 loss nan dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=2 loss nan dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=100 loss nan dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=300000 loss nan dm nan draw nan [softplus returned 0]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=1 loss -3.322e+00 dm 1.207e-02 draw 9.879e-01 [true probability below 1e-(10^17): no reference]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=100 loss 1.318e+02 dm -1.264e+00 draw -1.158e+02 [true probability below 1e-(10^17): no reference]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss 3.807e+02 dm -3.481e+00 draw -3.315e+02 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=1 loss -6.000e+00 dm -2.144e+03 draw -9.597e+06 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=100 loss 1.276e+04 dm -2.145e+03 draw -9.609e+06 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss 3.496e+04 dm -2.148e+03 draw -9.629e+06 [true probability below 1e-(10^17): no reference]
+--- form Acont, stable formula, float64
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=1 loss -3.322e+00 dm 9.993e-03 draw 8.949e-01 [true probability below 1e-(10^17): no reference]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=100 loss 1.318e+02 dm -1.266e+00 draw -1.159e+02 [true probability below 1e-(10^17): no reference]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss 3.807e+02 dm -3.484e+00 draw -3.316e+02 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=1 loss -7.927e+00 dm 1.000e-04 draw 8.952e-01 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=100 loss 1.276e+04 dm -1.276e+00 draw -1.142e+04 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss 3.496e+04 dm -3.493e+00 draw -3.129e+04 [true probability below 1e-(10^17): no reference]
+--- form Acont, stable formula, float32
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=1 loss 2.244e+34 dm 4.987e+34 ( 3e-08) draw -inf ( inf ) ref: 2.244e+34 4.987e+34 -4.488e+34
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=2 loss 1.185e+33 dm 1.146e+34 ( 9e-09) draw -inf ( inf ) ref: 1.185e+33 1.146e+34 -2.371e+33
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=100 loss 3.803e+35 dm -2.053e+35 ( 2e-08) draw -inf ( inf ) ref: 3.803e+35 -2.053e+35 -7.606e+35
+ m= 0.9 raw_s= -40.0 (s=4.25e-18) y=300000 loss 3.800e+36 dm -6.489e+35 ( 3e-09) draw -inf ( inf ) ref: 3.800e+36 -6.489e+35 -7.600e+36
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=1 loss nan dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=2 loss nan dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=100 loss nan dm nan draw nan [softplus returned 0]
+ m= 0.9 raw_s= -110.0 (s=0 exactly) y=300000 loss nan dm nan draw nan [softplus returned 0]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=1 loss -3.322e+00 dm 9.995e-03 draw 8.950e-01 [true probability below 1e-(10^17): no reference]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=100 loss 1.318e+02 dm -1.266e+00 draw -1.159e+02 [true probability below 1e-(10^17): no reference]
+ m= -100.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss 3.807e+02 dm -3.484e+00 draw -3.316e+02 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=1 loss -7.000e+00 dm 0.000e+00 draw 8.504e-01 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=100 loss 1.276e+04 dm -1.276e+00 draw -1.142e+04 [true probability below 1e-(10^17): no reference]
+ m=-10000.0 raw_s= 1.7 (s=1.90e+00) y=300000 loss 3.496e+04 dm -3.493e+00 draw -3.129e+04 [true probability below 1e-(10^17): no reference]

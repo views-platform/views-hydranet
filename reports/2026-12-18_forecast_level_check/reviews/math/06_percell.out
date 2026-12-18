@@ -1,0 +1,69 @@
+  return La + np.log1p(-np.exp(Lb - La))
+  return La + np.log1p(-np.exp(Lb - La))
+  return La + np.log1p(-np.exp(Lb - La))
+
+===== state-based: fit on 78,385 cell-months with deaths, check on 42,429; observed check deaths by group: 10 largest 525,700 in 930, next 90 433,965 in 7,264, other active 226,946 in 29,023, none recent 44,603 in 5,212
+  Form A: m = -1.287 + 1.163 x ; log s = 0.552 + -0.057 x ; s at x=0: 1.74, x=5: 1.31, x=8: 1.10; nll/n fit 2.7345; other starts nll-best [0.0, 0.0, 0.0, 0.0]; log score per check cell-month -2.9191
+     10 largest    expected/recorded deaths =     1.64 | cell-months >=10:   888.5 (obs 821), >=100:   620.0 (obs 536), >=1000:  189.4 (obs 122) | median m   5.37, median s  1.25 | chance above 1000 x 35,767: summed over these cell-months 5.02e-16, largest single 1.10e-16
+     next 90       expected/recorded deaths =     0.98 | cell-months >=10:  4326.1 (obs 4682), >=100:   893.2 (obs 809), >=1000:   42.6 (obs 29) | median m   2.41, median s  1.45 | chance above 1000 x 35,767: summed over these cell-months 7.26e-20, largest single 1.65e-21
+     other active  expected/recorded deaths =     0.96 | cell-months >=10:  4961.9 (obs 4929), >=100:   194.8 (obs 185), >=1000:    1.3 (obs 4) | median m  -0.15, median s  1.64 | chance above 1000 x 35,767: summed over these cell-months 5.73e-22, largest single 1.27e-25
+     none recent   expected/recorded deaths =     0.48 | cell-months >=10:   440.4 (obs 567), >=100:     7.9 (obs 44), >=1000:    0.0 (obs 6) | median m  -1.29, median s  1.74 | chance above 1000 x 35,767: summed over these cell-months 6.39e-23, largest single 1.23e-26
+     all groups: expected/recorded = 1.24; summed chance of a stop over the 42,429 check cell-months with deaths, one draw each: 5.017e-16
+  Form B: m = -0.181 + 0.836 x ; log s = 0.522 + -0.048 x ; s at x=0: 1.69, x=5: 1.32, x=8: 1.15; nll/n fit 2.7316; other starts nll-best [0.0, 0.0, 0.0, 0.0]; log score per check cell-month -2.9220
+     10 largest    expected/recorded deaths =     0.57 | cell-months >=10:   868.2 (obs 821), >=100:   475.5 (obs 536), >=1000:   64.9 (obs 122) | median m   4.60, median s  1.28 | chance above 1000 x 35,767: summed over these cell-months 7.37e-20, largest single 4.42e-21
+     next 90       expected/recorded deaths =     0.79 | cell-months >=10:  4408.0 (obs 4682), >=100:   760.8 (obs 809), >=1000:   21.3 (obs 29) | median m   2.48, median s  1.45 | chance above 1000 x 35,767: summed over these cell-months 4.54e-21, largest single 1.49e-23
+     other active  expected/recorded deaths =     1.13 | cell-months >=10:  5571.6 (obs 4929), >=100:   297.0 (obs 185), >=1000:    2.6 (obs 4) | median m   0.64, median s  1.61 | chance above 1000 x 35,767: summed over these cell-months 3.14e-21, largest single 2.31e-25
+     none recent   expected/recorded deaths =     0.47 | cell-months >=10:   412.3 (obs 567), >=100:    12.0 (obs 44), >=1000:    0.1 (obs 6) | median m  -0.18, median s  1.69 | chance above 1000 x 35,767: summed over these cell-months 4.78e-22, largest single 9.17e-26
+     all groups: expected/recorded = 0.75; summed chance of a stop over the 42,429 check cell-months with deaths, one draw each: 8.190e-20
+  Form C: m = 0.613 + 0.586 x ; log s = 0.025 + 0.078 x ; s at x=0: 1.03, x=5: 1.51, x=8: 1.91; nll/n fit 2.8536; other starts nll-best [0.0, 0.0, 0.0, 0.0]; log score per check cell-month -3.0157
+     10 largest    expected/recorded deaths =     0.50 | cell-months >=10:   774.9 (obs 821), >=100:   323.2 (obs 536), >=1000:   46.7 (obs 122) | median m   3.97, median s  1.60 | chance above 1000 x 35,767: summed over these cell-months 6.77e-09, largest single 1.45e-09
+     next 90       expected/recorded deaths =     0.65 | cell-months >=10:  4148.6 (obs 4682), >=100:   559.7 (obs 809), >=1000:   15.7 (obs 29) | median m   2.48, median s  1.31 | chance above 1000 x 35,767: summed over these cell-months 3.89e-15, largest single 4.47e-16
+     other active  expected/recorded deaths =     0.92 | cell-months >=10:  5317.5 (obs 4929), >=100:    99.4 (obs 185), >=1000:    0.1 (obs 4) | median m   1.19, median s  1.11 | chance above 1000 x 35,767: summed over these cell-months 2.11e-31, largest single 1.87e-32
+     none recent   expected/recorded deaths =     0.37 | cell-months >=10:   259.6 (obs 567), >=100:     0.3 (obs 44), >=1000:    0.0 (obs 6) | median m   0.61, median s  1.03 | chance above 1000 x 35,767: summed over these cell-months 1.00e-56, largest single 1.92e-60
+     all groups: expected/recorded = 0.63; summed chance of a stop over the 42,429 check cell-months with deaths, one draw each: 6.769e-09
+
+===== non-state: fit on 18,872 cell-months with deaths, check on 20,662; observed check deaths by group: 10 largest 52,636 in 982, next 90 61,917 in 5,224, other active 42,237 in 11,117, none recent 18,315 in 3,339
+  Form A: m = -2.140 + 1.415 x ; log s = 0.788 + -0.087 x ; s at x=0: 2.20, x=5: 1.42, x=8: 1.09; nll/n fit 2.7012; other starts nll-best [0.0, 0.0, 0.0, 0.0]; log score per check cell-month -2.4792
+     10 largest    expected/recorded deaths =     2.66 | cell-months >=10:   757.7 (obs 855), >=100:   260.5 (obs 124), >=1000:   22.8 (obs 0) | median m   3.43, median s  1.56 | chance above 1000 x 1,653: summed over these cell-months 6.98e-09, largest single 7.11e-10
+     next 90       expected/recorded deaths =     1.81 | cell-months >=10:  1770.5 (obs 1900), >=100:   202.5 (obs 36), >=1000:    5.8 (obs 0) | median m   0.71, median s  1.84 | chance above 1000 x 1,653: summed over these cell-months 8.80e-10, largest single 1.00e-12
+     other active  expected/recorded deaths =     2.19 | cell-months >=10:  1831.3 (obs 740), >=100:   105.8 (obs 22), >=1000:    1.9 (obs 0) | median m  -1.28, median s  2.09 | chance above 1000 x 1,653: summed over these cell-months 1.59e-09, largest single 2.00e-13
+     none recent   expected/recorded deaths =     1.21 | cell-months >=10:   437.7 (obs 378), >=100:    21.8 (obs 16), >=1000:    0.4 (obs 0) | median m  -2.14, median s  2.20 | chance above 1000 x 1,653: summed over these cell-months 7.18e-10, largest single 2.15e-13
+     all groups: expected/recorded = 2.09; summed chance of a stop over the 20,662 check cell-months with deaths, one draw each: 1.016e-08
+  Form B: m = 0.046 + 0.773 x ; log s = 0.647 + -0.084 x ; s at x=0: 1.91, x=5: 1.25, x=8: 0.97; nll/n fit 2.6907; other starts nll-best [0.0, 0.0, 0.0, 0.0]; log score per check cell-month -2.4683
+     10 largest    expected/recorded deaths =     1.16 | cell-months >=10:   730.8 (obs 855), >=100:   149.0 (obs 124), >=1000:    3.4 (obs 0) | median m   3.09, median s  1.37 | chance above 1000 x 1,653: summed over these cell-months 1.43e-13, largest single 5.25e-16
+     next 90       expected/recorded deaths =     1.81 | cell-months >=10:  2029.1 (obs 1900), >=100:   203.7 (obs 36), >=1000:    3.3 (obs 0) | median m   1.60, median s  1.61 | chance above 1000 x 1,653: summed over these cell-months 8.93e-12, largest single 6.15e-15
+     other active  expected/recorded deaths =     2.54 | cell-months >=10:  2050.1 (obs 740), >=100:   145.6 (obs 22), >=1000:    2.5 (obs 0) | median m   0.51, median s  1.82 | chance above 1000 x 1,653: summed over these cell-months 1.83e-10, largest single 3.50e-14
+     none recent   expected/recorded deaths =     1.29 | cell-months >=10:   434.4 (obs 378), >=100:    28.8 (obs 16), >=1000:    0.6 (obs 0) | median m   0.05, median s  1.91 | chance above 1000 x 1,653: summed over these cell-months 1.34e-10, largest single 4.01e-14
+     all groups: expected/recorded = 1.74; summed chance of a stop over the 20,662 check cell-months with deaths, one draw each: 3.265e-10
+  Form C: m = 0.835 + 0.518 x ; log s = 0.175 + 0.032 x ; s at x=0: 1.19, x=5: 1.40, x=8: 1.54; nll/n fit 2.8568; other starts nll-best [0.0, 0.0, 0.0, 0.0]; log score per check cell-month -2.6144
+     10 largest    expected/recorded deaths =     0.89 | cell-months >=10:   653.6 (obs 855), >=100:   106.9 (obs 124), >=1000:    2.1 (obs 0) | median m   2.87, median s  1.35 | chance above 1000 x 1,653: summed over these cell-months 3.38e-12, largest single 6.44e-13
+  return La + np.log1p(-np.exp(Lb - La))
+  return La + np.log1p(-np.exp(Lb - La))
+  return La + np.log1p(-np.exp(Lb - La))
+  return La + np.log1p(-np.exp(Lb - La))
+  return La + np.log1p(-np.exp(Lb - La))
+  return La + np.log1p(-np.exp(Lb - La))
+
+     other active  expected/recorded deaths =     1.82 | cell-months >=10:  1992.5 (obs 740), >=100:    31.4 (obs 22), >=1000:    0.0 (obs 0) | median m   1.15, median s  1.22 | chance above 1000 x 1,653: summed over these cell-months 8.40e-22, largest single 8.01e-24
+     none recent   expected/recorded deaths =     0.85 | cell-months >=10:   364.1 (obs 378), >=100:     2.6 (obs 16), >=1000:    0.0 (obs 0) | median m   0.84, median s  1.19 | chance above 1000 x 1,653: summed over these cell-months 1.83e-26, largest single 5.48e-30
+     all groups: expected/recorded = 1.30; summed chance of a stop over the 20,662 check cell-months with deaths, one draw each: 3.383e-12
+
+===== one-sided: fit on 27,484 cell-months with deaths, check on 15,429; observed check deaths by group: 10 largest 15,403 in 541, next 90 90,016 in 2,872, other active 33,590 in 7,238, none recent 38,868 in 4,778
+  Form A: m = -4.686 + 1.475 x ; log s = 0.925 + 0.033 x ; s at x=0: 2.52, x=5: 2.97, x=8: 3.28; nll/n fit 2.4129; other starts nll-best [0.0, 0.0, 0.0, 1e+300]; log score per check cell-month -2.1715
+     10 largest    expected/recorded deaths =   371.51 | cell-months >=10:   237.2 (obs 323), >=100:    68.8 (obs 23), >=1000:   15.2 (obs 1) | median m   0.23, median s  2.82 | chance above 1000 x 212,017: summed over these cell-months 2.90e-03, largest single 3.63e-04
+     next 90       expected/recorded deaths =     0.74 | cell-months >=10:   651.0 (obs 678), >=100:    87.0 (obs 33), >=1000:    6.9 (obs 1) | median m  -2.39, median s  2.66 | chance above 1000 x 212,017: summed over these cell-months 1.46e-09, largest single 1.76e-10
+     other active  expected/recorded deaths =     1.40 | cell-months >=10:   831.8 (obs 556), >=100:    47.9 (obs 32), >=1000:    1.4 (obs 2) | median m  -4.17, median s  2.55 | chance above 1000 x 212,017: summed over these cell-months 7.97e-14, largest single 8.30e-16
+     none recent   expected/recorded deaths =     0.59 | cell-months >=10:   423.4 (obs 435), >=100:    17.4 (obs 37), >=1000:    0.3 (obs 2) | median m  -4.69, median s  2.52 | chance above 1000 x 212,017: summed over these cell-months 2.42e-16, largest single 5.06e-20
+     all groups: expected/recorded = 32.94; summed chance of a stop over the 15,429 check cell-months with deaths, one draw each: 2.903e-03
+  Form B: m = -0.155 + 0.696 x ; log s = 0.587 + -0.008 x ; s at x=0: 1.80, x=5: 1.73, x=8: 1.68; nll/n fit 2.4056; other starts nll-best [0.0, 1e+300, 0.0, 1e+300]; log score per check cell-month -2.1625
+     10 largest    expected/recorded deaths =     2.16 | cell-months >=10:   268.0 (obs 323), >=100:    51.4 (obs 23), >=1000:    4.1 (obs 1) | median m   2.16, median s  1.75 | chance above 1000 x 212,017: summed over these cell-months 5.39e-15, largest single 6.76e-16
+     next 90       expected/recorded deaths =     0.48 | cell-months >=10:   737.1 (obs 678), >=100:    70.4 (obs 33), >=1000:    1.7 (obs 1) | median m   0.93, median s  1.78 | chance above 1000 x 212,017: summed over these cell-months 1.57e-20, largest single 6.24e-22
+     other active  expected/recorded deaths =     1.37 | cell-months >=10:   912.1 (obs 556), >=100:    48.3 (obs 32), >=1000:    0.6 (obs 2) | median m   0.09, median s  1.79 | chance above 1000 x 212,017: summed over these cell-months 1.49e-22, largest single 3.52e-25
+     none recent   expected/recorded deaths =     0.60 | cell-months >=10:   455.8 (obs 435), >=100:    19.7 (obs 37), >=1000:    0.2 (obs 2) | median m  -0.15, median s  1.80 | chance above 1000 x 212,017: summed over these cell-months 1.40e-23, largest single 2.94e-27
+     all groups: expected/recorded = 0.82; summed chance of a stop over the 15,429 check cell-months with deaths, one draw each: 5.388e-15
+  Form C: m = 0.697 + 0.461 x ; log s = 0.080 + 0.089 x ; s at x=0: 1.08, x=5: 1.69, x=8: 2.22; nll/n fit 2.6001; other starts nll-best [0.0, 0.0, 0.0, 0.0]; log score per check cell-month -2.3528
+     10 largest    expected/recorded deaths =     1.77 | cell-months >=10:   259.6 (obs 323), >=100:    33.1 (obs 23), >=1000:    1.9 (obs 1) | median m   2.23, median s  1.46 | chance above 1000 x 212,017: summed over these cell-months 1.48e-09, largest single 1.87e-10
+     next 90       expected/recorded deaths =     0.33 | cell-months >=10:   732.8 (obs 678), >=100:    26.3 (obs 33), >=1000:    0.1 (obs 1) | median m   1.42, median s  1.25 | chance above 1000 x 212,017: summed over these cell-months 1.08e-27, largest single 4.98e-28
+     other active  expected/recorded deaths =     1.00 | cell-months >=10:   766.0 (obs 556), >=100:     4.5 (obs 32), >=1000:    0.0 (obs 2) | median m   0.86, median s  1.12 | chance above 1000 x 212,017: summed over these cell-months 2.95e-46, largest single 3.62e-47
+     none recent   expected/recorded deaths =     0.44 | cell-months >=10:   330.4 (obs 435), >=100:     0.7 (obs 37), >=1000:    0.0 (obs 2) | median m   0.70, median s  1.08 | chance above 1000 x 212,017: summed over these cell-months 8.05e-62, largest single 1.68e-65
+     all groups: expected/recorded = 0.61; summed chance of a stop over the 15,429 check cell-months with deaths, one draw each: 1.482e-09

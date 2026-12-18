@@ -1,0 +1,40 @@
+[a] log[Phi(ua+h) - Phi(ua)] at the switch h*max(1,c) = 0.1: absolute error, float64 and float32
+      c      series (narrow) branch        direct branch (erfcx tail / log_sf centre)
+   float64 c=    0.0: series 1.1e-14 | direct 1.2e-15   (true value -3.2219402)
+   float64 c=    0.3: series 7.3e-15 | direct 1.1e-15   (true value -3.2669027)
+   float64 c=    1.0: series 1.5e-14 | direct 3.2e-15   (true value -3.7215237)
+   float64 c=    2.0: series 5.5e-16 | direct 2.3e-15   (true value -5.9143584)
+   float64 c=    5.0: series 1.9e-15 | direct 1.7e-15   (true value -17.330562)
+   float64 c=   10.0: series 1.2e-14 | direct 2.0e-15   (true value -55.523696)
+   float64 c=   20.0: series 4.8e-14 | direct 8.8e-15   (true value -206.21684)
+   float64 c=   40.0: series 3.0e-14 | direct 3.0e-14   (true value -806.90999)
+   float64 c=  100.0: series 5.7e-13 | direct 5.7e-13   (true value -5007.8263)
+   float64 c= 1000.0: series 4.4e-11 | direct 7.2e-11   (true value -500010.13)
+   float64 worst: series 4.4e-11, direct 7.2e-11
+   float32 c=    0.0: series 7.0e-08 | direct 1.7e-07   (true value -3.2219402)
+   float32 c=    0.3: series 3.6e-08 | direct 6.8e-07   (true value -3.2669027)
+   float32 c=    1.0: series 5.8e-08 | direct 5.8e-08   (true value -3.7215237)
+   float32 c=    2.0: series 2.1e-07 | direct 6.9e-07   (true value -5.9143584)
+   float32 c=    5.0: series 2.3e-07 | direct 1.7e-06   (true value -17.33056)
+   float32 c=   10.0: series 1.8e-06 | direct 2.0e-06   (true value -55.523695)
+   float32 c=   20.0: series 2.8e-05 | direct 1.3e-05   (true value -206.21683)
+   float32 c=   40.0: series 3.5e-05 | direct 2.6e-05   (true value -806.90994)
+   float32 c=  100.0: series 2.5e-04 | direct 2.5e-04   (true value -5007.8259)
+   float32 c= 1000.0: series 7.2e-03 | direct 2.4e-02   (true value -500010.12)
+   float32 worst: series 7.2e-03, direct 2.4e-02
+[b] page formula, float64, form A, s = 1, y = 1: error as m/s grows (y further below the centre)
+   m/s =  0.0: page    -0.669855, true    -0.669855, page error 6.1e-18 | stable error 2.2e-16
+   m/s =  2.0: page    -2.595911, true    -2.595911, page error 7.4e-16 | stable error 1.0e-15
+   m/s =  4.0: page    -7.728520, true    -7.728520, page error 1.1e-13 | stable error 5.1e-16
+   m/s =  5.0: page   -11.736940, true   -11.736940, page error 1.0e-12 | stable error 4.4e-16
+   m/s =  6.0: page   -16.719932, true   -16.719932, page error 6.0e-10 | stable error 2.5e-15
+   m/s =  7.0: page   -22.681529, true   -22.681528, page error 2.0e-07 | stable error 6.1e-18
+   m/s =  8.0: page   -29.625288, true   -29.625285, page error 3.4e-06 | stable error 2.2e-16
+   m/s =  8.2: page   -31.130999, true   -31.132171, page error 1.2e-03 | stable error 3.4e-16
+   m/s =  8.3: page   -31.900519, true   -31.900399, page error 1.2e-04 | stable error 6.6e-16
+   m/s =  8.5: page   -33.478704, true   -33.466438, page error 1.2e-02 | stable error 2.5e-16
+   m/s =  9.0: page         -inf, true   -37.554222, page error inf | stable error 2.7e-16
+   m/s = 12.0: page         -inf, true   -67.274775, page error inf | stable error 5.9e-17
+[c] page formula, float64 and float32, form A at (0.9, 1.9): error as y grows
+   float64: y=1e+03: page 1e-13 stable 2e-15 | y=1e+04: page 2e-11 stable 4e-16 | y=1e+05: page 1e-10 stable 3e-16 | y=3e+05: page 8e-10 stable 6e-16 | y=1e+06: page 1e-09 stable 4e-15 | y=1e+07: page 8e-09 stable 8e-15 | y=1e+08: page 5e-07 stable 3e-14 | y=1e+09: page 2e-06 stable 9e-15
+   float32: y=1e+03: page 2e-04 stable 2e-07 | y=1e+04: page 4e-03 stable 5e-07 | y=1e+05: page 8e-03 stable 4e-07 | y=3e+05: page 4e-01 stable 4e-06 | y=1e+06: page 4e-02 stable 4e-06 | y=1e+07: page inf stable 2e-06 | y=1e+08: page inf stable 5e-06 | y=1e+09: page inf stable 3e-06

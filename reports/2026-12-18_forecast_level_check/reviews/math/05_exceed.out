@@ -1,0 +1,33 @@
+state-based: largest recorded values (land_gaul, months 121-562): 39,105 (month 512); 24,979 (month 234); 23,674 (month 245); 20,431 (month 507)
+    largest in months 121-444: 24,979    largest in months 121-456: 24,979    largest in months 121-492: 24,979    largest in months 121-504: 24,979    largest in months 121-516: 39,105    largest in months 121-528: 39,105    largest in months 121-540: 39,105    largest in months 121-562: 39,105
+non-state: largest recorded values (land_gaul, months 121-562): 1,653 (month 166); 1,352 (month 452); 1,215 (month 160); 1,179 (month 170)
+    largest in months 121-444: 1,653    largest in months 121-456: 1,653    largest in months 121-492: 1,653    largest in months 121-504: 1,653    largest in months 121-516: 1,653    largest in months 121-528: 1,653    largest in months 121-540: 1,653    largest in months 121-562: 1,653
+one-sided: largest recorded values (land_gaul, months 121-562): 212,551 (month 172); 131,883 (month 172); 126,745 (month 172); 74,516 (month 172)
+    largest in months 121-444: 212,551    largest in months 121-456: 212,551    largest in months 121-492: 212,551    largest in months 121-504: 212,551    largest in months 121-516: 212,551    largest in months 121-528: 212,551    largest in months 121-540: 212,551    largest in months 121-562: 212,551
+
+chance per draw of a value above 1000 x M
+  state-based, M = 35,767: Form A page numbers 6.566e-12 ; Form A my fit 6.266e-12 ; continuous A (same numbers) 6.266e-12 ; Form B my fit 1.012e-17 ; Form C (point fit) 1.695e-30
+  state-based, M = 39,105: Form A page numbers 5.250e-12 ; Form A my fit 5.009e-12 ; continuous A (same numbers) 5.009e-12 ; Form B my fit 6.816e-18 ; Form C (point fit) 8.143e-31
+  non-state, M = 1,653: Form A page numbers 3.525e-10 ; Form A my fit 3.315e-10 ; continuous A (same numbers) 3.315e-10 ; Form B my fit 7.037e-14 ; Form C (point fit) 3.052e-25
+  one-sided, M = 212,017: Form A page numbers 1.210e-10 ; Form A my fit 1.245e-10 ; continuous A (same numbers) 1.245e-10 ; Form B my fit 2.263e-23 ; Form C (point fit) 9.535e-51
+  one-sided, M = 212,551: Form A page numbers 1.205e-10 ; Form A my fit 1.240e-10 ; continuous A (same numbers) 1.240e-10 ; Form B my fit 2.233e-23 ; Form C (point fit) 9.244e-51
+
+sensitivity of the Form A chance to the fitted pair (pairs on the ridge, from the profile in 04_ridge.py):
+  state-based (-2.178, 2.714): 1.316e-12
+  state-based (-2.67, 2.857): 6.238e-12
+  state-based (-3.192, 3.0): 2.371e-11
+  one-sided (-18.045, 4.8927): 1.245e-10
+
+per-draw chance for a cell with a high centre (Form A/C, cut irrelevant): rows = median count exp(m), columns s = 1.5, 2, 2.5, 3, 4
+  state-based median     10: 4.43e-24  2.58e-14  9.62e-10  3.15e-07  1.13e-04
+  state-based median    100: 7.65e-18  8.18e-11  1.62e-07  1.08e-05  7.94e-04
+  state-based median   1000: 1.38e-12  7.93e-08  1.37e-05  2.40e-04  4.57e-03
+  state-based median  10000: 2.45e-08  2.15e-05  5.32e-04  3.20e-03  2.06e-02
+  one-sided median     10: 1.29e-29  1.90e-17  9.13e-12  1.20e-08  1.72e-05
+  one-sided median    100: 1.35e-22  1.64e-13  2.92e-09  6.40e-07  1.55e-04
+  one-sided median   1000: 1.46e-16  4.33e-10  4.67e-07  2.20e-05  1.13e-03
+  one-sided median  10000: 1.56e-11  3.16e-07  3.38e-05  4.50e-04  6.45e-03
+
+float32 torch.rand: 2.00e+09 draws, exact zeros 111 (expected at 2^-24 per draw: 119); smallest non-zero 5.960e-08 (2^-24 = 5.960e-08)
+float32 torch.randn: largest |e| in 5e8 draws 5.768 (expected for an untruncated normal: about 6.00)
+float64 torch.rand: smallest in 2e7 draws 1.158e-07

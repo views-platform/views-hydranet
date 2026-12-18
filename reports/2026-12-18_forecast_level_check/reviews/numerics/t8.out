@@ -1,0 +1,30 @@
+/home/simon/anaconda3/envs/views-hydranet-env/lib/python3.11/site-packages/torch/autograd/graph.py:823: UserWarning: CUDA initialization: CUDA unknown error - this may be due to an incorrectly set up environment, e.g. changing env variable CUDA_VISIBLE_DEVICES after program start. Setting the available devices to be zero. (Triggered internally at /pytorch/c10/cuda/CUDAFunctions.cpp:109.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+form A: activate (2, 12, 16, 3, 2) -> (2, 12, 16, 3, 2) torch.float32; nll scalar True torch.float32 = 425.896576; grad finite True, zero on y = 0 cells True; same as masked version: loss 0.0e+00, grad 0.0e+00
+   denominator positives: no weight 425.896576, with a 0/1 weight 355.781616
+   denominator all_cells: no weight 14.788075, with a 0/1 weight 13.987994
+   no cell with y >= 1: loss -0.0, grad max 0.0
+   sample via the feedback call pattern: (2, 3, 12, 16) torch.float32; all >= 1 True; whole numbers True; finite True; seeded repeat identical True; fed-back log1p finite True; largest draw 4.9e+03
+   sample k=5: (2, 12, 16, 3, 5); continuous variant: min 1.000009 (form A must be >= 1), floor(cont) + 0 == whole: True
+   mean (2, 12, 16, 3), prob_positive (2, 12, 16, 3) all ones True
+      mean(0.9, 1.9) with 100 terms + remainder: 21.25225972, exact 21.25225972, relative gap 1.7e-11
+      mean(-2.7, 2.9) with 100 terms + remainder: 24.5175682, exact 24.5175682, relative gap 9.4e-12
+      mean(-18.0, 4.9) with 100 terms + remainder: 18.09445716, exact 18.09445716, relative gap 6.8e-12
+      mean(5.0, 0.3) with 100 terms + remainder: 154.7442992, exact 154.7442992, relative gap 1.9e-11
+      mean(-40.0, 6.0) with 100 terms + remainder: 4.970192425, exact 4.970192425, relative gap 9.8e-12
+      mean(8.0, 3.0) with 100 terms + remainder: 269368.5709, exact 269368.5709, relative gap 6.5e-16
+   initial_raw_bias(): [-2.700000047683716, 2.84340500831604] torch.float32 shape (2,) -> activate gives [-2.700000047683716, 2.8999998569488525]
+form B: activate (2, 12, 16, 3, 2) -> (2, 12, 16, 3, 2) torch.float32; nll scalar True torch.float32 = 745.340393; grad finite True, zero on y = 0 cells True; same as masked version: loss 0.0e+00, grad 0.0e+00
+   denominator positives: no weight 745.340393, with a 0/1 weight 970.466553
+   denominator all_cells: no weight 25.879873, with a 0/1 weight 41.228970
+   no cell with y >= 1: loss -0.0, grad max 0.0
+   sample via the feedback call pattern: (2, 3, 12, 16) torch.float32; all >= 1 True; whole numbers True; finite True; seeded repeat identical True; fed-back log1p finite True; largest draw 3.78e+04
+   sample k=5: (2, 12, 16, 3, 5); continuous variant: min 0.000000 (form A must be >= 1), floor(cont) + 1 == whole: True
+   mean (2, 12, 16, 3), prob_positive (2, 12, 16, 3) all ones True
+      mean(0.9, 1.9) with 100 terms + remainder: 15.4969621, exact 15.4969621, relative gap 1.6e-11
+      mean(-2.7, 2.9) with 100 terms + remainder: 5.313078219, exact 5.313078219, relative gap 7.6e-12
+      mean(-18.0, 4.9) with 100 terms + remainder: 1.002164815, exact 1.002164815, relative gap 1.5e-14
+      mean(5.0, 0.3) with 100 terms + remainder: 155.7442992, exact 155.7442992, relative gap 1.8e-11
+      mean(-40.0, 6.0) with 100 terms + remainder: 1, exact 1, relative gap 0.0e+00
+      mean(8.0, 3.0) with 100 terms + remainder: 268337.7868, exact 268337.7868, relative gap 8.7e-16
+   initial_raw_bias(): [0.8999999761581421, 1.7379884719848633] torch.float32 shape (2,) -> activate gives [0.8999999761581421, 1.899999976158142]

@@ -1,0 +1,262 @@
+[1] 1e+07 draws per parameter set. 'z' = (observed - expected) / binomial sd; |z| < 3 is agreement.
+    y = floor(z) for form A, y = 1 + floor(z) for form B. 'cont' rows: the draw z itself, no floor.
+
+=== form A, (m, s) = (0.9, 1.9)
+    exact E[y] = 21.25225972 (same with a remainder from 20,000 instead of 2,000,000: 21.25225972); page's bounds: 20.72968525 < E[y] <= 21.72968525 -> hold
+    sd of one draw ~ 108; standard error of a mean of 1e7 draws = 0.0341 = 0.16% of E[y]; draws needed for 1%: 2.6e+05
+  A page f32 : not finite 0; z<1 (floor would be 0): 0; largest draw 6.56e+04
+      share y=1,2,3: 0.203523 (exact 0.203464, z +0.5), 0.124437 (exact 0.124570, z -1.3), 0.087061 (exact 0.087045, z +0.2)
+      count y>t:     t=10: 3155673 (exp 3.155e+06, z +0.2), t=100: 370574 (exp 3.705e+05, z +0.1), t=1000: 11279 (exp 1.147e+04, z -1.7), t=10000: 92 (exp 89.45, z +0.3), t=1e+06: 0 (exp 7.795e-05, z -0.0)
+      mean of y 21.2263 (exact 21.2523); mean of y*1[y<=1000] 18.9981 (exact 18.9864)
+      cont z>t:      t=10: 3374645 (exp 3.375e+06, z +0.0), t=100: 375159 (exp 3.75e+05, z +0.2), t=1000: 11302 (exp 1.149e+04, z -1.7), t=10000: 92 (exp 89.47, z +0.3), t=1e+06: 0 (exp 7.795e-05, z -0.0)
+      cont mean of z 21.7036 (exact 21.7297); mean of z*1[z<=1000] 19.4726 (exact 19.4612)
+  A page f64 : not finite 0; z<1 (floor would be 0): 0; largest draw 3.96e+04
+      share y=1,2,3: 0.203302 (exact 0.203464, z -1.3), 0.124547 (exact 0.124570, z -0.2), 0.087036 (exact 0.087045, z -0.1)
+      count y>t:     t=10: 3154621 (exp 3.155e+06, z -0.5), t=100: 370515 (exp 3.705e+05, z +0.0), t=1000: 11355 (exp 1.147e+04, z -1.0), t=10000: 82 (exp 89.45, z -0.8), t=1e+06: 0 (exp 7.795e-05, z -0.0)
+      mean of y 21.2135 (exact 21.2523); mean of y*1[y<=1000] 18.9743 (exact 18.9864)
+      cont z>t:      t=10: 3373984 (exp 3.375e+06, z -0.4), t=100: 375118 (exp 3.75e+05, z +0.1), t=1000: 11373 (exp 1.149e+04, z -1.1), t=10000: 82 (exp 89.47, z -0.8), t=1e+06: 0 (exp 7.795e-05, z -0.0)
+      cont mean of z 21.6909 (exact 21.7297); mean of z*1[z<=1000] 19.4493 (exact 19.4612)
+  A stable   : not finite 0; z<1 (floor would be 0): 0; largest draw 8.17e+04
+      share y=1,2,3: 0.203182 (exact 0.203464, z -2.2), 0.124806 (exact 0.124570, z +2.3), 0.087107 (exact 0.087045, z +0.7)
+      count y>t:     t=10: 3153871 (exp 3.155e+06, z -1.0), t=100: 370498 (exp 3.705e+05, z +0.0), t=1000: 11365 (exp 1.147e+04, z -0.9), t=10000: 80 (exp 89.45, z -1.0), t=1e+06: 0 (exp 7.795e-05, z -0.0)
+      mean of y 21.2039 (exact 21.2523); mean of y*1[y<=1000] 18.9791 (exact 18.9864)
+      cont z>t:      t=10: 3372768 (exp 3.375e+06, z -1.2), t=100: 375082 (exp 3.75e+05, z +0.1), t=1000: 11391 (exp 1.149e+04, z -0.9), t=10000: 80 (exp 89.47, z -1.0), t=1e+06: 0 (exp 7.795e-05, z -0.0)
+      cont mean of z 21.6813 (exact 21.7297); mean of z*1[z<=1000] 19.4533 (exact 19.4612)
+
+=== form B, (m, s) = (0.9, 1.9)
+    exact E[y] = 15.4969621 (same with a remainder from 20,000 instead of 2,000,000: 15.4969621); page's bounds: 14.95431669 < E[y] <= 15.95431669 -> hold
+    sd of one draw ~ 89.7; standard error of a mean of 1e7 draws = 0.0284 = 0.18% of E[y]; draws needed for 1%: 3.3e+05
+  B page f32 : not finite 0; z<1 (floor would be 0): n/a; largest draw 5.75e+04
+      share y=1,2,3: 0.317744 (exact 0.317863, z -0.8), 0.138911 (exact 0.138790, z +1.1), 0.084935 (exact 0.084974, z -0.4)
+      count y>t:     t=10: 2302374 (exp 2.302e+06, z +0.3), t=100: 255723 (exp 2.558e+05, z -0.2), t=1000: 7833 (exp 7835, z -0.0), t=10000: 56 (exp 61.03, z -0.6), t=1e+06: 0 (exp 5.317e-05, z -0.0)
+      mean of y 15.4807 (exact 15.497); mean of y*1[y<=1000] 13.9401 (exact 13.9491)
+      cont z>t:      t=10: 2302373 (exp 2.302e+06, z +0.3), t=100: 255723 (exp 2.558e+05, z -0.2), t=1000: 7833 (exp 7835, z -0.0), t=10000: 56 (exp 61.03, z -0.6), t=1e+06: 0 (exp 5.317e-05, z -0.0)
+      cont mean of z 14.9381 (exact 14.9543); mean of z*1[z<=1000] 13.3978 (exact 13.4069)
+  B f64      : not finite 0; z<1 (floor would be 0): n/a; largest draw 6.54e+04
+      share y=1,2,3: 0.317955 (exact 0.317863, z +0.6), 0.138877 (exact 0.138790, z +0.8), 0.085084 (exact 0.084974, z +1.2)
+      count y>t:     t=10: 2298915 (exp 2.302e+06, z -2.3), t=100: 255735 (exp 2.558e+05, z -0.2), t=1000: 7907 (exp 7835, z +0.8), t=10000: 48 (exp 61.03, z -1.7), t=1e+06: 0 (exp 5.317e-05, z -0.0)
+      mean of y 15.4887 (exact 15.497); mean of y*1[y<=1000] 13.9424 (exact 13.9491)
+      cont z>t:      t=10: 2298915 (exp 2.302e+06, z -2.3), t=100: 255735 (exp 2.558e+05, z -0.2), t=1000: 7907 (exp 7835, z +0.8), t=10000: 48 (exp 61.03, z -1.7), t=1e+06: 0 (exp 5.317e-05, z -0.0)
+      cont mean of z 14.946 (exact 14.9543); mean of z*1[z<=1000] 13.4001 (exact 13.4069)
+
+=== form A, (m, s) = (-2.7, 2.9)
+    exact E[y] = 24.5175682 (same with a remainder from 20,000 instead of 2,000,000: 24.5175682); page's bounds: 23.97698926 < E[y] <= 24.97698926 -> hold
+    sd of one draw ~ 719; standard error of a mean of 1e7 draws = 0.227 = 0.93% of E[y]; draws needed for 1%: 8.6e+06
+  A page f32 : not finite 0; z<1 (floor would be 0): 0; largest draw 7.68e+05
+      share y=1,2,3: 0.312184 (exact 0.312234, z -0.3), 0.147184 (exact 0.147056, z +1.1), 0.089255 (exact 0.089319, z -0.7)
+      count y>t:     t=10: 2239934 (exp 2.239e+06, z +0.9), t=100: 331212 (exp 3.312e+05, z -0.0), t=1000: 26001 (exp 2.62e+04, z -1.2), t=10000: 1128 (exp 1139, z -0.3), t=1e+06: 0 (exp 0.3506, z -0.6)
+      mean of y 24.3599 (exact 24.5176); mean of y*1[y<=1000] 15.8339 (exact 15.8221)
+      cont z>t:      t=10: 2403307 (exp 2.402e+06, z +0.7), t=100: 334451 (exp 3.345e+05, z -0.0), t=1000: 26037 (exp 2.623e+04, z -1.2), t=10000: 1129 (exp 1139, z -0.3), t=1e+06: 0 (exp 0.3506, z -0.6)
+      cont mean of z 24.8193 (exact 24.977); mean of z*1[z<=1000] 16.2883 (exact 16.2769)
+  A page f64 : not finite 0; z<1 (floor would be 0): 0; largest draw 3.67e+05
+      share y=1,2,3: 0.312099 (exact 0.312234, z -0.9), 0.146952 (exact 0.147056, z -0.9), 0.089463 (exact 0.089319, z +1.6)
+      count y>t:     t=10: 2235865 (exp 2.239e+06, z -2.1), t=100: 331312 (exp 3.312e+05, z +0.1), t=1000: 26024 (exp 2.62e+04, z -1.1), t=10000: 1122 (exp 1139, z -0.5), t=1e+06: 0 (exp 0.3506, z -0.6)
+      mean of y 24.2841 (exact 24.5176); mean of y*1[y<=1000] 15.8123 (exact 15.8221)
+      cont z>t:      t=10: 2399462 (exp 2.402e+06, z -2.1), t=100: 334646 (exp 3.345e+05, z +0.3), t=1000: 26062 (exp 2.623e+04, z -1.1), t=10000: 1122 (exp 1139, z -0.5), t=1e+06: 0 (exp 0.3506, z -0.6)
+      cont mean of z 24.7436 (exact 24.977); mean of z*1[z<=1000] 16.2668 (exact 16.2769)
+  A stable   : not finite 0; z<1 (floor would be 0): 0; largest draw 1.06e+06
+      share y=1,2,3: 0.312168 (exact 0.312234, z -0.5), 0.147237 (exact 0.147056, z +1.6), 0.089431 (exact 0.089319, z +1.2)
+      count y>t:     t=10: 2237231 (exp 2.239e+06, z -1.1), t=100: 331127 (exp 3.312e+05, z -0.2), t=1000: 25961 (exp 2.62e+04, z -1.5), t=10000: 1133 (exp 1139, z -0.2), t=1e+06: 1 (exp 0.3506, z +1.1)
+      mean of y 24.2951 (exact 24.5176); mean of y*1[y<=1000] 15.8261 (exact 15.8221)
+      cont z>t:      t=10: 2401041 (exp 2.402e+06, z -0.9), t=100: 334428 (exp 3.345e+05, z -0.1), t=1000: 25998 (exp 2.623e+04, z -1.4), t=10000: 1133 (exp 1139, z -0.2), t=1e+06: 1 (exp 0.3506, z +1.1)
+      cont mean of z 24.7547 (exact 24.977); mean of z*1[z<=1000] 16.2807 (exact 16.2769)
+
+=== form B, (m, s) = (-2.7, 2.9)
+    exact E[y] = 5.313078219 (same with a remainder from 20,000 instead of 2,000,000: 5.313078219); page's bounds: 4.50415363 < E[y] <= 5.50415363 -> hold
+    sd of one draw ~ 302; standard error of a mean of 1e7 draws = 0.0954 = 1.8% of E[y]; draws needed for 1%: 3.2e+07
+  B page f32 : not finite 0; z<1 (floor would be 0): n/a; largest draw 3.13e+05
+      share y=1,2,3: 0.823989 (exact 0.824082, z -0.8), 0.055010 (exact 0.054928, z +1.1), 0.025874 (exact 0.025870, z +0.1)
+      count y>t:     t=10: 423061 (exp 4.226e+05, z +0.7), t=100: 58440 (exp 5.884e+04, z -1.7), t=1000: 4597 (exp 4615, z -0.3), t=10000: 182 (exp 200.4, z -1.3), t=1e+06: 0 (exp 0.06168, z -0.2)
+      mean of y 5.29846 (exact 5.31308); mean of y*1[y<=1000] 3.77797 (exact 3.78235)
+      cont z>t:      t=10: 423061 (exp 4.226e+05, z +0.7), t=100: 58440 (exp 5.884e+04, z -1.7), t=1000: 4597 (exp 4615, z -0.3), t=10000: 182 (exp 200.4, z -1.3), t=1e+06: 0 (exp 0.06168, z -0.2)
+      cont mean of z 4.48957 (exact 4.50415); mean of z*1[z<=1000] 2.96931 (exact 2.97366)
+  B f64      : not finite 0; z<1 (floor would be 0): n/a; largest draw 3.81e+05
+      share y=1,2,3: 0.824457 (exact 0.824082, z +3.1), 0.054767 (exact 0.054928, z -2.2), 0.025827 (exact 0.025870, z -0.9)
+      count y>t:     t=10: 422164 (exp 4.226e+05, z -0.7), t=100: 58960 (exp 5.884e+04, z +0.5), t=1000: 4630 (exp 4615, z +0.2), t=10000: 195 (exp 200.4, z -0.4), t=1e+06: 0 (exp 0.06168, z -0.2)
+      mean of y 5.26741 (exact 5.31308); mean of y*1[y<=1000] 3.7874 (exact 3.78235)
+      cont z>t:      t=10: 422164 (exp 4.226e+05, z -0.7), t=100: 58960 (exp 5.884e+04, z +0.5), t=1000: 4630 (exp 4615, z +0.2), t=10000: 195 (exp 200.4, z -0.4), t=1e+06: 0 (exp 0.06168, z -0.2)
+      cont mean of z 4.45845 (exact 4.50415); mean of z*1[z<=1000] 2.97866 (exact 2.97366)
+
+=== form A, (m, s) = (-18.0, 4.9)
+    exact E[y] = 18.09445716 (same with a remainder from 20,000 instead of 2,000,000: 18.09445716); page's bounds: 17.53188441 < E[y] <= 18.53188441 -> hold
+    sd of one draw ~ 3.73e+04; standard error of a mean of 1e7 draws = 11.8 = 65% of E[y]; draws needed for 1%: 4.2e+10
+  A page f32 : not finite 0; z<1 (floor would be 0): 14; largest draw 3.61e+06
+      share y=1,2,3: 0.430714 (exact 0.430696, z +0.1), 0.163442 (exact 0.163417, z +0.2), 0.087812 (exact 0.087882, z -0.8)
+      count y>t:     t=10: 1314697 (exp 1.314e+06, z +1.0), t=100: 164170 (exp 1.64e+05, z +0.4), t=1000: 15398 (exp 1.549e+04, z -0.8), t=10000: 1161 (exp 1173, z -0.3), t=1e+06: 4 (exp 3.517, z +0.3)
+      mean of y 17.4348 (exact 18.0945); mean of y*1[y<=1000] 9.19705 (exact 9.19921)
+      cont z>t:      t=10: 1431269 (exp 1.43e+06, z +1.0), t=100: 165746 (exp 1.656e+05, z +0.3), t=1000: 15416 (exp 1.551e+04, z -0.7), t=10000: 1161 (exp 1173, z -0.3), t=1e+06: 4 (exp 3.517, z +0.3)
+      cont mean of z 17.8722 (exact 18.5319); mean of z*1[z<=1000] 9.63193 (exact 9.6342)
+  A page f64 : not finite 0; z<1 (floor would be 0): 0; largest draw 1.28e+06
+      share y=1,2,3: 0.430454 (exact 0.430696, z -1.5), 0.163661 (exact 0.163417, z +2.1), 0.087962 (exact 0.087882, z +0.9)
+      count y>t:     t=10: 1311890 (exp 1.314e+06, z -1.6), t=100: 163948 (exp 1.64e+05, z -0.2), t=1000: 15428 (exp 1.549e+04, z -0.5), t=10000: 1157 (exp 1173, z -0.5), t=1e+06: 1 (exp 3.517, z -1.3)
+      mean of y 16.977 (exact 18.0945); mean of y*1[y<=1000] 9.18426 (exact 9.19921)
+      cont z>t:      t=10: 1428577 (exp 1.43e+06, z -1.5), t=100: 165624 (exp 1.656e+05, z -0.0), t=1000: 15442 (exp 1.551e+04, z -0.5), t=10000: 1157 (exp 1173, z -0.5), t=1e+06: 1 (exp 3.517, z -1.3)
+      cont mean of z 17.4146 (exact 18.5319); mean of z*1[z<=1000] 9.61962 (exact 9.6342)
+  A stable   : not finite 0; z<1 (floor would be 0): 0; largest draw 5.69e+06
+      share y=1,2,3: 0.430713 (exact 0.430696, z +0.1), 0.163601 (exact 0.163417, z +1.6), 0.087847 (exact 0.087882, z -0.4)
+      count y>t:     t=10: 1311522 (exp 1.314e+06, z -2.0), t=100: 164342 (exp 1.64e+05, z +0.8), t=1000: 15402 (exp 1.549e+04, z -0.7), t=10000: 1156 (exp 1173, z -0.5), t=1e+06: 2 (exp 3.517, z -0.8)
+      mean of y 17.4206 (exact 18.0945); mean of y*1[y<=1000] 9.19177 (exact 9.19921)
+      cont z>t:      t=10: 1428570 (exp 1.43e+06, z -1.5), t=100: 165970 (exp 1.656e+05, z +0.8), t=1000: 15419 (exp 1.551e+04, z -0.7), t=10000: 1156 (exp 1173, z -0.5), t=1e+06: 2 (exp 3.517, z -0.8)
+      cont mean of z 17.8581 (exact 18.5319); mean of z*1[z<=1000] 9.62676 (exact 9.6342)
+
+=== form B, (m, s) = (-18.0, 4.9)
+    exact E[y] = 1.002164815 (same with a remainder from 20,000 instead of 2,000,000: 1.002164815); page's bounds: 0.002491176974 < E[y] <= 1.002491177 -> hold
+    sd of one draw ~ 407; standard error of a mean of 1e7 draws = 0.129 = 13% of E[y]; draws needed for 1%: 1.7e+09
+  B page f32 : not finite 0; z<1 (floor would be 0): n/a; largest draw 2.82e+03
+      share y=1,2,3: 0.999880 (exact 0.999880, z -0.1), 0.000054 (exact 0.000052, z +1.2), 0.000021 (exact 0.000020, z +1.0)
+      count y>t:     t=10: 153 (exp 171.1, z -1.4), t=100: 26 (exp 19.82, z +1.4), t=1000: 3 (exp 1.855, z +0.8), t=10000: 0 (exp 0.1403, z -0.4), t=1e+06: 0 (exp 0.0004208, z -0.0)
+      mean of y 1.0017 (exact 1.00216); mean of y*1[y<=1000] 1.00119 (exact 1.0011)
+      cont z>t:      t=10: 153 (exp 171.1, z -1.4), t=100: 26 (exp 19.82, z +1.4), t=1000: 3 (exp 1.855, z +0.8), t=10000: 0 (exp 0.1403, z -0.4), t=1e+06: 0 (exp 0.0004208, z -0.0)
+      cont mean of z 0.00202299 (exact 0.00249118); mean of z*1[z<=1000] 0.00151242 (exact 0.00142666)
+  B f64      : not finite 0; z<1 (floor would be 0): n/a; largest draw 3.93e+03
+      share y=1,2,3: 0.999880 (exact 0.999880, z -0.2), 0.000051 (exact 0.000052, z -0.2), 0.000019 (exact 0.000020, z -0.7)
+      count y>t:     t=10: 166 (exp 171.1, z -0.4), t=100: 15 (exp 19.82, z -1.1), t=1000: 1 (exp 1.855, z -0.6), t=10000: 0 (exp 0.1403, z -0.4), t=1e+06: 0 (exp 0.0004208, z -0.0)
+      mean of y 1.0014 (exact 1.00216); mean of y*1[y<=1000] 1.00101 (exact 1.0011)
+      cont z>t:      t=10: 166 (exp 171.1, z -0.4), t=100: 15 (exp 19.82, z -1.1), t=1000: 1 (exp 1.855, z -0.6), t=10000: 0 (exp 0.1403, z -0.4), t=1e+06: 0 (exp 0.0004208, z -0.0)
+      cont mean of z 0.0017269 (exact 0.00249118); mean of z*1[z<=1000] 0.00133413 (exact 0.00142666)
+
+=== form A, (m, s) = (5.0, 0.3)
+    exact E[y] = 154.7442992 (same with a remainder from 20,000 instead of 2,000,000: 154.7442992); page's bounds: 154.2442992 < E[y] <= 155.2442992 -> hold
+    sd of one draw ~ 47.6; standard error of a mean of 1e7 draws = 0.0151 = 0.0097% of E[y]; draws needed for 1%: 9.5e+02
+  A page f32 : not finite 0; z<1 (floor would be 0): 0; largest draw 727
+      share y=1,2,3: 0.000000 (exact 0.000000, z -0.0), 0.000000 (exact 0.000000, z -0.0), 0.000000 (exact 0.000000, z -0.0)
+      count y>t:     t=10: 10000000 (exp 1e+07, z +nan), t=100: 9001742 (exp 9.002e+06, z -0.7), t=1000: 0 (exp 0.0009924, z -0.0), t=10000: 0 (exp 4.773e-38, z -0.0), t=1e+06: 0 (exp 4.265e-183, z -0.0)
+      mean of y 154.745 (exact 154.744); mean of y*1[y<=1000] 154.745 (exact 154.744)
+      cont z>t:      t=10: 10000000 (exp 1e+07, z +nan), t=100: 9058484 (exp 9.059e+06, z -0.9), t=1000: 0 (exp 0.001014, z -0.0), t=10000: 0 (exp 4.796e-38, z -0.0), t=1e+06: 0 (exp 4.265e-183, z -0.0)
+      cont mean of z 155.245 (exact 155.244); mean of z*1[z<=1000] 155.245 (exact 155.244)
+  A page f64 : not finite 0; z<1 (floor would be 0): 0; largest draw 670
+      share y=1,2,3: 0.000000 (exact 0.000000, z -0.0), 0.000000 (exact 0.000000, z -0.0), 0.000000 (exact 0.000000, z -0.0)
+      count y>t:     t=10: 10000000 (exp 1e+07, z +nan), t=100: 9003655 (exp 9.002e+06, z +1.3), t=1000: 0 (exp 0.0009924, z -0.0), t=10000: 0 (exp 4.773e-38, z -0.0), t=1e+06: 0 (exp 4.265e-183, z -0.0)
+      mean of y 154.739 (exact 154.744); mean of y*1[y<=1000] 154.739 (exact 154.744)
+      cont z>t:      t=10: 10000000 (exp 1e+07, z +nan), t=100: 9060489 (exp 9.059e+06, z +1.3), t=1000: 0 (exp 0.001014, z -0.0), t=10000: 0 (exp 4.796e-38, z -0.0), t=1e+06: 0 (exp 4.265e-183, z -0.0)
+      cont mean of z 155.239 (exact 155.244); mean of z*1[z<=1000] 155.239 (exact 155.244)
+  A stable   : not finite 0; z<1 (floor would be 0): 0; largest draw 752
+      share y=1,2,3: 0.000000 (exact 0.000000, z -0.0), 0.000000 (exact 0.000000, z -0.0), 0.000000 (exact 0.000000, z -0.0)
+      count y>t:     t=10: 10000000 (exp 1e+07, z +nan), t=100: 9003740 (exp 9.002e+06, z +1.4), t=1000: 0 (exp 0.0009924, z -0.0), t=10000: 0 (exp 4.773e-38, z -0.0), t=1e+06: 0 (exp 4.265e-183, z -0.0)
+      mean of y 154.738 (exact 154.744); mean of y*1[y<=1000] 154.738 (exact 154.744)
+      cont z>t:      t=10: 10000000 (exp 1e+07, z +nan), t=100: 9060772 (exp 9.059e+06, z +1.6), t=1000: 0 (exp 0.001014, z -0.0), t=10000: 0 (exp 4.796e-38, z -0.0), t=1e+06: 0 (exp 4.265e-183, z -0.0)
+      cont mean of z 155.238 (exact 155.244); mean of z*1[z<=1000] 155.238 (exact 155.244)
+
+=== form B, (m, s) = (5.0, 0.3)
+    exact E[y] = 155.7442992 (same with a remainder from 20,000 instead of 2,000,000: 155.7442992); page's bounds: 155.2442992 < E[y] <= 156.2442992 -> hold
+    sd of one draw ~ 47.6; standard error of a mean of 1e7 draws = 0.0151 = 0.0097% of E[y]; draws needed for 1%: 9.4e+02
+  B page f32 : not finite 0; z<1 (floor would be 0): n/a; largest draw 727
+      share y=1,2,3: 0.000000 (exact 0.000000, z -0.0), 0.000000 (exact 0.000000, z -0.0), 0.000000 (exact 0.000000, z -0.0)
+      count y>t:     t=10: 10000000 (exp 1e+07, z +nan), t=100: 9061030 (exp 9.059e+06, z +1.9), t=1000: 0 (exp 0.001014, z -0.0), t=10000: 0 (exp 4.796e-38, z -0.0), t=1e+06: 0 (exp 4.265e-183, z -0.0)
+      mean of y 155.756 (exact 155.744); mean of y*1[y<=1000] 155.756 (exact 155.744)
+      cont z>t:      t=10: 10000000 (exp 1e+07, z +nan), t=100: 9061030 (exp 9.059e+06, z +1.9), t=1000: 0 (exp 0.001014, z -0.0), t=10000: 0 (exp 4.796e-38, z -0.0), t=1e+06: 0 (exp 4.265e-183, z -0.0)
+      cont mean of z 155.256 (exact 155.244); mean of z*1[z<=1000] 155.256 (exact 155.244)
+  B f64      : not finite 0; z<1 (floor would be 0): n/a; largest draw 742
+      share y=1,2,3: 0.000000 (exact 0.000000, z -0.0), 0.000000 (exact 0.000000, z -0.0), 0.000000 (exact 0.000000, z -0.0)
+      count y>t:     t=10: 10000000 (exp 1e+07, z +nan), t=100: 9058243 (exp 9.059e+06, z -1.1), t=1000: 0 (exp 0.001014, z -0.0), t=10000: 0 (exp 4.796e-38, z -0.0), t=1e+06: 0 (exp 4.265e-183, z -0.0)
+      mean of y 155.718 (exact 155.744); mean of y*1[y<=1000] 155.718 (exact 155.744)
+      cont z>t:      t=10: 10000000 (exp 1e+07, z +nan), t=100: 9058243 (exp 9.059e+06, z -1.1), t=1000: 0 (exp 0.001014, z -0.0), t=10000: 0 (exp 4.796e-38, z -0.0), t=1e+06: 0 (exp 4.265e-183, z -0.0)
+      cont mean of z 155.218 (exact 155.244); mean of z*1[z<=1000] 155.218 (exact 155.244)
+
+=== form A, (m, s) = (-40.0, 6.0)
+    exact E[y] = 4.970192425 (same with a remainder from 20,000 instead of 2,000,000: 4.970192425); page's bounds: 4.383093331 < E[y] <= 5.383093331 -> hold
+    sd of one draw ~ 5.06e+03; standard error of a mean of 1e7 draws = 1.6 = 32% of E[y]; draws needed for 1%: 1e+10
+  A page f32 : not finite 0; z<1 (floor would be 0): 0; largest draw 3.32e+05
+      share y=1,2,3: 0.547663 (exact 0.547664, z -0.0), 0.169680 (exact 0.169663, z +0.1), 0.080634 (exact 0.080725, z -1.1)
+      count y>t:     t=10: 608671 (exp 6.08e+05, z +0.9), t=100: 39688 (exp 3.97e+04, z -0.1), t=1000: 2024 (exp 2049, z -0.6), t=10000: 94 (exp 90.54, z +0.4), t=1e+06: 0 (exp 0.1141, z -0.3)
+      mean of y 4.90811 (exact 4.97019); mean of y*1[y<=1000] 4.23011 (exact 4.23428)
+      cont z>t:      t=10: 682362 (exp 6.816e+05, z +0.9), t=100: 40174 (exp 4.02e+04, z -0.2), t=1000: 2024 (exp 2052, z -0.6), t=10000: 94 (exp 90.56, z +0.4), t=1e+06: 0 (exp 0.1141, z -0.3)
+      cont mean of z 5.32102 (exact 5.38309); mean of z*1[z<=1000] 4.64293 (exact 4.64681)
+  A page f64 : not finite 0; z<1 (floor would be 0): 0; largest draw 1.25e+05
+      share y=1,2,3: 0.547573 (exact 0.547664, z -0.6), 0.169835 (exact 0.169663, z +1.4), 0.080931 (exact 0.080725, z +2.4)
+      count y>t:     t=10: 607213 (exp 6.08e+05, z -1.0), t=100: 39457 (exp 3.97e+04, z -1.2), t=1000: 2057 (exp 2049, z +0.2), t=10000: 84 (exp 90.54, z -0.7), t=1e+06: 0 (exp 0.1141, z -0.3)
+      mean of y 4.86704 (exact 4.97019); mean of y*1[y<=1000] 4.22939 (exact 4.23428)
+      cont z>t:      t=10: 680719 (exp 6.816e+05, z -1.1), t=100: 39923 (exp 4.02e+04, z -1.4), t=1000: 2060 (exp 2052, z +0.2), t=10000: 84 (exp 90.56, z -0.7), t=1e+06: 0 (exp 0.1141, z -0.3)
+      cont mean of z 5.27992 (exact 5.38309); mean of z*1[z<=1000] 4.64186 (exact 4.64681)
+  A stable   : not finite 0; z<1 (floor would be 0): 0; largest draw 5.11e+05
+      share y=1,2,3: 0.547887 (exact 0.547664, z +1.4), 0.169496 (exact 0.169663, z -1.4), 0.080835 (exact 0.080725, z +1.3)
+      count y>t:     t=10: 607590 (exp 6.08e+05, z -0.5), t=100: 39464 (exp 3.97e+04, z -1.2), t=1000: 1992 (exp 2049, z -1.3), t=10000: 84 (exp 90.54, z -0.7), t=1e+06: 0 (exp 0.1141, z -0.3)
+      mean of y 4.90153 (exact 4.97019); mean of y*1[y<=1000] 4.22976 (exact 4.23428)
+      cont z>t:      t=10: 681133 (exp 6.816e+05, z -0.6), t=100: 39950 (exp 4.02e+04, z -1.3), t=1000: 1995 (exp 2052, z -1.3), t=10000: 84 (exp 90.56, z -0.7), t=1e+06: 0 (exp 0.1141, z -0.3)
+      cont mean of z 5.31452 (exact 5.38309); mean of z*1[z<=1000] 4.64235 (exact 4.64681)
+
+=== form B, (m, s) = (-40.0, 6.0)
+    exact E[y] = 1 (same with a remainder from 20,000 instead of 2,000,000: 1); page's bounds: 2.789468093e-10 < E[y] <= 1 -> hold
+    sd of one draw ~ 0.0183; standard error of a mean of 1e7 draws = 5.79e-06 = 0.00058% of E[y]; draws needed for 1%: 3.4
+  B page f32 : not finite 0; z<1 (floor would be 0): n/a; largest draw 0.000266
+      share y=1,2,3: 1.000000 (exact 1.000000, z +0.0), 0.000000 (exact 0.000000, z -0.0), 0.000000 (exact 0.000000, z -0.0)
+      count y>t:     t=10: 0 (exp 8.918e-06, z -0.0), t=100: 0 (exp 5.26e-07, z -0.0), t=1000: 0 (exp 2.684e-08, z -0.0), t=10000: 0 (exp 1.185e-09, z -0.0), t=1e+06: 0 (exp 1.493e-12, z -0.0)
+      mean of y 1 (exact 1); mean of y*1[y<=1000] 1 (exact 1)
+      cont z>t:      t=10: 0 (exp 8.918e-06, z -0.0), t=100: 0 (exp 5.26e-07, z -0.0), t=1000: 0 (exp 2.684e-08, z -0.0), t=10000: 0 (exp 1.185e-09, z -0.0), t=1e+06: 0 (exp 1.493e-12, z -0.0)
+      cont mean of z 1.02278e-10 (exact 2.78947e-10); mean of z*1[z<=1000] 1.02278e-10 (exact 2.69313e-10)
+  B f64      : not finite 0; z<1 (floor would be 0): n/a; largest draw 0.000399
+      share y=1,2,3: 1.000000 (exact 1.000000, z +0.0), 0.000000 (exact 0.000000, z -0.0), 0.000000 (exact 0.000000, z -0.0)
+      count y>t:     t=10: 0 (exp 8.918e-06, z -0.0), t=100: 0 (exp 5.26e-07, z -0.0), t=1000: 0 (exp 2.684e-08, z -0.0), t=10000: 0 (exp 1.185e-09, z -0.0), t=1e+06: 0 (exp 1.493e-12, z -0.0)
+      mean of y 1 (exact 1); mean of y*1[y<=1000] 1 (exact 1)
+      cont z>t:      t=10: 0 (exp 8.918e-06, z -0.0), t=100: 0 (exp 5.26e-07, z -0.0), t=1000: 0 (exp 2.684e-08, z -0.0), t=10000: 0 (exp 1.185e-09, z -0.0), t=1e+06: 0 (exp 1.493e-12, z -0.0)
+      cont mean of z 8.53659e-11 (exact 2.78947e-10); mean of z*1[z<=1000] 8.53659e-11 (exact 2.69313e-10)
+
+=== form A, (m, s) = (8.0, 3.0)
+    exact E[y] = 269368.5709 (same with a remainder from 20,000 instead of 2,000,000: 269368.5709); page's bounds: 269368.0706 < E[y] <= 269369.0706 -> hold
+    sd of one draw ~ 2.42e+07; standard error of a mean of 1e7 draws = 7.65e+03 = 2.8% of E[y]; draws needed for 1%: 8.1e+07
+  A page f32 : not finite 0; z<1 (floor would be 0): 0; largest draw 2.36e+10
+      share y=1,2,3: 0.003612 (exact 0.003617, z -0.3), 0.003319 (exact 0.003290, z +1.6), 0.003050 (exact 0.003043, z +0.4)
+      count y>t:     t=10: 9728130 (exp 9.728e+06, z +0.2), t=100: 8736172 (exp 8.737e+06, z -1.3), t=1000: 6445062 (exp 6.444e+06, z +0.4), t=10000: 3446180 (exp 3.446e+06, z +0.0), t=1e+06: 263681 (exp 2.638e+05, z -0.3)
+      mean of y 265162 (exact 269369); mean of y*1[y<=1000] 103.329 (exact 103.382)
+      cont z>t:      t=10: 9749687 (exp 9.75e+06, z +0.1), t=100: 8743105 (exp 8.745e+06, z -1.3), t=1000: 6446340 (exp 6.446e+06, z +0.4), t=10000: 3446299 (exp 3.446e+06, z +0.0), t=1e+06: 263681 (exp 2.638e+05, z -0.3)
+      cont mean of z 265163 (exact 269369); mean of z*1[z<=1000] 103.379 (exact 103.434)
+  A page f64 : not finite 0; z<1 (floor would be 0): 0; largest draw 1.05e+10
+      share y=1,2,3: 0.003583 (exact 0.003617, z -1.8), 0.003306 (exact 0.003290, z +0.9), 0.003037 (exact 0.003043, z -0.3)
+      count y>t:     t=10: 9727388 (exp 9.728e+06, z -1.2), t=100: 8739247 (exp 8.737e+06, z +1.7), t=1000: 6446062 (exp 6.444e+06, z +1.1), t=10000: 3445231 (exp 3.446e+06, z -0.6), t=1e+06: 264010 (exp 2.638e+05, z +0.4)
+      mean of y 262707 (exact 269369); mean of y*1[y<=1000] 103.347 (exact 103.382)
+      cont z>t:      t=10: 9748946 (exp 9.75e+06, z -1.4), t=100: 8746186 (exp 8.745e+06, z +1.6), t=1000: 6447327 (exp 6.446e+06, z +1.1), t=10000: 3445368 (exp 3.446e+06, z -0.6), t=1e+06: 264010 (exp 2.638e+05, z +0.4)
+      cont mean of z 262707 (exact 269369); mean of z*1[z<=1000] 103.398 (exact 103.434)
+  A stable   : not finite 0; z<1 (floor would be 0): 0; largest draw 3.35e+10
+      share y=1,2,3: 0.003596 (exact 0.003617, z -1.1), 0.003278 (exact 0.003290, z -0.7), 0.003044 (exact 0.003043, z +0.0)
+      count y>t:     t=10: 9727800 (exp 9.728e+06, z -0.4), t=100: 8739281 (exp 8.737e+06, z +1.7), t=1000: 6445200 (exp 6.444e+06, z +0.5), t=10000: 3444214 (exp 3.446e+06, z -1.3), t=1e+06: 264386 (exp 2.638e+05, z +1.1)
+      mean of y 263909 (exact 269369); mean of y*1[y<=1000] 103.451 (exact 103.382)
+      cont z>t:      t=10: 9749382 (exp 9.75e+06, z -0.5), t=100: 8746294 (exp 8.745e+06, z +1.7), t=1000: 6446454 (exp 6.446e+06, z +0.5), t=10000: 3444332 (exp 3.446e+06, z -1.3), t=1e+06: 264387 (exp 2.638e+05, z +1.1)
+      cont mean of z 263909 (exact 269369); mean of z*1[z<=1000] 103.503 (exact 103.434)
+
+=== form B, (m, s) = (8.0, 3.0)
+    exact E[y] = 268337.7868 (same with a remainder from 20,000 instead of 2,000,000: 268337.7868); page's bounds: 268337.2865 < E[y] <= 268338.2865 -> hold
+    sd of one draw ~ 2.42e+07; standard error of a mean of 1e7 draws = 7.64e+03 = 2.8% of E[y]; draws needed for 1%: 8.1e+07
+  B page f32 : not finite 0; z<1 (floor would be 0): n/a; largest draw 2.36e+10
+      share y=1,2,3: 0.003823 (exact 0.003830, z -0.4), 0.003565 (exact 0.003603, z -2.0), 0.003265 (exact 0.003278, z -0.7)
+      count y>t:     t=10: 9713274 (exp 9.712e+06, z +1.9), t=100: 8713529 (exp 8.711e+06, z +2.4), t=1000: 6422225 (exp 6.421e+06, z +0.8), t=10000: 3434126 (exp 3.433e+06, z +0.7), t=1e+06: 262744 (exp 2.628e+05, z -0.1)
+      mean of y 267398 (exact 268338); mean of y*1[y<=1000] 103.273 (exact 103.219)
+      cont z>t:      t=10: 9713274 (exp 9.712e+06, z +1.9), t=100: 8713529 (exp 8.711e+06, z +2.4), t=1000: 6422225 (exp 6.421e+06, z +0.8), t=10000: 3434126 (exp 3.433e+06, z +0.7), t=1e+06: 262744 (exp 2.628e+05, z -0.1)
+      cont mean of z 267398 (exact 268337); mean of z*1[z<=1000] 103.094 (exact 103.04)
+  B f64      : not finite 0; z<1 (floor would be 0): n/a; largest draw 2.89e+10
+      share y=1,2,3: 0.003816 (exact 0.003830, z -0.7), 0.003573 (exact 0.003603, z -1.6), 0.003285 (exact 0.003278, z +0.4)
+      count y>t:     t=10: 9712295 (exp 9.712e+06, z +0.1), t=100: 8710631 (exp 8.711e+06, z -0.4), t=1000: 6419483 (exp 6.421e+06, z -1.0), t=10000: 3431105 (exp 3.433e+06, z -1.3), t=1e+06: 262709 (exp 2.628e+05, z -0.2)
+      mean of y 264816 (exact 268338); mean of y*1[y<=1000] 103.267 (exact 103.219)
+      cont z>t:      t=10: 9712295 (exp 9.712e+06, z +0.1), t=100: 8710631 (exp 8.711e+06, z -0.4), t=1000: 6419483 (exp 6.421e+06, z -1.0), t=10000: 3431105 (exp 3.433e+06, z -1.3), t=1e+06: 262709 (exp 2.628e+05, z -0.2)
+      cont mean of z 264815 (exact 268337); mean of z*1[z<=1000] 103.087 (exact 103.04)
+
+[1-summary] sampler | (m,s) | not finite | z<1 | worst |z| whole numbers | worst |z| continuous | sample mean / exact | partial mean / exact
+   A page f32  (   0.9, 1.9)        0      0      1.7      1.7     0.9988    1.00062
+   A page f64  (   0.9, 1.9)        0      0      1.3      1.1     0.9982    0.99936
+   A stable    (   0.9, 1.9)        0      0      2.3      1.2     0.9977    0.99961
+   B page f32  (   0.9, 1.9)        0      -      1.1      0.6     0.9990    0.99935
+   B f64       (   0.9, 1.9)        0      -      2.3      2.3     0.9995    0.99952
+   A page f32  (  -2.7, 2.9)        0      0      1.2      1.2     0.9936    1.00075
+   A page f64  (  -2.7, 2.9)        0      0      2.1      2.1     0.9905    0.99938
+   A stable    (  -2.7, 2.9)        0      0      1.6      1.4     0.9909    1.00026
+   B page f32  (  -2.7, 2.9)        0      -      1.7      1.7     0.9972    0.99884
+   B f64       (  -2.7, 2.9)        0      -      3.1      0.7     0.9914    1.00133
+   A page f32  ( -18.0, 4.9)        0     14      1.0      1.0     0.9635    0.99977
+   A page f64  ( -18.0, 4.9)        0      0      2.1      1.5     0.9382    0.99837
+   A stable    ( -18.0, 4.9)        0      0      2.0      1.5     0.9628    0.99919
+   B page f32  ( -18.0, 4.9)        0      -      1.4      1.4     0.9995    1.00009
+   B f64       ( -18.0, 4.9)        0      -      1.1      1.1     0.9992    0.99991
+   A page f32  (   5.0, 0.3)        0      0      0.7      0.9     1.0000    1.00001
+   A page f64  (   5.0, 0.3)        0      0      1.3      1.3     1.0000    0.99997
+   A stable    (   5.0, 0.3)        0      0      1.4      1.6     1.0000    0.99996
+   B page f32  (   5.0, 0.3)        0      -      1.9      1.9     1.0001    1.00007
+   B f64       (   5.0, 0.3)        0      -      1.1      1.1     0.9998    0.99983
+   A page f32  ( -40.0, 6.0)        0      0      1.1      0.9     0.9875    0.99901
+   A page f64  ( -40.0, 6.0)        0      0      2.4      1.4     0.9792    0.99884
+   A stable    ( -40.0, 6.0)        0      0      1.4      1.3     0.9862    0.99893
+   B page f32  ( -40.0, 6.0)        0      -      0.0      nan     1.0000    1.00000
+   B f64       ( -40.0, 6.0)        0      -      0.0      nan     1.0000    1.00000
+   A page f32  (   8.0, 3.0)        0      0      1.6      1.3     0.9844    0.99949
+   A page f64  (   8.0, 3.0)        0      0      1.8      1.6     0.9753    0.99967
+   A stable    (   8.0, 3.0)        0      0      1.7      1.7     0.9797    1.00067
+   B page f32  (   8.0, 3.0)        0      -      2.4      2.4     0.9965    1.00052
+   B f64       (   8.0, 3.0)        0      -      1.6      1.3     0.9869    1.00046

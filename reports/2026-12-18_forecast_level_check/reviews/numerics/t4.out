@@ -1,0 +1,80 @@
+[1] data drawn from the form itself, n = 200000. Adam: lr 0.05, 5000 full-batch steps, start (m, s) = (0, 1).
+    'mean' = implied E[y]; '>1000' = expected number of values above 1,000 among 200,000.
+
+=== form A, truth (m, s) = (0.9, 1.9); share of y = 1 in the data 0.2044; largest value 1.678e+04; values above 1,000 in the data: 217; data mean 21.044
+    truth  : nll 3.44601799 | mean 21.252 | >1000 229.3
+    Adam   : (m, s) = (0.9001, 1.8946) | nll 3.44601156 | last |grad| 4.4e-17 | mean 21.016 (0.989 x truth) | >1000 222.2 (0.969 x truth)
+    L-BFGS : (m, s) = (0.9001, 1.8946) | nll 3.44601156 | mean 21.016 (0.989 x truth) | >1000 222.2 (0.969 x truth)
+    curvature at the minimum: sd(m) 0.013, sd(s) 0.007, correlation -0.8734; best-determined direction (-0.447, -0.895) sd 0.0030; worst (-0.895, +0.447) sd 0.014
+    combinations: m/s truth 0.4737 fitted 0.4751 | -m/s^2 truth -0.2493 fitted -0.2508
+=== form A, truth (m, s) = (-2.7, 2.9); share of y = 1 in the data 0.3119; largest value 1.053e+05; values above 1,000 in the data: 483; data mean 24.233
+    truth  : nll 3.00205236 | mean 24.518 | >1000 524
+    Adam   : (m, s) = (-2.6572, 2.8824) | nll 3.00204595 | last |grad| 1.0e-10 | mean 23.972 (0.978 x truth) | >1000 507.1 (0.968 x truth)
+    L-BFGS : (m, s) = (-2.6572, 2.8824) | nll 3.00204595 | mean 23.972 (0.978 x truth) | >1000 507.1 (0.968 x truth)
+    curvature at the minimum: sd(m) 0.076, sd(s) 0.021, correlation -0.9823; best-determined direction (-0.264, -0.964) sd 0.0038; worst (-0.964, +0.264) sd 0.078
+    combinations: m/s truth -0.9310 fitted -0.9219 | -m/s^2 truth 0.3210 fitted 0.3198
+=== form A, truth (m, s) = (-18.0, 4.9); share of y = 1 in the data 0.4311; largest value 2.293e+05; values above 1,000 in the data: 302; data mean 17.381
+    truth  : nll 2.37830607 | mean 18.094 | >1000 309.8
+    Adam   : (m, s) = (-12.4666, 4.1682) | nll 2.37843303 | last |grad| 6.5e-05 | mean 14.014 (0.774 x truth) | >1000 240.5 (0.776 x truth)
+    L-BFGS : (m, s) = (-17.7476, 4.8599) | nll 2.37829927 | mean 17.519 (0.968 x truth) | >1000 300.2 (0.969 x truth)
+    curvature at the minimum: sd(m) 0.964, sd(s) 0.117, correlation -0.9988; best-determined direction (-0.121, -0.993) sd 0.0057; worst (-0.993, +0.121) sd 0.971
+    combinations: m/s truth -3.6735 fitted -3.6518 | -m/s^2 truth 0.7497 fitted 0.7514
+
+=== form B, truth (m, s) = (0.9, 1.9); share of y = 1 in the data 0.3166; largest value 1.06e+04; values above 1,000 in the data: 147; data mean 15.324
+    truth  : nll 2.97908320 | mean 15.497 | >1000 156.7
+    Adam   : (m, s) = (0.9031, 1.8927) | nll 2.97907440 | last |grad| 1.4e-17 | mean 15.338 (0.990 x truth) | >1000 151.2 (0.965 x truth)
+    L-BFGS : (m, s) = (0.9031, 1.8927) | nll 2.97907440 | mean 15.338 (0.990 x truth) | >1000 151.2 (0.965 x truth)
+    curvature at the minimum: sd(m) 0.005, sd(s) 0.004, correlation -0.2313; best-determined direction (-0.467, -0.884) sd 0.0036; worst (-0.884, +0.467) sd 0.005
+    combinations: m/s truth 0.4737 fitted 0.4772 | -m/s^2 truth -0.2493 fitted -0.2521
+=== form B, truth (m, s) = (-2.7, 2.9); share of y = 1 in the data 0.8248; largest value 2.371e+04; values above 1,000 in the data: 90; data mean 5.0446
+    truth  : nll 0.99010072 | mean 5.3131 | >1000 92.29
+    Adam   : (m, s) = (-2.7025, 2.8945) | nll 0.99009807 | last |grad| 6.6e-18 | mean 5.2311 (0.985 x truth) | >1000 89.96 (0.975 x truth)
+    L-BFGS : (m, s) = (-2.7025, 2.8945) | nll 0.99009807 | mean 5.2311 (0.985 x truth) | >1000 89.96 (0.975 x truth)
+    curvature at the minimum: sd(m) 0.017, sd(s) 0.013, correlation -0.8483; best-determined direction (-0.584, -0.812) sd 0.0057; worst (-0.812, +0.584) sd 0.021
+    combinations: m/s truth -0.9310 fitted -0.9337 | -m/s^2 truth 0.3210 fitted 0.3226
+=== form B, truth (m, s) = (-18.0, 4.9); share of y = 1 in the data 0.9999; largest value 36; values above 1,000 in the data: 0; data mean 1.0006
+    truth  : nll 0.00145900 | mean 1.0022 | >1000 0.03711
+    Adam   : (m, s) = (-4.2828, 1.1938) | nll 0.00165789 | last |grad| 9.2e-05 | mean 1.0002 (0.998 x truth) | >1000 6.999e-16 (0.000 x truth)
+    L-BFGS : (m, s) = (-15.8530, 4.3164) | nll 0.00145799 | mean 1.001 (0.999 x truth) | >1000 0.01341 (0.361 x truth)
+    curvature at the minimum: sd(m) 3.117, sd(s) 0.843, correlation -0.9974; best-determined direction (-0.261, -0.965) sd 0.0587; worst (-0.965, +0.261) sd 3.228
+    combinations: m/s truth -3.6735 fitted -3.6728 | -m/s^2 truth 0.7497 fitted 0.8509
+
+[2] form A at (-18, 4.9): 8 independent data sets of 200,000 (L-BFGS minimum of each), and Adam from 3 starts on the first
+    seed 100: (m, s) = ( -16.475, 4.705) | m/s -3.502 | -m/s^2 0.7444 | mean 16.73 (0.925 x truth) | >1000 289.2 (0.934 x truth)
+    seed 101: (m, s) = ( -18.138, 4.922) | m/s -3.685 | -m/s^2 0.7486 | mean 18.44 (1.019 x truth) | >1000 315.6 (1.018 x truth)
+    seed 102: (m, s) = ( -18.575, 4.974) | m/s -3.734 | -m/s^2 0.7507 | mean 18.74 (1.036 x truth) | >1000 319.2 (1.030 x truth)
+    seed 103: (m, s) = ( -18.929, 5.006) | m/s -3.782 | -m/s^2 0.7555 | mean 18.51 (1.023 x truth) | >1000 313.9 (1.013 x truth)
+    seed 104: (m, s) = ( -17.777, 4.868) | m/s -3.652 | -m/s^2 0.7500 | mean 17.75 (0.981 x truth) | >1000 304.3 (0.982 x truth)
+    seed 105: (m, s) = ( -16.979, 4.784) | m/s -3.549 | -m/s^2 0.7418 | mean 17.77 (0.982 x truth) | >1000 307.5 (0.992 x truth)
+    seed 106: (m, s) = ( -17.132, 4.790) | m/s -3.577 | -m/s^2 0.7467 | mean 17.32 (0.957 x truth) | >1000 298.4 (0.963 x truth)
+    seed 107: (m, s) = ( -17.613, 4.852) | m/s -3.630 | -m/s^2 0.7481 | mean 17.79 (0.983 x truth) | >1000 305.6 (0.986 x truth)
+    across the 8: m from -18.93 to -16.47, s from 4.70 to 5.01, mean ratio 0.925 to 1.036, >1000 ratio 0.934 to 1.030
+    Adam start (0.0, 1.0), 5000 steps: (m, s) = ( -12.122, 4.121) | nll 2.38014126 | last |grad| 6.0e-05 | mean 0.765 x truth | >1000 0.765 x truth
+    Adam start (0.0, 1.0), 50000 steps: (m, s) = ( -16.479, 4.705) | nll 2.38003427 | last |grad| 2.4e-05 | mean 0.925 x truth | >1000 0.934 x truth
+    Adam start (-2.7, 2.9), 5000 steps: (m, s) = ( -16.082, 4.655) | nll 2.38003482 | last |grad| 2.7e-06 | mean 0.910 x truth | >1000 0.920 x truth
+    Adam start (-2.7, 2.9), 50000 steps: (m, s) = ( -16.479, 4.705) | nll 2.38003427 | last |grad| 1.8e-05 | mean 0.925 x truth | >1000 0.934 x truth
+    Adam start (-30.0, 6.0), 5000 steps: (m, s) = ( -16.475, 4.705) | nll 2.38003426 | last |grad| 1.3e-09 | mean 0.925 x truth | >1000 0.934 x truth
+    Adam start (-30.0, 6.0), 50000 steps: (m, s) = ( -16.478, 4.705) | nll 2.38003426 | last |grad| 4.9e-06 | mean 0.925 x truth | >1000 0.934 x truth
+
+[3] form C (plain lognormal density) fitted to WHOLE-NUMBER data drawn from form A or B
+    its minimum is in closed form: m = mean(ln y), s = sd(ln y).
+=== data from form A (0.9, 1.9); share y = 1: 0.2044; data mean 21.044; above 1,000 in data: 217
+    closed form (m, s) = (1.7515, 1.4153) | Adam float64 (1.7515, 1.4153) | Adam float32 (1.7515, 1.4153)
+    implied by the fitted C: mean 15.69 (0.738 x true E[y] 21.252) | >1000: 26.92 (0.117 x true 229.3) | share of draws below 1: 0.1079 | share of draws in [1, 2): 0.1193
+=== data from form A (-2.7, 2.9); share y = 1: 0.3119; data mean 24.233; above 1,000 in data: 483
+    closed form (m, s) = (1.3913, 1.4187) | Adam float64 (1.3913, 1.4187) | Adam float32 (1.3913, 1.4187)
+    implied by the fitted C: mean 10.998 (0.449 x true E[y] 24.518) | >1000: 10.09 (0.019 x true 524) | share of draws below 1: 0.1634 | share of draws in [1, 2): 0.1479
+=== data from form A (-18.0, 4.9); share y = 1: 0.4311; data mean 17.381; above 1,000 in data: 302
+    closed form (m, s) = (0.9830, 1.2176) | Adam float64 (0.9830, 1.2176) | Adam float32 (0.9830, 1.2176)
+    implied by the fitted C: mean 5.6086 (0.310 x true E[y] 18.094) | >1000: 0.1139 (0.000 x true 309.8) | share of draws below 1: 0.2097 | share of draws in [1, 2): 0.1962
+=== data from form B (0.9, 1.9); share y = 1: 0.3166; data mean 15.324; above 1,000 in data: 147
+    closed form (m, s) = (1.3836, 1.3712) | Adam float64 (1.3836, 1.3712) | Adam float32 (1.3836, 1.3712)
+    implied by the fitted C: mean 10.214 (0.659 x true E[y] 15.497) | >1000: 5.612 (0.036 x true 156.7) | share of draws below 1: 0.1565 | share of draws in [1, 2): 0.1508
+=== data from form B (-2.7, 2.9); share y = 1: 0.8248; data mean 5.0446; above 1,000 in data: 90
+    closed form (m, s) = (0.3048, 0.8293) | Adam float64 (0.3048, 0.8293) | Adam float32 (0.3061, 0.8293)
+    implied by the fitted C: mean 1.9131 (0.360 x true E[y] 5.3131) | >1000: 1.694e-10 (0.000 x true 92.29) | share of draws below 1: 0.3566 | share of draws in [1, 2): 0.3236
+=== data from form B (-18.0, 4.9); share y = 1: 0.9999; data mean 1.0006; above 1,000 in data: 0
+    closed form (m, s) = (0.0002, 0.0172) | Adam float64 (0.0002, 0.0172) | Adam float32 (0.0002, 0.0172)
+    implied by the fitted C: mean 1.0003 (0.998 x true E[y] 1.0022) | >1000: 0 (0.000 x true 0.03711) | share of draws below 1: 0.4964 | share of draws in [1, 2): 0.5036
+
+[4] continuous form A loss (lognormal density cut at 1) fitted to (a) its own continuous draws, (b) whole numbers from A, (c) whole numbers from B

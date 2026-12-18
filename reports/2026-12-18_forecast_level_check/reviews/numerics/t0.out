@@ -1,0 +1,90 @@
+[a] log_ndtr(x): value and autograd derivative, relative error against mpmath
+  float64
+    x=   -1e+08: value -5.00000e+15 (true       -5.0e+15, rel err  1.3e-16) | derivative  1.9355e+08 (true       1.0e+8, rel err  9.4e-01)
+    x=   -1e+06: value -5.00000e+11 (true       -5.0e+11, rel err  2.2e-16) | derivative  1.0001e+06 (true       1.0e+6, rel err  1.1e-04)
+    x=   -1e+04: value -5.00000e+07 (true        -5.0e+7, rel err  1.1e-16) | derivative  1.0000e+04 (true      10000.0, rel err  5.4e-09)
+    x=   -3e+03: value -4.50001e+06 (true    -4.50001e+6, rel err  2.5e-16) | derivative  3.0000e+03 (true       3000.0, rel err  1.1e-09)
+    x=   -1e+03: value -5.00008e+05 (true      -500008.0, rel err  6.8e-17) | derivative  1.0000e+03 (true       1000.0, rel err  3.4e-11)
+    x=     -300: value -4.50066e+04 (true       -45006.6, rel err  8.0e-17) | derivative  3.0000e+02 (true      300.003, rel err  3.6e-12)
+    x=     -100: value -5.00552e+03 (true       -5005.52, rel err  4.2e-17) | derivative  1.0001e+02 (true       100.01, rel err  2.1e-13)
+    x=      -40: value -8.04608e+02 (true       -804.608, rel err  1.6e-16) | derivative  4.0025e+01 (true       40.025, rel err  1.3e-13)
+    x=      -38: value -7.26557e+02 (true       -726.557, rel err  4.2e-17) | derivative  3.8026e+01 (true      38.0263, rel err  3.0e-14)
+    x=      -10: value -5.32313e+01 (true       -53.2313, rel err  1.2e-16) | derivative  1.0098e+01 (true      10.0981, rel err  6.3e-15)
+    x=       -1: value -1.84102e+00 (true       -1.84102, rel err  2.8e-16) | derivative  1.5251e+00 (true      1.52514, rel err  5.1e-16)
+    x=        0: value -6.93147e-01 (true      -0.693147, rel err  3.3e-17) | derivative  7.9788e-01 (true     0.797885, rel err  6.2e-17)
+    x=        1: value -1.72754e-01 (true      -0.172754, rel err  2.3e-16) | derivative  2.8760e-01 (true       0.2876, rel err  8.0e-17)
+    x=        5: value -2.86652e-07 (true    -2.86652e-7, rel err  9.8e-16) | derivative  1.4867e-06 (true   1.48672e-6, rel err  1.9e-16)
+    x=        8: value -6.22096e-16 (true   -6.22096e-16, rel err  4.5e-15) | derivative  5.0523e-15 (true  5.05227e-15, rel err  5.3e-16)
+    x=       10: value -7.61985e-24 (true   -7.61985e-24, rel err  3.7e-15) | derivative  7.6946e-23 (true   7.6946e-23, rel err  7.7e-17)
+    x=       20: value -2.75362e-89 (true   -2.75362e-89, rel err  1.5e-14) | derivative  5.5209e-88 (true  5.52095e-88, rel err  6.2e-17)
+    x=       38: value -2.88543e-316 (true  -2.88543e-316, rel err  3.1e-09) | derivative 1.0972e-314 (true 1.09722e-314, rel err  1.2e-11)
+    x=       40: value -0.00000e+00 (true  -3.65589e-350, rel err  1.0e+00) | derivative  0.0000e+00 (true 1.46327e-348, rel err  1.0e+00)
+  float32
+    x=   -1e+08: value -5.00000e+15 (true       -5.0e+15, rel err  2.7e-08) | derivative  3.9894e-01 (true       1.0e+8, rel err  1.0e+00)
+    x=   -1e+06: value -5.00000e+11 (true       -5.0e+11, rel err  7.0e-08) | derivative  0.0000e+00 (true       1.0e+6, rel err  1.0e+00)
+    x=   -1e+04: value -5.00000e+07 (true        -5.0e+7, rel err  3.7e-08) | derivative  6.4930e+04 (true      10000.0, rel err  5.5e+00)
+    x=   -3e+03: value -4.50001e+06 (true    -4.50001e+6, rel err  1.7e-08) | derivative  3.2327e+03 (true       3000.0, rel err  7.8e-02)
+    x=   -1e+03: value -5.00008e+05 (true      -500008.0, rel err  9.1e-08) | derivative  9.5557e+02 (true       1000.0, rel err  4.4e-02)
+    x=     -300: value -4.50066e+04 (true       -45006.6, rel err  3.6e-08) | derivative  2.9951e+02 (true      300.003, rel err  1.6e-03)
+    x=     -100: value -5.00552e+03 (true       -5005.52, rel err  4.1e-08) | derivative  1.0003e+02 (true       100.01, rel err  2.1e-04)
+    x=      -40: value -8.04608e+02 (true       -804.608, rel err  2.2e-08) | derivative  4.0026e+01 (true       40.025, rel err  1.7e-05)
+    x=      -38: value -7.26557e+02 (true       -726.557, rel err  3.6e-08) | derivative  3.8025e+01 (true      38.0263, rel err  2.6e-05)
+    x=      -10: value -5.32313e+01 (true       -53.2313, rel err  1.0e-09) | derivative  1.0098e+01 (true      10.0981, rel err  2.0e-08)
+    x=       -1: value -1.84102e+00 (true       -1.84102, rel err  1.2e-07) | derivative  1.5251e+00 (true      1.52514, rel err  2.3e-07)
+    x=        0: value -6.93147e-01 (true      -0.693147, rel err  2.7e-09) | derivative  7.9788e-01 (true     0.797885, rel err  2.8e-08)
+    x=        1: value -1.72754e-01 (true      -0.172754, rel err  1.2e-08) | derivative  2.8760e-01 (true       0.2876, rel err  3.4e-08)
+    x=        5: value -2.86652e-07 (true    -2.86652e-7, rel err  1.0e-09) | derivative  1.4867e-06 (true   1.48672e-6, rel err  2.2e-07)
+    x=        8: value -6.22097e-16 (true   -6.22096e-16, rel err  1.1e-06) | derivative  5.0523e-15 (true  5.05227e-15, rel err  1.6e-08)
+    x=       10: value -7.61985e-24 (true   -7.61985e-24, rel err  7.7e-08) | derivative  7.6946e-23 (true   7.6946e-23, rel err  6.5e-08)
+    x=       20: value -0.00000e+00 (true   -2.75362e-89, rel err  1.0e+00) | derivative  0.0000e+00 (true  5.52095e-88, rel err  1.0e+00)
+    x=       38: value -0.00000e+00 (true  -2.88543e-316, rel err  1.0e+00) | derivative  0.0000e+00 (true 1.09722e-314, rel err  1.0e+00)
+    x=       40: value -0.00000e+00 (true  -3.65589e-350, rel err  1.0e+00) | derivative  0.0000e+00 (true 1.46327e-348, rel err  1.0e+00)
+[b] the erfcx route  log S(u) = -u^2/2 + log(erfcx(u/sqrt2)/2): autograd derivative, relative error
+  float64: u=2: val 8e-17 der 3e-16 | u=10: val 1e-17 der 5e-18 | u=100: val 4e-17 der 1e-16 | u=1000: val 5e-17 der 1e-17 | u=10000: val 4e-17 der 3e-16 | u=1e+06: val 3e-17 der 8e-18 | u=1e+08: val 7e-17 der 1e-16
+  float32: u=2: val 5e-08 der 3e-07 | u=10: val 1e-09 der 7e-08 | u=100: val 4e-08 der 1e-07 | u=1000: val 3e-08 der 2e-08 | u=10000: val 4e-08 der 1e-07 | u=1e+06: val 4e-09 der 1e-12 | u=1e+08: val 3e-08 der 1e-16
+[c] ndtri(p) for very small p: value, and absolute error against mpmath
+  float64
+    p=   1e-03 (stored 1.000e-03): ndtri =    -3.090232, true  -3.09023231, abs err 3.4e-16
+    p=   1e-07 (stored 1.000e-07): ndtri =    -5.199338, true  -5.19933758, abs err 4.4e-16
+    p=   1e-10 (stored 1.000e-10): ndtri =    -6.361341, true   -6.3613409, abs err 5.0e-16
+    p=   1e-20 (stored 1.000e-20): ndtri =    -9.262340, true  -9.26234009, abs err 1.1e-15
+    p=   1e-30 (stored 1.000e-30): ndtri =   -11.464025, true  -11.4640247, abs err 2.3e-15
+    p=   1e-38 (stored 1.000e-38): ndtri =   -12.962359, true  -12.9623593, abs err 4.0e-16
+    p=   1e-40 (stored 1.000e-40): ndtri =   -13.310921, true  -13.3109214, abs err 7.2e-16
+    p=   1e-44 (stored 1.000e-44): ndtri =   -13.982272, true  -13.9822719, abs err 1.1e-15
+    p=   1e-45 (stored 1.000e-45): ndtri =   -14.145181, true  -14.1451815, abs err 1.4e-15
+    p=   1e-46 (stored 1.000e-46): ndtri =   -14.306254, true   -14.306254, abs err 6.3e-16
+    p=  1e-100 (stored 1.000e-100): ndtri =   -21.273454, true  -21.2734536, abs err 2.2e-15
+    p=  1e-300 (stored 1.000e-300): ndtri =   -37.047096, true  -37.0470963, abs err 1.3e-15
+    p=  1e-308 (stored 1.000e-308): ndtri =   -37.540675, true  -37.5406749, abs err 3.7e-16
+    p=  1e-310 (stored 1.000e-310): ndtri =   -37.663060, true  -37.6630603, abs err 1.0e-16
+    p=  1e-320 (stored 1.000e-320): ndtri =   -38.269125, true  -38.2691253, abs err 2.7e-15
+    p=  5e-324 (stored 4.941e-324): ndtri =   -38.467406, true  -38.4674056, abs err 2.3e-15
+    p=   0e+00 (stored as 0): ndtri = -inf
+    ndtri(1 - eps/2) = 8.2095; ndtri(1) = inf
+  float32
+    p=   1e-03 (stored 1.000e-03): ndtri =    -3.090232, true  -3.09023229, abs err 8.0e-08
+    p=   1e-07 (stored 1.000e-07): ndtri =    -5.199337, true  -5.19933758, abs err 9.8e-08
+    p=   1e-10 (stored 1.000e-10): ndtri =    -6.361341, true   -6.3613409, abs err 9.9e-08
+    p=   1e-20 (stored 1.000e-20): ndtri =    -9.262341, true  -9.26234009, abs err 4.5e-07
+    p=   1e-30 (stored 1.000e-30): ndtri =   -11.464024, true  -11.4640247, abs err 1.1e-06
+    p=   1e-38 (stored 1.000e-38): ndtri =   -12.962360, true  -12.9623593, abs err 1.0e-06
+    p=   1e-40 (stored 1.000e-40): ndtri =   -13.310922, true  -13.3109218, abs err 1.1e-07
+    p=   1e-44 (stored 9.809e-45): ndtri =   -13.983643, true  -13.9836435, abs err 9.2e-07
+    p=   1e-45 (stored 1.401e-45): ndtri =   -14.121427, true  -14.1214266, abs err 3.1e-08
+    p=   1e-46 (stored as 0): ndtri = -inf
+    p=  1e-100 (stored as 0): ndtri = -inf
+    p=  1e-300 (stored as 0): ndtri = -inf
+    p=  1e-308 (stored as 0): ndtri = -inf
+    p=  1e-310 (stored as 0): ndtri = -inf
+    p=  1e-320 (stored as 0): ndtri = -inf
+    p=  5e-324 (stored as 0): ndtri = -inf
+    p=   0e+00 (stored as 0): ndtri = -inf
+    ndtri(1 - eps/2) = 5.2947; ndtri(1) = inf
+[d] torch.rand: how often exactly 0, and the smallest non-zero value
+    float32: 113 exact zeros in 2.0e+09 draws (expected at 2^-24 per draw: 119); smallest non-zero 5.960e-08 (2^-24 = 5.960e-08); largest 0.9999999403953552
+    float64: 0 exact zeros in 3.0e+08 draws; smallest seen 5.223e-09 (grid 2^-53 = 1.110e-16)
+[e] torch.randn: largest |e| reachable
+    float32: 2.0e+09 draws, max |e| = 5.7681; |e|>5: 1121 (exact expectation 1147); |e|>5.5: 58 (76.0); |e|>6: 0 (3.95)
+    float64: 1.0e+09 draws, max |e| = 6.2251; |e|>5: 531 (exact expectation 573); |e|>5.5: 37 (38.0); |e|>6: 1 (1.97)
+    Box-Muller limits: sqrt(-2 ln 2^-24) = 5.7681, sqrt(-2 ln 2^-53) = 8.5717
