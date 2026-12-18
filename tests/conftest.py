@@ -134,7 +134,7 @@ def config_3target(**overrides):
         "learning_rate": 0.001,
         "weight_decay": 0.01,
         "windows_per_lesson": 2,
-        "scheduler": "plateau",
+        "scheduler": "none",
         "warmup_steps": 5,
         "clip_grad_norm": True,
         "body": "mse_softplus_point",
