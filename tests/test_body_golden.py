@@ -113,10 +113,6 @@ CASES = {
 }
 
 
-#: The one body whose full gradient is compared with a tolerance against the older route's
-#: recording, not bit for bit. Pinned by an assertion in the full-gradient test.
-_GRAD_ALL_TOLERANT = {"mixture_nb"}
-
 #: Tolerance on a machine other than the one the golden was recorded on; see `_same`.
 _OTHER_MACHINE_RTOL = 1e-4
 
@@ -248,26 +244,22 @@ def test_every_gradient_matches_the_recording(case):
 
     Until #629 this ran the body route and the older route in one process. The older route is
     gone, so its numbers were recorded on 2026-11-20 at the commit before the deletion, after
-    checking there that the body route reproduced them (bit for bit; the mixture body within the
-    tolerance below).
+    checking there that the body route reproduced them (bit for bit; the mixture body within a
+    tolerance).
 
     Re-recorded on 2026-12-19 (#784), because the forget gate's starting bias changed and every
     number here depends on the starting values. The recording is since then the body route's own.
     What ties it to the older route: at the commit before the re-recording, with the one new step
     switched off (`_start_the_forget_gates_near_one`), the body route reproduced the older
-    route's file bit for bit.
+    route's file bit for bit in 8 of the 9 cases. The ninth is the mixture body, whose three
+    head-bias gradients differed by up to 3e-8 between the two routes (measured 2026-11-16) and
+    which this test therefore compared with a tolerance. With one route and its own recording,
+    every case is compared bit for bit on the recording machine.
     """
     golden = json.loads(GOLDEN_GRAD_ALL.read_text())
     assert set(golden["cases"]) == set(CASES), "the full-gradient golden lost a case"
-    assert _GRAD_ALL_TOLERANT == {"mixture_nb"}, (
-        "widening the exception is a decision, not an edit"
-    )
     exact = golden["recorded_on"] == _fingerprint()
     got, want = _run(case)["grad_all"], golden["cases"][case]
-    if CASES[case][0] in _GRAD_ALL_TOLERANT:
-        # The one measured exception (code review, 2026-11-16): on this 8 x 8 grid the mixture
-        # body's three head-bias gradients differ by up to 3e-8 between the two routes.
-        exact = False
     assert _same(got, want, exact=exact), (
         f"{case}: a parameter's gradient differs from the recording "
         f"({'bit-for-bit' if exact else 'tolerance 1e-4'}); sums {got['sum']!r} vs "
