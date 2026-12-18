@@ -283,6 +283,15 @@ class HydraNetInference:
             )
             logger.error(err_msg)
             raise ValueError(err_msg)
+        # #732: `rollout_feedback: None` is resolved from the model, so neither the config nor the
+        # run's files say which mode a forecast used. This line does.
+        logger.info(
+            "🔁 What is fed back each forecast month: "
+            + ("a draw" if self.rollout_feedback == "sample" else "the mean")
+            + f" (rollout_feedback={self.rollout_feedback!r}); drawn from: "
+            + (self._emit_distribution if self._family is not None else "no distribution")
+            + "."
+        )
         # Diagnostic recurrent-state freeze (see blend_recurrent_state). Validated here rather
         # than at the call site so a typo fails loud instead of silently running the control arm —
         # a silent no-op would make an experiment report "no effect" when it never ran.
