@@ -131,3 +131,80 @@ def test_an_empty_stage_label_means_forward_only_even_with_diagnostics_on():
         assert eval_forwards["n"] > 0, "no biopsy ran with a stage label and diagnostics on"
     finally:
         type(model).forward = real_forward
+
+
+# --- With diagnostics ON, everything downstream still happens --------------------------------
+# Added after an independent audit planted 12 bugs in this change: three survived, all in "the
+# diagnostics still work when they are on". One test per survivor.
+
+
+def test_the_lesson_dossier_is_made_when_diagnostics_are_on(monkeypatch):
+    """Survivor: the end-of-lesson block could be skipped entirely and nothing noticed."""
+    cfg = loop_config(time_steps=2, steps=[1, 2], diagnostic_visualizations=False)
+    torch.manual_seed(cfg["torch_seed"])
+    model, criterion, optimizer, scheduler = make(cfg, CPU)
+    viz = MagicMock()
+    monkeypatch.setattr(te, "VisualDiagnostics", lambda *a, **k: viz)
+    finalized = {"n": 0}
+    real_finalize = TrainingForensics.finalize_lesson
+
+    def counting_finalize(self):
+        finalized["n"] += 1
+        return real_finalize(self)
+
+    monkeypatch.setattr(TrainingForensics, "finalize_lesson", counting_finalize)
+    training_loop(cfg, model, criterion, optimizer, scheduler, loop_handler(cfg), CPU)
+
+    assert finalized["n"] == cfg["total_lessons"], (
+        f"the recorder was finalized {finalized['n']} times in {cfg['total_lessons']} lessons"
+    )
+    assert viz.biopsy_feature_dossier.called, "no dossier plot was requested"
+
+
+def _direct_context(viz):
+    from views_hydranet.train.training_engine import TrainingContext
+    from views_hydranet.utils.volume_sampler import VolumeSampler
+
+    cfg = loop_config(time_steps=2, steps=[1, 2])
+    torch.manual_seed(cfg["torch_seed"])
+    model, criterion, optimizer, scheduler = make(cfg, CPU)
+    window = VolumeSampler(loop_handler(cfg), cfg).get_batch(
+        cfg["regression_targets"][0], 1, batch_size=1
+    )[0][0]
+    ctx = TrainingContext(
+        model, optimizer, scheduler, *criterion, cfg, CPU, viz=viz, forensics=None
+    )
+    return ctx, window
+
+
+def test_the_biopsy_plot_gets_its_month_labels(monkeypatch):
+    """Survivor: the lookup of the time column could be skipped: a plot without months."""
+    from views_hydranet.train.training_engine import train
+
+    ctx, window = _direct_context(MagicMock())
+    train(ctx, window, None, stage_label="Stage 5: probe")
+
+    assert ctx.viz.biopsy_training_performance.called, "the biopsy plot was not requested"
+    months = ctx.viz.biopsy_training_performance.call_args.kwargs["time_indices"]
+    assert len(months) > 0, "the biopsy plot was requested without any month label"
+
+
+def test_no_diagnostics_object_at_all_means_no_diagnostics(monkeypatch):
+    """Survivor: `viz=None` is the default of the training context. With a stage label it must
+    train normally and run no biopsy."""
+    from views_hydranet.train.training_engine import train
+
+    ctx, window = _direct_context(None)
+    eval_forwards = {"n": 0}
+    real_forward = type(ctx.model).forward
+
+    def counting_forward(self, *a, **k):
+        if not self.training:
+            eval_forwards["n"] += 1
+        return real_forward(self, *a, **k)
+
+    monkeypatch.setattr(type(ctx.model), "forward", counting_forward)
+    result = train(ctx, window, None, stage_label="Stage 5: probe")
+
+    assert torch.isfinite(result["total"])
+    assert eval_forwards["n"] == 0
