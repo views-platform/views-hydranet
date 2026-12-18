@@ -48,6 +48,8 @@ Adopt **`rollout_feedback ∈ {mean, sample, teacher_forced}`** (*since 2026-11-
 - The bloom is mitigated **by default** for every family arm, at zero T=0 cost.
 - One config axis, uniform across families/compositions; overridable; deterministic.
 - Retires reliance on the degenerate `feedback_clamp_log1p` rail for the bloom.
+  *(2026-12-18: the setting itself is removed, views-hydranet issue #769. A config that writes it
+  is refused; the last version is under the git tag `archive/feedback-clamp-2026-12-18`.)*
 
 ### ⚠️ Negative
 - Sample-feedback is a single stochastic path per MC-dropout pass; the honest predictive spread comes from the D×K ensemble, not one path (documented; the S-path ensemble is a future width knob).

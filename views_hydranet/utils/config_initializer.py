@@ -134,6 +134,12 @@ def check_rollout_feedback(value: object) -> None:
 # Removed on 2026-11-18 (views-hydranet issue #631): regression losses no config used, and the
 # settings only they read. Kept under the git tag below for comparison only: a loss wanted again
 # is rebuilt from scratch, not restored. Since #633 a loss is named only through `body`.
+# Removed on 2026-12-18 (views-hydranet issue #769, story #782). `feedback_clamp_log1p` capped the
+# value fed back in a forecast. A model that needs such a cap is broken, and a cap hides it: the
+# run stops on a value out of range (ADR-082). No model config set it.
+REMOVED_FEEDBACK_CLAMP_TAG = "archive/feedback-clamp-2026-12-18"
+REMOVED_FEEDBACK_SETTINGS: tuple[str, ...] = ("feedback_clamp_log1p",)
+
 REMOVED_LOSSES_TAG = "archive/unused-losses-2026-11-18"
 #: Config settings that only the removed losses read. Refused, not silently ignored (C-324).
 REMOVED_LOSS_SETTINGS: tuple[str, ...] = (
@@ -485,15 +491,6 @@ class HydraNetConfig(BaseModel):
     roof_ratio: float = Field(...)
     max_ratio: float = Field(...)
     min_ratio: float = Field(...)
-    feedback_clamp_log1p: list[float] | None = Field(
-        default=None,
-        description=(
-            "C-113: optional per-target log1p ceiling for the autoregressive "
-            "feedback INPUT (one value per regression target, in target order). "
-            "Bounds only the fed-back copy of the prediction, never an emitted "
-            "value; None disables. See reports/preanalysis_feedback_clamp.md."
-        ),
-    )
     min_free_disk_gb: float | None = Field(
         default=None,
         gt=0.0,
@@ -1504,6 +1501,16 @@ class HydraNetConfig(BaseModel):
                     f"issue #628; kept under the git tag {REMOVED_BODIES_TAG}). Nothing reads "
                     "them now. "
                     "Remove them from the config."
+                )
+                logger.error(err_msg)
+                raise ValueError(err_msg)
+            removed = [k for k in REMOVED_FEEDBACK_SETTINGS if k in data]
+            if removed:
+                err_msg = (
+                    f"{removed} was removed on 2026-12-18 (views-hydranet issue #769; last "
+                    f"version under the git tag {REMOVED_FEEDBACK_CLAMP_TAG}). It capped the "
+                    "value fed back during a forecast. Nothing is bounded now: a value out of "
+                    "range stops the run (ADR-082). Remove it from the config."
                 )
                 logger.error(err_msg)
                 raise ValueError(err_msg)

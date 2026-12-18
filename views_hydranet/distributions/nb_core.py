@@ -15,9 +15,12 @@ vectorised Marsaglia-Tsang Gamma on ``torch.randn``/``torch.rand`` (both take a 
 
 from __future__ import annotations
 
+import logging
 import math
 
 import torch
+
+logger = logging.getLogger(__name__)
 
 _EPS = 1e-6
 
@@ -108,6 +111,24 @@ def _standard_gamma(
     return torch.where(low, out * boost ** (1.0 / conc), out)
 
 
+#: The largest Poisson rate the count draw accepts: 2**31, about 2.1 billion deaths in one cell
+#: and month. Half of the value at which torch's GPU sampler stops returning what it was asked for
+#: (it returns exactly 2**32 above about 4.29e9). Not a bound on a forecast: a larger rate stops
+#: the run. For scale, the largest recorded value in one cell and month is about 2.1e5.
+_MAX_POISSON_RATE = 2.0**31
+
+
+def _refuse_broken_draw(what: str, mu: torch.Tensor, theta: torch.Tensor) -> None:
+    """Log and raise for a count draw that cannot be a count (ADR-008, ADR-082)."""
+    err_msg = (
+        f"A count draw is broken: {what}. Largest mean handed in {mu.max().item()!r}, smallest "
+        f"dispersion {theta.min().item()!r}. The body's parameters have run away. Nothing is "
+        "bounded or replaced (ADR-082, views-hydranet#751)."
+    )
+    logger.error(err_msg)
+    raise RuntimeError(err_msg)
+
+
 class NBCore:
     """Stateless helpers over an NB parameterised by per-cell ``(mu, theta)``."""
 
@@ -164,4 +185,30 @@ class NBCore:
         rate = (theta / mu).unsqueeze(-1).expand(shape)
         gamma = _standard_gamma(conc.contiguous(), generator)  # Gamma(theta, 1)
         lam = (gamma / rate).clamp_min(0.0)  # Gamma(theta, theta/mu) -> mean mu
-        return torch.poisson(lam, generator=generator)
+        # A count draw is a whole number >= 0, and `torch.poisson` cannot draw every rate (#751):
+        #   - on a CPU it returns about -9.22e18 for any rate above about 9.2e18, and for +inf;
+        #   - on a GPU it returns exactly 4294967296 for any rate above about 4.29e9: no negative
+        #     number and no error (measured 2026-12-18, torch 2.6);
+        #   - for NaN the CPU raises a message of its own.
+        # So the rule is on the RATE, the same on every device: a rate that is not finite, or above
+        # `_MAX_POISSON_RATE`, means the body's parameters have run away. It is not bounded or
+        # replaced (ADR-082): the run stops here, before the truncated family's floor or the
+        # feedback could turn the value into an ordinary number.
+        drawable = torch.isfinite(lam) & (lam <= _MAX_POISSON_RATE)
+        if not bool(drawable.all()):
+            _refuse_broken_draw(
+                f"{int((~drawable).sum())} of {lam.numel()} Poisson rates are not finite or are "
+                f"above {_MAX_POISSON_RATE:.0f}, the largest rate torch draws correctly on every "
+                "device",
+                mu,
+                theta,
+            )
+        out = torch.poisson(lam, generator=generator)
+        if not bool((out >= 0).all()):  # cannot happen below the limit; kept as the last check
+            _refuse_broken_draw(
+                f"{int((~(out >= 0)).sum())} of {out.numel()} draws are negative (smallest "
+                f"{out.min().item()!r})",
+                mu,
+                theta,
+            )
+        return out

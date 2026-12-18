@@ -302,17 +302,3 @@ def test_the_feedback_takes_its_statics_from_the_origin_month():
         assert torch.equal(fed[:, 1], vol[:, origin, 1]), (
             f"step {k}: statics are not the origin month's"
         )
-
-
-def test_the_rollout_applies_the_feedback_clamp():
-    """`_clamp_feedback` is unit-tested in test_feedback_clamp.py; this checks the rollout calls
-    it. The recording model echoes its input, so without the clamp the fed field would exceed the
-    ceiling on some free-running step."""
-    ceiling = 0.5
-    unclamped, _, _ = _run()
-    assert max(float(s[:, :1].max()) for s in unclamped[4:]) > ceiling, (
-        "the test volume never exceeds the ceiling, so this test could not fail"
-    )
-    clamped, _, _ = _run(feedback_clamp_log1p=[ceiling])
-    for k, fed in enumerate(clamped[4:], start=4):
-        assert float(fed[:, :1].max()) <= ceiling, f"step {k}: fed value above the clamp"
