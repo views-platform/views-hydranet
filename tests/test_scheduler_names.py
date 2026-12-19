@@ -113,6 +113,22 @@ def test_under_warmup_decay_learning_rate_sets_only_the_balancers_rate():
     assert [r[0] for r in by_setting[1e-3]] == [r[0] for r in by_setting[7e-2]]
 
 
+def test_the_scheduler_gives_one_rate_per_parameter_group():
+    """torch 2.16 pairs the scheduler's rates with the optimizer's groups strictly and raises when
+    one is missing; torch 2.6 silently skipped the group. `make()` adds the balancer's group after
+    the scheduler is built, so the scheduler has to account for it by itself. Found by the
+    automatic checks of #785, which run a newer torch than the development machine."""
+    cfg = loop_config(scheduler="WarmupDecay", learning_rate=7e-2, **IN_USE)
+    _, _, optimizer, scheduler = make(cfg, CPU)
+    assert len(optimizer.param_groups) == 2
+    for _ in range(3):
+        rates = scheduler.get_lr()
+        assert len(rates) == len(optimizer.param_groups)
+        assert rates[1] == 7e-2
+        optimizer.step()
+        scheduler.step()
+
+
 def test_the_field_text_says_what_sets_the_rate():
     fields = HydraNetConfig.model_fields
     scheduler, rate = fields["scheduler"].description, fields["learning_rate"].description
