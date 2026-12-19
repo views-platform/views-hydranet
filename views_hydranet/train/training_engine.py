@@ -1945,12 +1945,14 @@ def training_loop(
             # #729: the rate this lesson's update is made with. Under a scheduler it is not
             # `learning_rate`, so the config alone does not say what it is. Read from the
             # optimizer and the scheduler object this loop was handed, not from the config.
-            _set_by = "learning_rate" if scheduler is None else type(scheduler).__name__
-            logger.info(
-                f"📉 Lesson {lesson_idx + 1}/{config['total_lessons']}: learning rate of the "
-                f"network's weights: {float(optimizer.param_groups[0]['lr']):.6e} "
-                f"(set by {_set_by})."
-            )
+            # Not in a `bn_recal_from` pass: it updates no weight, so it has no rate to state.
+            if not _bn_recal:
+                _set_by = "learning_rate" if scheduler is None else type(scheduler).__name__
+                logger.info(
+                    f"📉 Lesson {lesson_idx + 1}/{config['total_lessons']}: learning rate of the "
+                    f"network's weights: {float(optimizer.param_groups[0]['lr']):.6e} "
+                    f"(set by {_set_by})."
+                )
             lesson_loss = torch.tensor(0.0).to(device)
             lesson_reg = 0.0
             lesson_cls = 0.0

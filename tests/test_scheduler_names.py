@@ -150,3 +150,17 @@ def test_the_training_log_states_the_real_rate_once_per_lesson(name, caplog):
         assert said == pytest.approx(want, rel=1e-5), line
         by = "WarmupDecayLearningRateScheduler" if name == "WarmupDecay" else "learning_rate"
         assert f"(set by {by})" in line, line
+
+
+def test_a_pass_that_updates_no_weight_states_no_rate(tmp_path, caplog):
+    """A `bn_recal_from` pass runs the lessons forward only. A line that gives "the learning rate
+    of the network's weights" would read as if training happened (found by the audit of #785)."""
+    cfg = loop_config(scheduler="none", total_lessons=2)
+    model, criterion, optimizer, scheduler = make(cfg, CPU)
+    saved = tmp_path / "weights.pt"
+    torch.save(model.state_dict(), saved)
+    cfg = {**cfg, "bn_recal_from": str(saved)}
+    model, criterion, optimizer, scheduler = make(cfg, CPU)
+    with caplog.at_level(logging.INFO):
+        training_loop(cfg, model, criterion, optimizer, scheduler, loop_handler(cfg), CPU)
+    assert not [r for r in caplog.records if "learning rate of the network's weights" in r.message]

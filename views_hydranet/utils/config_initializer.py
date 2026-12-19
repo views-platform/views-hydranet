@@ -932,13 +932,9 @@ class HydraNetConfig(BaseModel):
         from views_hydranet.utils.utils import SCHEDULER_NAMES
 
         if v not in SCHEDULER_NAMES:
-            prefix = (
-                "'scheduler' is required."
-                if v.startswith("__MISSING_")
-                else f"scheduler={v!r} is not valid."
-            )
             err_msg = (
-                f"{prefix} Expected one of {list(SCHEDULER_NAMES)}: 'WarmupDecay' (the rate "
+                f"scheduler={v!r} is not valid. Expected one of {list(SCHEDULER_NAMES)}: "
+                "'WarmupDecay' (the rate "
                 "follows window_dim, input_channels and warmup_steps) or 'none' (the rate is "
                 "learning_rate throughout)."
             )
