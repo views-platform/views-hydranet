@@ -110,14 +110,13 @@ every family is composed with the gate (ADR-069).
   — conflating them mis-scores the gate metric on a family (C-201).
 - `activate` raises `ValueError` when the raw head channels' last dim `!= n_params` — a
   head sized for the wrong family fails loud at activation, never silently mis-slices params.
-- `to_cube_samples` (the D×K sampler helper) raises `ValueError` when the params channel dim `!=
-  n_reg * n_params` — a mis-shaped param cube fails loud before sampling, never draws from garbage.
-- `to_cube_samples` draws each timestep from its OWN sub-generator, seeded from
-  `generator.initial_seed()` + `(pass_index, timestep)` (ADR-070). A step's draw depends only on its
-  own params, so under an autoregressive rollout the scored T=0 (h=1) cube is **byte-invariant to
-  `rollout_feedback`** (which only alters h≥2 params) — the T=0-neutrality the sample-on default
-  rests on. Reproducibility (same seed + `pass_index` → byte-identical cube) preserves the S2 #121
-  gate; a single-step call (T=1) reproduces the pre-ADR-070 draw exactly (LOCKED golden anchors).
+- A forecast draws each month of each trajectory from its OWN random stream, named by the seed, the
+  origin, the pass, the trajectory and the month (`utils/random_streams.py`, ADR-070). A month's draw
+  depends only on that month's numbers, so month 1 is **byte-invariant to `rollout_feedback`**
+  (which only alters the numbers of later months). The same name gives the same stream, so the
+  draws are deterministic and reproducible under the generator they are handed (S2 #121).
+  Until 2026-12-19 a helper `to_cube_samples` made a second draw for the delivered cube; it is
+  deleted, and the one draw of a month is `HydraNetInference._draw_month` (`ForecastTrajectories.md`).
 
 ---
 

@@ -757,13 +757,16 @@ class HydraBNUNet06_LSTM4(nn.Module):
                     module.train()
                     module.reset()
 
-    def reset_locked_dropout(self) -> None:
-        """Refresh all locked dropout masks — call once per posterior sample so
-        each sample's autoregressive trajectory draws a fresh, internally
-        consistent mask."""
+    def reset_locked_dropout(self, generator: "torch.Generator | None" = None) -> None:
+        """Refresh all locked dropout masks. Called once per pass of a forecast, so that every
+        forward of the pass (the history and all its trajectories) uses one mask per site.
+
+        ``generator`` is the stream the masks are drawn from. All sites draw from it, in the
+        order the forward pass reaches them. Without one they draw from torch's global generator.
+        """
         for module in self.modules():
             if isinstance(module, LockedDropout):
-                module.reset()
+                module.reset(generator)
 
     def init_hTtime(self, hidden_channels, H, W):
         """

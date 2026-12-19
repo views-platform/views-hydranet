@@ -1,9 +1,9 @@
-"""Behavioral RED tests for the inference-time non-finite HALT guard (ADR-003: Fail Loud).
+"""Behavioral RED tests for the inference-time non-finite HALT (ADR-003: Fail Loud).
 
-``HydraNetInference.predict`` (and thus ``generate_posterior_samples``) accumulates the emitted
-magnitudes/params across the rollout and, before returning, asserts they are all finite —
-raising ``RuntimeError`` if the model ever emitted a NaN/Inf
-(hydranet_inference.py:610-616 for magnitudes, :593-599 for params).
+A forecast never returns a value that is not finite. For a distribution body the draw itself
+refuses numbers it cannot draw from (``nb_core``, views-hydranet#751), before anything is
+delivered or fed back. For a point body ``HydraNetInference._run_pass`` checks each month's value
+before it is fed back. The gate's probability is checked for every body.
 
 These tests assert the BEHAVIOR — that a NaN emitted by the model actually HALTS inference —
 rather than grepping the source for a ``raise`` statement (the tautological check they replace).
@@ -41,12 +41,19 @@ def _make_inf(output_distribution, *, rollout_feedback=None, time_steps=3):
         "static_channels": [],
         "n_posterior_samples": 2,
         "n_head_samples": 1,
+        "forecast_composition": "self_zeroed",
+        "max_forecast_to_training_ratio": 1000.0,
         "np_seed": 42,
         "torch_seed": 1234,
     }
     if rollout_feedback is not None:
         config["rollout_feedback"] = rollout_feedback
-    return HydraNetInference(model, config, device="cpu")
+    return HydraNetInference(
+        model,
+        config,
+        device="cpu",
+        largest_training_values={"lr_sb": 1e9, "lr_ns": 1e9, "lr_os": 1e9},
+    )
 
 
 def _mock_handler(seq_len=6, h=8, w=8):
@@ -67,19 +74,7 @@ def _mock_handler(seq_len=6, h=8, w=8):
 # ── the guard actually HALTS on a non-finite emission ─────────────────────
 
 
-def test_nonfinite_reg_head_halts_inference():
-    """Model emits a NaN in ``output.reg`` -> ``generate_posterior_samples`` raises RuntimeError.
-
-    We wrap ``forward`` (architecture-agnostic) so every call injects a NaN into the activated
-    regression params; that NaN flows through ``_emit_magnitude`` into the accumulated magnitudes,
-    which the pre-return finiteness check must reject (fail-loud), rather than returning a
-    NaN-poisoned cube.
-
-    We use ``rollout_feedback='mean'`` (the emit-mean path) so the NaN reaches the emitted-
-    magnitude finiteness guard directly, rather than the family sampler tripping its own
-    Poisson-rate check first — this test targets the inference HALT guard specifically."""
-    inf = _make_inf("nb", rollout_feedback="mean")
-    model = inf.model
+def _poison_one_cell(model):
     orig_forward = model.forward
 
     def nan_forward(*args, **kwargs):
@@ -90,18 +85,34 @@ def test_nonfinite_reg_head_halts_inference():
 
     model.forward = nan_forward
 
-    with pytest.raises(RuntimeError, match="non-finite"):
+
+def test_nonfinite_reg_head_halts_inference():
+    """Model emits a NaN in ``output.reg`` -> ``generate_posterior_samples`` raises RuntimeError.
+
+    We wrap ``forward`` (architecture-agnostic) so every call injects a NaN into the activated
+    regression params. The draw refuses them; no NaN-poisoned cube is returned."""
+    inf = _make_inf("nb")
+    _poison_one_cell(inf.model)
+    with pytest.raises(RuntimeError, match="count draw is broken"):
         inf.generate_posterior_samples(_mock_handler(), origin=1)
+
+
+def test_the_log_says_where_in_the_forecast_the_draw_broke(caplog):
+    inf = _make_inf("nb")
+    _poison_one_cell(inf.model)
+    with pytest.raises(RuntimeError):
+        inf.generate_posterior_samples(_mock_handler(), origin=1)
+    assert "origin 1, pass 0, trajectory 0, month 1" in caplog.text
 
 
 def test_nonfinite_weight_halts_inference():
     """A NaN WEIGHT (corrupted via ``torch.no_grad()``) propagates to a non-finite emission and the
-    guard HALTS — the honest behavioral analogue of a real numerical explosion, not a source grep.
+    forecast HALTS — the honest behavioral analogue of a real numerical explosion, not a source
+    grep.
 
     We NaN the entire final regression-head conv weight so the corruption is guaranteed to reach
-    ``output.reg`` regardless of the input, then assert inference fails loud. ``rollout_feedback=
-    'mean'`` routes the NaN to the magnitude finiteness guard (not the family sampler)."""
-    inf = _make_inf("nb", rollout_feedback="mean")
+    ``output.reg`` regardless of the input, then assert inference fails loud."""
+    inf = _make_inf("nb")
     model = inf.model
 
     # Corrupt the last Conv2d weight in the module tree (the regression emission head sits at the
@@ -114,27 +125,20 @@ def test_nonfinite_weight_halts_inference():
     with torch.no_grad():
         last_conv.weight.fill_(float("nan"))
 
-    with pytest.raises(RuntimeError, match="non-finite"):
+    # Whichever head the corrupted layer feeds, the first check that meets the NaN stops the run:
+    # the gate's probability is looked at before the draw.
+    with pytest.raises(RuntimeError, match="gate's probability|count draw is broken"):
         inf.generate_posterior_samples(_mock_handler(), origin=1)
 
 
-def test_nonfinite_params_return_path_halts():
-    """The ``return_params=True`` branch has its OWN finiteness guard (:593-599). A NaN in the
-    activated params must halt that path too, so upstream family samplers never receive a poisoned
-    param cube. ``rollout_feedback='mean'`` keeps the family sampler out of the path so the params
-    guard is the one that fires."""
-    inf = _make_inf("nb", rollout_feedback="mean")
-    model = inf.model
-    orig_forward = model.forward
-
-    def nan_forward(*args, **kwargs):
-        out = orig_forward(*args, **kwargs)
-        reg = out.reg.clone()
-        reg[..., 0, 0] = float("nan")
-        return out._replace(reg=reg)
-
-    model.forward = nan_forward
+def test_nonfinite_output_of_a_point_body_halts():
+    """A point body has no draw to check, so the finiteness check on each month's value is the
+    one that fires: a NaN in the network's output must not be fed back or returned."""
+    inf = _make_inf("standard")
+    _poison_one_cell(inf.model)
 
     t = _mock_handler().to_pytorch("cpu")
     with pytest.raises(RuntimeError, match="non-finite"):
-        inf.predict(t, origin=1, sample_idx=0, feature_names=_FEATURES, return_params=True)
+        inf.predict(t, origin=1, sample_idx=0, feature_names=_FEATURES)
+    with pytest.raises(RuntimeError, match="non-finite"):
+        inf.generate_posterior_samples(_mock_handler(), origin=1)

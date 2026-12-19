@@ -1,10 +1,10 @@
 """S7/#360: the gate-structure probe must not draw from the stream it observes.
 
-`hydranet_inference.py` keeps deliberately separate RNG streams so an intervention can never be
-drawn from the stream it perturbs — the file legislates this at `_FB_TRANSFORM_SEED_NAMESPACE` and
-`_FB_CORRELATED_SEED_NAMESPACE`, citing the C-113 shared-generator coupling.
+The forecast keeps deliberately separate random streams so an intervention can never be drawn
+from the stream it perturbs (the C-113 shared-generator coupling). Since story #787 every stream
+is named in `utils/random_streams.py`, and what a stream is for is part of its name.
 
-The probe had no namespace of its own. It drew from `_fb_transform_gen`, the generator `thin`,
+The probe once had no stream of its own. It drew from `_fb_transform_gen`, the generator `thin`,
 `inject`, `magnitude_perturb` and both splices consume, and the two interleave within a single
 rollout step. So switching the observer on changed the treatment it was observing, and — because
 the length-scale sweep runs on posterior sample 0 only — by a *different* amount on sample 0 than
@@ -20,13 +20,21 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from views_hydranet.utils.hydranet_inference import (  # noqa: E402
-    _FB_CORRELATED_SEED_NAMESPACE,
-    _FB_GATE_PROBE_SEED_NAMESPACE,
-    _FB_TRANSFORM_SEED_NAMESPACE,
-    HydraNetInference,
-    _namespaced_generator,
-)
+from views_hydranet.utils.hydranet_inference import HydraNetInference  # noqa: E402
+from views_hydranet.utils.random_streams import stream  # noqa: E402
+
+
+def _stream(purpose, sample_idx, seed=None):
+    """The stream the forecast gives one trajectory for one diagnostic purpose."""
+    return stream(
+        SEED if seed is None else seed,
+        origin=0,
+        pass_index=sample_idx,
+        trajectory=0,
+        month=0,
+        purpose=purpose,
+    )
+
 
 SEED = 4242
 N_STEPS = 3
@@ -49,17 +57,11 @@ class _Rollout:
         self.gate_structure_stats: list[dict] = []
         self.diagnostic_stats_dropped: dict[str, int] = {}
         self.sample_idx = sample_idx
-        # Seeded by the PRODUCTION helper, not by hand: a guard audit on #372 found the previous
-        # hand-rolled copies here made this file blind to `_namespaced_generator` — dropping the
-        # namespace from the helper put the probe back on the transform stream and passed 36/36.
-        self._fb_transform_gen = _namespaced_generator(
-            SEED, _FB_TRANSFORM_SEED_NAMESPACE, sample_idx
-        )
-        self._fb_gate_probe_gen = (
-            _namespaced_generator(SEED, _FB_GATE_PROBE_SEED_NAMESPACE, sample_idx)
-            if record_probe
-            else None
-        )
+        # Seeded by the PRODUCTION function, not by hand: a guard audit on #372 found the previous
+        # hand-rolled copies here made this file blind to the production seeding — putting the
+        # probe back on the transform stream there passed 36/36.
+        self._fb_transform_gen = _stream("feedback_transform", sample_idx)
+        self._fb_gate_probe_gen = _stream("gate_probe", sample_idx) if record_probe else None
 
     def _real_dynamic(self, full_tensor, model_in_indices, n_dyn, step):
         return HydraNetInference._real_dynamic(self, full_tensor, model_in_indices, n_dyn, step)
@@ -116,64 +118,43 @@ def test_the_fixture_is_sparse_enough_for_inject_to_do_anything():
     assert (real > 0).any(), "no active cells: inject has no pool to draw values from"
 
 
-class TestTheNamespacesAreDistinct:
-    """The acceptance criterion is 'asserted, not asserted-in-a-comment'."""
+class TestTheDiagnosticStreamsAreDistinct:
+    """Each diagnostic that draws has a stream of its own, per pass and per seed."""
 
-    def test_the_four_feedback_streams_have_their_own_namespace(self):
-        """Scope: the four streams the FEEDBACK path draws from. `arm_gen` (seeded `torch_seed`
-        alone) and the cube sampler's generator are outside it and not asserted here — on
-        posterior sample 0 they share a seed with `fb_gen`, a pre-existing overlap (#372)."""
-        namespaces = {
-            "fb_gen (family.sample / compose_samples)": 0,
-            "transform": _FB_TRANSFORM_SEED_NAMESPACE,
-            "correlated": _FB_CORRELATED_SEED_NAMESPACE,
-            "gate probe": _FB_GATE_PROBE_SEED_NAMESPACE,
-        }
-        assert len(set(namespaces.values())) == len(namespaces), (
-            f"two RNG streams share a seed namespace, so they emit the same uniforms: {namespaces}"
-        )
+    PURPOSES = ("draw", "feedback_transform", "correlated_gate", "gate_probe")
+
+    @staticmethod
+    def _first_draws(purpose, sample_idx=0, seed=None, n=8):
+        return torch.rand(n, generator=_stream(purpose, sample_idx, seed)).tolist()
+
+    def test_no_two_purposes_share_a_stream(self):
+        draws = [self._first_draws(purpose) for purpose in self.PURPOSES]
+        for i in range(len(draws)):
+            for j in range(i + 1, len(draws)):
+                assert draws[i] != draws[j], f"{self.PURPOSES[i]} shares with {self.PURPOSES[j]}"
 
     def test_the_probe_generator_is_not_the_transform_generator(self):
         r = _Rollout(arm=("thin", 0.25), record_probe=True, sample_idx=0)
         assert r._fb_gate_probe_gen is not r._fb_transform_gen
-        assert r._fb_gate_probe_gen.initial_seed() != r._fb_transform_gen.initial_seed()
-
-
-class TestTheSeedFormulaItself:
-    """`_namespaced_generator` is the one place the four feedback streams are seeded. Every
-    mutation of it that keeps the return type — drop the namespace, drop the sample index, drop
-    the seed, ignore all three — survived the tests above (#372 guard audit). These pin it."""
-
-    def _first_draws(self, seed, namespace, sample_idx, n=4):
-        return _namespaced_generator(seed, namespace, sample_idx).initial_seed(), torch.rand(
-            n, generator=_namespaced_generator(seed, namespace, sample_idx)
+        assert torch.rand(8, generator=r._fb_gate_probe_gen).tolist() != (
+            torch.rand(8, generator=r._fb_transform_gen).tolist()
         )
 
-    def test_different_namespaces_give_different_streams(self):
-        a = self._first_draws(SEED, _FB_TRANSFORM_SEED_NAMESPACE, 0)[1]
-        b = self._first_draws(SEED, _FB_GATE_PROBE_SEED_NAMESPACE, 0)[1]
-        assert not torch.equal(a, b), "the transform and probe streams emit the same uniforms"
-
-    def test_different_posterior_samples_give_different_streams(self):
-        a = self._first_draws(SEED, _FB_GATE_PROBE_SEED_NAMESPACE, 0)[1]
-        b = self._first_draws(SEED, _FB_GATE_PROBE_SEED_NAMESPACE, 1)[1]
-        assert not torch.equal(a, b), "sample_idx is ignored — every posterior pass draws alike"
+    def test_different_passes_give_different_streams(self):
+        assert self._first_draws("gate_probe", 0) != self._first_draws("gate_probe", 1)
 
     def test_different_torch_seeds_give_different_streams(self):
-        a = self._first_draws(SEED, _FB_GATE_PROBE_SEED_NAMESPACE, 0)[1]
-        b = self._first_draws(SEED + 1, _FB_GATE_PROBE_SEED_NAMESPACE, 0)[1]
-        assert not torch.equal(a, b), "torch_seed is ignored — the stream is not seeded from it"
+        assert self._first_draws("gate_probe", 0) != self._first_draws("gate_probe", 0, SEED + 1)
 
-    def test_the_same_inputs_give_the_same_stream_and_a_fresh_generator(self):
-        g1 = _namespaced_generator(SEED, _FB_GATE_PROBE_SEED_NAMESPACE, 0)
-        g2 = _namespaced_generator(SEED, _FB_GATE_PROBE_SEED_NAMESPACE, 0)
-        assert g1 is not g2, "a shared generator re-seeded per call couples every stream"
-        assert torch.equal(torch.rand(4, generator=g1), torch.rand(4, generator=g2))
+    def test_seed_and_pass_do_not_add_up(self):
+        """Under the old formula `torch_seed + namespace + pass`, seed 4242 pass 1 was seed 4243
+        pass 0 (views-hydranet#728)."""
+        assert self._first_draws("gate_probe", 1) != self._first_draws("gate_probe", 0, SEED + 1)
 
-    def test_the_formula_is_the_documented_one(self):
-        """`torch_seed + namespace + sample_idx`, so an existing dump's seed can be reproduced."""
-        g = _namespaced_generator(SEED, _FB_GATE_PROBE_SEED_NAMESPACE, 3)
-        assert g.initial_seed() == SEED + _FB_GATE_PROBE_SEED_NAMESPACE + 3
+    def test_the_same_name_gives_the_same_stream_and_a_fresh_generator(self):
+        g1, g2 = _stream("gate_probe", 0), _stream("gate_probe", 0)
+        assert g1 is not g2
+        assert torch.rand(8, generator=g1).tolist() == torch.rand(8, generator=g2).tolist()
 
 
 @pytest.mark.parametrize("sample_idx", [0, 1])

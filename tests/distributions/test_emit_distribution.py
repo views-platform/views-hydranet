@@ -11,7 +11,6 @@ track — *"prove the temperature reaches the emitted cube, not just that the co
 A green suite is not evidence here; the test that would fail if the seam were reverted is.
 """
 
-import numpy as np
 import pytest
 import torch
 from torch import nn
@@ -167,10 +166,18 @@ class _MockModel(nn.Module):
 def _inference(trained, emit=None):
     from views_hydranet.utils.hydranet_inference import HydraNetInference
 
-    cfg = {"regression_targets": ["lr_ged_sb"]}
+    cfg = {
+        "regression_targets": ["lr_ged_sb"],
+        "torch_seed": 0,
+        "n_head_samples": 1,
+        "forecast_composition": "soft_gate",
+        "max_forecast_to_training_ratio": 1000.0,
+    }
     if emit is not None:
         cfg["emit_distribution"] = emit
-    return HydraNetInference(_MockModel(trained), cfg, device="cpu")
+    return HydraNetInference(
+        _MockModel(trained), cfg, device="cpu", largest_training_values={"lr_ged_sb": 1e6}
+    )
 
 
 def test_the_seam_resolves_the_EMITTED_family():
@@ -218,74 +225,32 @@ def test_the_raw_dict_refusal_names_both_families_and_both_counts():
     assert "5" in msg and "2" in msg
 
 
-def test_the_feedback_draw_follows_the_EMITTED_family():
-    """⛔ PROVISIONAL, pinned deliberately — see #433, which is blocked on a vehicle.
-
-    The autoregressive feedback must draw from the family the model EMITS, which is C-234's
-    principle ("feeding back a body the model never emitted makes h>=2 a rollout over a history
-    that does not exist") applied to a second emit-time axis.
-
-    ⭐ THIS TEST WAS DECORATIVE AND A MUTATION CAUGHT IT. The first version asserted
-    `isinstance(inf._family, TruncatedNBFamily)` and the resolved `rollout_feedback` — neither of
-    which touches `_sample_feedback`. Replacing `fam = self._family` with the trained family in
-    that method left the whole file green (mutation M6, SURVIVED). It now drives the real feedback
-    draw and asserts the truncation mechanism in it, so flipping the wiring is a failing test and
-    a conversation rather than a silent change.
-    """
-    inf_trained = _inference("nb")
-    inf_emitted = _inference("nb", emit="truncated_nb")
-    params, gate = _params_and_gate()
-    # `_sample_feedback` wants reg `[T, n_reg*n_params, H, W]` and prob `[T, n_cls, H, W]`
-    prob = torch.ones(params.shape[0], 1, *params.shape[-2:])
-
-    def _draw(inf):
-        return inf._sample_feedback(params, prob, torch.Generator().manual_seed(0))
-
-    plain = _draw(inf_trained)
-    truncated = _draw(inf_emitted)
-    assert plain.shape == truncated.shape
-    # the fixture must bite, or the assertion below proves nothing
-    assert (plain == 0).any(), "fixture is useless — the plain NB feedback drew no zeros"
-    # ⭐ a zero-truncated body cannot feed back a zero where the gate fired
-    assert not (truncated == 0).any(), (
-        "the fed-back draw still contains zeros, so the emitted family did not reach "
-        "_sample_feedback — the rollout would run on a history the model never emitted"
-    )
-
-
-# ============================ ⭐ the test the epic turns on ============================
 def _params_and_gate(mu=0.3, theta=1.0, t=2, h=8, w=8):
     """Activated `[T, n_reg*n_params, H, W]` params, target-major, plus an all-firing gate.
 
     `mu = 0.3` with `theta = 1.0` puts most of an NB's mass at zero — `P(Y=0) = (theta/(theta+mu))
     ** theta ≈ 0.77` — which is what makes the fixture able to discriminate. The gate is 1.0
-    everywhere so `soft_gate`'s Bernoulli mask is all ones and the composed cube IS the body's
-    draws: the comparison then isolates the emission family, with the gate contributing nothing.
+    everywhere so `soft_gate`'s Bernoulli mask is all ones and the delivered value IS the body's
+    draw: the comparison then isolates the emission family, with the gate contributing nothing.
     """
     params = torch.empty(t, 2, h, w)
     params[:, 0] = mu
     params[:, 1] = theta
-    gate = torch.ones(t, h, w, 1)
+    gate = torch.ones(t, 1, h, w)
     return params, gate
 
 
-def _emit_cube(inference, k=8):
-    """Draw the emitted cube through the PRODUCTION seam, with the resolved family."""
-    from views_hydranet.distributions.sampling import to_cube_samples
-
+def _one_month(inference):
+    """One month's draw through the PRODUCTION seam, with the resolved family: what is delivered
+    (deaths) and what is fed back. Since story #787 they are one draw, so the emitted cube and
+    the feedback cannot follow different families."""
     params, gate = _params_and_gate()
-    return to_cube_samples(
-        params,
-        inference._family,
-        k=k,
-        generator=torch.Generator().manual_seed(0),
-        n_reg=1,
-        gate=gate,
-        composition="soft_gate",
+    return inference._draw_month(
+        params, gate, torch.Generator().manual_seed(0), context="test of emit_distribution"
     )
 
 
-def test_the_flag_reaches_the_emitted_cube():
+def test_the_flag_reaches_the_delivered_and_the_fed_back_value():
     """⭐⭐ THE TEST THIS EPIC EXISTS FOR, and it is the one that would fail on a revert.
 
     ⛔ It asserts the truncation MECHANISM, not that two arrays differ. "The cubes are not equal"
@@ -293,48 +258,51 @@ def test_the_flag_reaches_the_emitted_cube():
     would mean the emission rule arrived. What must be true is specific: a zero-truncated body
     cannot emit a zero, so wherever the gate fired there must be NO zero draw.
 
+    ⛔ PROVISIONAL for the fed-back half, pinned deliberately — see #433, which is blocked on a
+    vehicle. The feedback draws from the family the model EMITS, which is C-234's principle
+    ("feeding back a body the model never emitted makes h>=2 a rollout over a history that does
+    not exist") applied to a second emit-time axis.
+
     `views-models#578` records the same lesson from the gate-temperature track — proving a config
     validates is not proving it reaches the cube — and C-324 is the register entry for a setting
     that validates and does nothing.
     """
-    trained = _emit_cube(_inference("nb"))
-    emitted = _emit_cube(_inference("nb", emit="truncated_nb"))
+    trained, trained_fed = _one_month(_inference("nb"))
+    emitted, emitted_fed = _one_month(_inference("nb", emit="truncated_nb"))
 
     assert trained.shape == emitted.shape
     # the fixture must actually bite: a plain NB at mu=0.3 draws zeros often
     assert (trained == 0).any(), "fixture is useless — the NB body drew no zeros to remove"
     # ⭐ and the truncated emission must remove every one of them
     assert not (emitted == 0).any(), (
-        "the emitted cube still contains zeros, so the truncated family did not reach it"
+        "the delivered values still contain zeros, so the truncated family did not reach them"
     )
+    # what is fed back is the delivered value itself
+    assert torch.equal(trained_fed, torch.log1p(trained))
+    assert torch.equal(emitted_fed, torch.log1p(emitted))
 
 
-def test_the_emitted_cube_is_byte_identical_when_the_flag_is_unset():
+def test_the_draw_is_byte_identical_when_the_flag_is_unset():
     """⭐ The guarantee every roster model depends on: unset changes nothing, bit for bit."""
-    a = _emit_cube(_inference("nb"))
-    b = _emit_cube(_inference("nb"))
-    assert np.array_equal(a, b), "the fixture is not deterministic; the comparison below is void"
+    a, _ = _one_month(_inference("nb"))
+    b, _ = _one_month(_inference("nb"))
+    assert torch.equal(a, b), "the fixture is not deterministic; the comparison below is void"
 
     from views_hydranet.distributions import resolve_family
-    from views_hydranet.distributions.sampling import to_cube_samples
 
-    params, gate = _params_and_gate()
-    before_the_flag_existed = to_cube_samples(
-        params,
-        resolve_family("nb"),
-        k=8,
-        generator=torch.Generator().manual_seed(0),
-        n_reg=1,
-        gate=gate,
-        composition="soft_gate",
+    params, _ = _params_and_gate()
+    without_the_flag = (
+        resolve_family("nb")
+        .sample(params.permute(0, 2, 3, 1), 1, torch.Generator().manual_seed(0))
+        .squeeze(-1)
     )
-    assert np.array_equal(a, before_the_flag_existed)
+    assert torch.equal(a[:, 0], without_the_flag)
 
 
 def test_the_truncated_emission_raises_the_emitted_magnitude():
     """The direction the epic measured: truncation moves mass OFF zero, so the emitted field is
     larger. −5.94% composed CRPS and a positive fraction of 0.0037 against 0.0034 observed came
     from this, and a sign flip here would mean the arithmetic and the engine disagree."""
-    trained = _emit_cube(_inference("nb"))
-    emitted = _emit_cube(_inference("nb", emit="truncated_nb"))
+    trained, _ = _one_month(_inference("nb"))
+    emitted, _ = _one_month(_inference("nb", emit="truncated_nb"))
     assert emitted.mean() > trained.mean()

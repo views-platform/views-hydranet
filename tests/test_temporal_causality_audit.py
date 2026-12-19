@@ -43,6 +43,7 @@ def causal_setup():
         "freeze_h": "none",
         "sampling_strategy": "threshold",
         "n_posterior_samples": 1,
+        "torch_seed": 0,
         "diagnostic_visualizations": False,
     }
     return model, cfg
@@ -143,6 +144,7 @@ class TestRed:
             "freeze_h": "none",
             "sampling_strategy": "threshold",
             "n_posterior_samples": 1,
+            "torch_seed": 0,
             "diagnostic_visualizations": False,
         }
 

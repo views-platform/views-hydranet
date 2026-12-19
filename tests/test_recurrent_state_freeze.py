@@ -122,6 +122,7 @@ _CFG = {
     "classification_targets": ["class"],
     "sampling_strategy": "threshold",
     "n_posterior_samples": 1,
+    "torch_seed": 0,
     "diagnostic_visualizations": False,
 }
 

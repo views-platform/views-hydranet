@@ -536,11 +536,11 @@ def _family_feedback_log1p(
     'mean' => log1p(composed E[y]) (fixes the legacy ss path, which fed raw n_params
     channels — shape-mismatched to the n_reg dynamic inputs; and S2/#355, which fed it UNGATED).
     'sample' => one composition-aware family DRAW per target (mirrors inference
-    `_sample_feedback`), so training exposure == deployment exposure.
+    `_draw_month`), so training exposure == deployment exposure.
     Returns ``[B, n_reg, H, W]`` in log1p space, matching the dynamic input channels.
 
     ``generator`` (C-261): seeds the family draw + composition Bernoulli so a parity test can
-    assert byte-equality against ``hydranet_inference._sample_feedback`` (seeded). NOTE: the
+    assert byte-equality against ``hydranet_inference._draw_month`` (seeded). NOTE: the
     production call site passes ``None`` (global RNG), so SS training feedback is NOT
     byte-reproducible today — the seeded path is exercised only by the parity test (C-261).
     """

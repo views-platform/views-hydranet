@@ -51,12 +51,14 @@ def _make_inference(tmp_dir, *, composition="soft_gate", dist="nb", d=2, k=2):
         "np_seed": 42,
         "torch_seed": 1234,
         "forecast_composition": composition,
+        "max_forecast_to_training_ratio": 1000.0,
     }
     return HydraNetInference(
         model,
         config,
         device="cpu",
         body_mean_dump_dir=(str(tmp_dir) if tmp_dir is not None else None),
+        largest_training_values={"lr_sb": 1e9, "lr_ns": 1e9, "lr_os": 1e9},
     )
 
 
@@ -103,7 +105,9 @@ def test_dumped_mu_is_the_body_that_was_emitted(tmp_path):
     params = _activated_params(fam, t, h, w, n_reg, seed=7)
     gate = torch.rand(t, h, w, n_reg)
 
-    inf._dump_body_mean(inf._body_mean_field(params), gate.numpy(), origin=5, n_passes=1)
+    inf._dump_body_mean(
+        inf._body_mean_field(params), gate.numpy(), origin=5, n_passes=1, n_trajectories_per_pass=1
+    )
     loaded = np.load(tmp_path / "bodymean_origin5.npz")
     mu = torch.as_tensor(loaded["mu"])  # [T, n_reg, H, W]
 
@@ -120,7 +124,9 @@ def test_dumped_gate_is_stored_verbatim(tmp_path):
     params = _activated_params(fam, 2, 4, 4, 3, seed=3)
     gate = torch.rand(2, 4, 4, 3)
 
-    inf._dump_body_mean(inf._body_mean_field(params), gate.numpy(), origin=0, n_passes=1)
+    inf._dump_body_mean(
+        inf._body_mean_field(params), gate.numpy(), origin=0, n_passes=1, n_trajectories_per_pass=1
+    )
     loaded = np.load(tmp_path / "bodymean_origin0.npz")
 
     np.testing.assert_array_equal(loaded["gate"], gate.numpy())
@@ -169,15 +175,21 @@ def test_dump_writes_exactly_one_field_per_origin(tmp_path):
     assert int(np.load(next(tmp_path.glob("*.npz")))["n_passes"]) == 3
 
 
-def test_dump_is_the_posterior_mean_over_all_passes_not_pass_zero(tmp_path):
-    """The dumped gate must be averaged over all D MC-dropout passes, as the scorer's is.
+@pytest.mark.parametrize("d, k", [(3, 1), (2, 2)])
+def test_dump_is_the_mean_over_every_trajectory_of_every_pass_not_pass_zero(tmp_path, d, k):
+    """The dumped fields must be averaged over every trajectory of every pass, as the scorer's
+    gate is.
 
     Measured on seed 42: a SINGLE pass reproduces the scorer's AP only to ~11%, because one
     dropout pass is a noisier ranker than the posterior mean. Analysis read off a one-pass dump
     is therefore not comparable to the headline scores, which is what this asserts against.
+
+    From month 2 on a trajectory has its own numbers (they depend on what it fed back), so the
+    mean is taken over trajectories and not only over passes (story #787).
     """
     handler = _mock_handler(_FEATURES)
-    inf = _make_inference(tmp_path, d=3, k=1)
+    inf = _make_inference(tmp_path, d=d, k=k)
+    months = inf.config["time_steps"]
     seen = []
     real = inf._body_mean_field
     inf._body_mean_field = lambda p: (lambda m: (seen.append(m), m)[1])(real(p))
@@ -185,9 +197,11 @@ def test_dump_is_the_posterior_mean_over_all_passes_not_pass_zero(tmp_path):
     inf.generate_posterior_samples(handler, origin=1)
     z = np.load(next(tmp_path.glob("bodymean_origin*.npz")))
 
-    assert len(seen) == 3, f"expected one body-mean per MC pass, got {len(seen)}"
-    assert int(z["n_passes"]) == 3
-    expected = np.mean(seen, axis=0)
+    # one field per month of every trajectory, in the order they were made
+    assert len(seen) == d * k * months, f"expected {d * k * months} fields, got {len(seen)}"
+    assert int(z["n_passes"]) == d and int(z["n_trajectories_per_pass"]) == k
+    per_trajectory = np.stack([m[0] for m in seen]).reshape(d * k, months, *seen[0].shape[1:])
+    expected = per_trajectory.mean(axis=0)  # [month, n_reg, H, W]
     np.testing.assert_allclose(z["mu"], expected.astype(np.float32), rtol=1e-5)
-    # and it must NOT be pass 0 alone -- the failure this replaced
-    assert not np.allclose(z["mu"], seen[0].astype(np.float32)), "dump is still pass 0 only"
+    # and it must NOT be the first trajectory alone -- the failure this replaced
+    assert not np.allclose(z["mu"], per_trajectory[0].astype(np.float32)), "dump is one trajectory"

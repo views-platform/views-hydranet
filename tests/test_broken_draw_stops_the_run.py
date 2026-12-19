@@ -11,14 +11,12 @@ or replaced (ADR-082).
 
 from __future__ import annotations
 
-import numpy as np
 import pytest
 
 torch = pytest.importorskip("torch")
 
 from views_hydranet.distributions import resolve_family  # noqa: E402
 from views_hydranet.distributions.nb_core import NBCore  # noqa: E402
-from views_hydranet.distributions.sampling import to_cube_samples  # noqa: E402
 from views_hydranet.train.training_engine import _family_feedback_log1p  # noqa: E402
 from views_hydranet.utils.config_initializer import HydraNetConfig  # noqa: E402
 
@@ -82,14 +80,17 @@ def test_a_healthy_draw_is_not_changed_by_the_check(name):
 
 
 @pytest.mark.parametrize("name", ["nb", "truncated_nb"])
-def test_a_runaway_rate_stops_the_delivered_draws(name):
-    """Through `to_cube_samples`, the path of the delivered forecast."""
-    fam = resolve_family(name)
-    params = np.zeros((1, 2, 2, 2), dtype=np.float32)  # [T, n_reg*n_params, H, W]
-    params[:, 0], params[:, 1] = RUNAWAY, 5.0
-    gate = np.ones((1, 2, 2, 1), dtype=np.float32)
+def test_a_runaway_rate_stops_the_delivered_draws(name, caplog):
+    """Through `_draw_month`, the one draw of a forecast month: what is delivered is what is fed
+    back, so there is one path to stop (story #787)."""
+    inf = _inference("soft_gate")
+    inf._family = resolve_family(name)
+    params = torch.zeros(1, 6, 2, 2)  # [batch, n_reg*n_params, H, W], three targets
+    params[:, 0::2], params[:, 1::2] = RUNAWAY, 5.0
+    gate = torch.ones(1, 3, 2, 2)
     with pytest.raises(RuntimeError, match="draw"):
-        to_cube_samples(params, fam, 4, _gen(), 1, gate=gate, composition="soft_gate")
+        inf._draw_month(params, gate, _gen(), context="forecast month 7")
+    assert "forecast month 7" in caplog.text  # the log says where in the forecast
 
 
 # --- The feedback: nothing is set to zero silently ----------------------------------------------
@@ -151,8 +152,14 @@ def _inference(composition: str = "self_zeroed"):
         "forecast_composition": composition,
         "gate_threshold": None,
         "rollout_feedback": "sample",
+        "max_forecast_to_training_ratio": 1000.0,
     }
-    return HydraNetInference(model, config, device="cpu")
+    return HydraNetInference(
+        model,
+        config,
+        device="cpu",
+        largest_training_values={"lr_sb": 1e9, "lr_ns": 1e9, "lr_os": 1e9},
+    )
 
 
 @pytest.mark.parametrize("bad", [-1.0, -9.2e18, float("nan"), float("inf")])
@@ -161,7 +168,7 @@ def test_forecast_feedback_refuses_a_broken_draw(bad):
     inf._family = _FamilyThatDraws(bad)
     reg, gate = _reg_and_gate()
     with pytest.raises(RuntimeError, match="fed back") as err:
-        inf._sample_feedback(reg, gate, _gen(), context="forecast month 5")
+        inf._draw_month(reg, gate, _gen(), context="forecast month 5")
     assert "forecast month 5" in str(err.value)
     assert "row 1, column 2" in str(err.value)
 
@@ -170,7 +177,8 @@ def test_forecast_feedback_of_a_healthy_draw_is_its_log1p():
     inf = _inference()
     inf._family = _FamilyThatDraws(3.0)
     reg, gate = _reg_and_gate()
-    fed = inf._sample_feedback(reg, gate, _gen())
+    delivered, fed = inf._draw_month(reg, gate, _gen(), context="test")
+    assert torch.equal(delivered, torch.full((1, 3, 4, 4), 3.0))
     assert torch.equal(fed, torch.log1p(torch.full((1, 3, 4, 4), 3.0)))
 
 
@@ -234,13 +242,13 @@ def test_a_large_healthy_draw_is_fed_back_as_it_is():
 
 
 @pytest.mark.parametrize(
-    "path, function",
+    "path, function, callers",
     [
-        ("train/training_engine.py", "_family_feedback_log1p"),
-        ("utils/hydranet_inference.py", "_sample_feedback"),
+        ("train/training_engine.py", "_family_feedback_log1p", 2),
+        ("utils/hydranet_inference.py", "_draw_month", 1),
     ],
 )
-def test_every_production_caller_says_where_the_draw_was_made(path, function):
+def test_every_production_caller_says_where_the_draw_was_made(path, function, callers):
     """Survivor: a caller that passes no `context`, so the refusal could not say where it
     happened. Read from the source, because a behavioural test would need a broken draw inside a
     real training step and a real forecast."""
@@ -256,5 +264,5 @@ def test_every_production_caller_says_where_the_draw_was_made(path, function):
         if isinstance(node, ast.Call)
         and getattr(node.func, "id", getattr(node.func, "attr", None)) == function
     ]
-    assert len(calls) == 2, f"expected two callers of {function} in {path}, found {len(calls)}"
+    assert len(calls) == callers, f"{function} in {path}: {len(calls)} callers, not {callers}"
     assert all(any(k.arg == "context" for k in call.keywords) for call in calls)

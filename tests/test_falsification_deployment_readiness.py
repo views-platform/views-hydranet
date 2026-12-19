@@ -127,7 +127,8 @@ class TestF2_05_NaNPropagation:
 
         from views_hydranet.utils import hydranet_inference
 
-        source = inspect.getsource(hydranet_inference.HydraNetInference.predict)
+        # Since story #787 one pass is `_run_pass`; `predict` is its wrapper for a point body.
+        source = inspect.getsource(hydranet_inference.HydraNetInference._run_pass)
         assert "raise RuntimeError" in source, (
             "HARD FALSIFICATION F2-05a: predict() does not raise on non-finite "
             "predictions. Model explosions propagate silently."

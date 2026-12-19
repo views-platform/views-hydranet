@@ -8,6 +8,24 @@
 | Date | 2026-06-06 |
 | Depends on / relates to | ADR-057 (the locked-mask *mechanism*), ADR-054/055 (Tobit likelihood — the aleatoric side), the distributional-head (ZITD) dossier (the path to the target), register C-110/C-126/C-128 |
 
+## Amendment 2026-12-19 (story #787, views-hydranet#723)
+
+The Decision below says that one locked mask gives "a real *joint* draw over the trajectory". For
+a distribution body that was not true of what was delivered until 2026-12-19. The mask was held
+over the months, but the delivered values were drawn a second time, month by month, from each
+month's numbers, after the fed-back draws had been thrown away. A delivered column was not one
+draw of the 36 months together, so a 12-month total or an escalation computed within one column
+did not mean what it appeared to mean.
+
+Since story #787 a delivered column is one trajectory: one drawn value per month, each month
+forecast from the drawn value of the month before, and the drawn values are what is delivered.
+The sentence is now true for distribution bodies as well.
+
+One thing to know when reading the columns: a pass (one mask) gives `n_head_samples`
+trajectories. Trajectories of one pass share the mask and the reading of the history, so they are
+less independent of each other than trajectories of different passes. How much less has not been
+measured (views-hydranet#786).
+
 ## Context
 
 HydraNet must emit **calibrated predictive uncertainty** (per-cell posterior → CRPS, MCR, coverage) over a 36-step autoregressive forecast, not just a point prediction. We need a *posterior* to draw samples from. This ADR records **which posterior we use** — distinct from ADR-057, which records *how* we run the one we currently use (locked vs per-step masks).

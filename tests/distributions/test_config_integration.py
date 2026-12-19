@@ -52,10 +52,10 @@ def test_an_unknown_body_is_rejected_with_every_declared_value(valid_config_dict
 def test_legacy_config_constructs_unchanged_with_default_k(valid_config_dict):
     """AC #3 (byte-identical): a point-body config with no K validates unchanged; n_head_samples
     defaults to 1 without disturbing any existing field."""
-    assert "n_head_samples" not in valid_config_dict
-    cfg = HydraNetConfig(**valid_config_dict)
+    without = {k: v for k, v in valid_config_dict.items() if k != "n_head_samples"}
+    cfg = HydraNetConfig(**without)
     assert cfg.body_distribution == "standard"
-    assert cfg.n_head_samples == 1  # new field defaults, no behaviour change
+    assert cfg.n_head_samples == 1  # a point body has one trajectory per pass
     assert cfg.body == valid_config_dict["body"]  # unrelated fields untouched
     assert cfg.n_posterior_samples == valid_config_dict["n_posterior_samples"]
 
@@ -70,9 +70,32 @@ def test_default_legacy_head_with_k_gt_1_raises(valid_config_dict):
 # ── n_head_samples (K) field + cross-field rule ──
 
 
-def test_n_head_samples_defaults_to_one(valid_config_dict):
-    assert "n_head_samples" not in valid_config_dict
-    assert HydraNetConfig(**valid_config_dict).n_head_samples == 1
+def test_n_head_samples_defaults_to_one_for_a_point_body_only(valid_config_dict):
+    without = {k: v for k, v in valid_config_dict.items() if k != "n_head_samples"}
+    assert HydraNetConfig(**without).n_head_samples == 1
+
+
+@pytest.mark.parametrize(
+    "body", ["nll_softplus_nb", "nll_softplus_truncated_nb", "nll_softplus_mixture_nb"]
+)
+def test_a_distribution_body_must_state_n_head_samples(valid_config_dict, body):
+    """Story #787: the number of trajectories of a forecast is n_posterior_samples x
+    n_head_samples, and for a distribution body neither is assumed (views-hydranet#748)."""
+    without = {k: v for k, v in valid_config_dict.items() if k != "n_head_samples"}
+    family = dict(without, body=body, forecast_composition="soft_gate")
+    with pytest.raises(ValidationError, match=r"must state\s+n_head_samples"):
+        HydraNetConfig(**family)
+    for k in (1, 4, 16):
+        assert HydraNetConfig(**dict(family, n_head_samples=k)).n_head_samples == k
+
+
+def test_a_torch_seed_that_cannot_name_a_stream_is_refused(valid_config_dict):
+    """Every random stream of a forecast is named by the seed, a whole number from 0."""
+    for unusable in (-1, 2**64):
+        with pytest.raises(ValidationError, match="torch_seed"):
+            HydraNetConfig(**dict(valid_config_dict, torch_seed=unusable))
+    assert HydraNetConfig(**dict(valid_config_dict, torch_seed=2**64 - 1)).torch_seed == 2**64 - 1
+    assert HydraNetConfig(**dict(valid_config_dict, torch_seed=0)).torch_seed == 0
 
 
 @pytest.mark.parametrize("bad_k", [0, -1])

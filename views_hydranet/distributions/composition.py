@@ -43,9 +43,10 @@ def compose_samples(
 ) -> "torch.Tensor":
     """Compose a body **sample cube** with the gate (ADR-069).
 
-    ``samples`` ``[..., k]`` log1p-space body draws; ``gate`` ``[...]`` per-cell ``P(y>0)``
-    (broadcast over ``k``). Returns the composed cube, same shape. ``self_zeroed`` returns
-    ``samples`` unchanged. Masks are 0/1, so the multiply is exact in log1p space.
+    ``samples`` ``[..., k]`` body draws; ``gate`` ``[...]`` per-cell ``P(y>0)`` (broadcast over
+    ``k``). Returns the composed cube, same shape. ``self_zeroed`` returns ``samples``
+    unchanged. Masks are 0/1, so the multiply is exact in any space: the forecast passes deaths
+    (story #787), training passes what it draws.
     """
     _validate(composition, threshold)
     if composition == SELF_ZEROED:

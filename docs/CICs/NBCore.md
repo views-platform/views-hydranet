@@ -39,7 +39,7 @@ stability fix (C-212) or a determinism fix (C-3) lands once, not per family.
   quantities; whether a forecast is `gate × body` or structurally self-zeroed lives in the family
   (`self_zeroed` flag) and `ForecastComposer`, never here.
 - Does **not** assemble the `D×K` cube or run the MC-dropout / rollout loop — `sample` returns the
-  `k` per-cell aleatoric draws (`nb_core.py:153`); `to_cube_samples` (`sampling.py`) does the cube.
+  `k` per-cell aleatoric draws (`nb_core.py:153`); the forecast loop fills the cube (`ForecastTrajectories.md`).
 - Does **not** carry per-family policy: zero-inflation (`zinb`'s π mixture,
   `zero_inflated_negative_binomial.py:78-80`), zero truncation (`truncated_nb`'s hurdle body,
   `truncated_negative_binomial.py:92-105`), and the two-component mixture

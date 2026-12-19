@@ -1,7 +1,7 @@
 """S4 (#187, Epic #183) — unit tests for the forecast composer (ADR-069).
 
 Covers both entry points across the three arms + determinism + validation. The composer is the
-single authority; the emit-path wiring (to_cube_samples + _emit_magnitude) is tested in the
+single authority; the emit-path wiring (_draw_month + _emit_magnitude) is tested in the
 sampler/inference suites.
 """
 

@@ -52,7 +52,7 @@ types (module docstring `training_engine.py:1`).
   with `prev_pred` **detached by default** so no gradient flows through the feedback edge — unless `ss_backprop_through_feedback` is set (#308), which leaves it attached and applies a straight-through estimator on a family head. `ss_feedback_grad_clip` then bounds that gradient **per step**, and it runs BEFORE the `raw_grad_norm` audit, so with the clip on that column is post-hook and no longer the pre-clip quantity its label claims.
 - **Train/inference feedback parity (invariant):** the fed-back copy is built by
   `_family_feedback_log1p` (`training_engine.py:218`), which for `ss_feedback="sample"` produces a
-  composition-aware family draw that **mirrors** `hydranet_inference._sample_feedback`
+  composition-aware family draw that **mirrors** `hydranet_inference._draw_month`
   (`hydranet_inference.py:292`). The premise of scheduled sampling ("train exposure == deploy
   exposure") holds only if the two construct the same object; a mismatch silently invalidates any
   SS verdict (C-246 / C-259; test `tests/train/test_feedback_parity.py`).
@@ -201,7 +201,7 @@ types (module docstring `training_engine.py:1`).
 - **Inference mirror (must stay behaviorally identical):** the recurrent loop here is implemented
   **independently** of the free-running rollout in `hydranet_inference`, and the two MUST stay
   behaviorally identical (C-246). Concretely, `_family_feedback_log1p` (`:218`) mirrors
-  `hydranet_inference._sample_feedback` (`hydranet_inference.py:292`), and
+  `hydranet_inference._draw_month`, and
   `_family_target_log1p_mean` (`:203`) mirrors `_emit_magnitude`'s family branch
   (`hydranet_inference.py:234`).
 - **Reproducibility:** consumes `ReproducibilityGate.lock_entropy` (`:86`, `:819`).
@@ -262,7 +262,7 @@ config["ss_feedback"] = "sample"   # MUST match inference feedback for parity (C
   `tests/test_train_loop.py` (train() finite loss + flowing gradients; multi-lesson dynamics).
 - **🟩 Green — feedback parity (the load-bearing anchor):**
   `tests/train/test_feedback_parity.py` — byte-equality of `_family_feedback_log1p` vs
-  `hydranet_inference._sample_feedback` under a shared seeded generator (C-246/C-259). Protects the
+  `hydranet_inference._draw_month` under a shared seeded generator (C-246/C-259). Protects the
   train/inference exposure invariant against regression.
   `tests/train/test_gtf_sample_feedback.py` — EXP-4/GTF: `"mean"` collapses to `n_reg` channels,
   `"sample"` is a composition-aware draw, `ss_epsilon=0` stays byte-identical.
@@ -293,7 +293,7 @@ config["ss_feedback"] = "sample"   # MUST match inference feedback for parity (C
 - **Stable:** the ground-truth-target and detached-input-only-substitution invariants (ADR-056); the
   static re-attach seam (ADR-060 I3); BN-recal default ON (C-184).
 - **Coupled to inference:** any change to `_family_feedback_log1p` or `_family_target_log1p_mean`
-  MUST be mirrored in `hydranet_inference` (`_sample_feedback` / `_emit_magnitude`) or the parity
+  MUST be mirrored in `hydranet_inference` (`_draw_month` / `_emit_magnitude`) or the parity
   test breaks — this coupling is deliberate (C-246) and must be preserved, not refactored away.
 - **Expected to change:** the additive regularizers threaded through `_process_sequence` (qs99
   decay-gate penalty) are opt-in hooks that may grow; new

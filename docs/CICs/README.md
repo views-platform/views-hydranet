@@ -65,7 +65,7 @@ Contracts must be clear enough that:
 - `ArchitectureRegistry.md` — the `name → architecture` registry `make()` routes every model through; the eight bake-off candidates are research-only.
 - `NBCore.md` — the shared Negative-Binomial count-math authority.
 - `ForecastComposer.md` — gate × body composition (ADR-069).
-- `PosteriorCubeSampler.md` — the D×K posterior-cube sampler `to_cube_samples` (ADR-067/070).
+- `ForecastTrajectories.md` — the forecast loop: passes, trajectories, what is delivered and fed back, the random streams (ADR-067/070; replaced `PosteriorCubeSampler.md` on 2026-12-19).
 
 ### The Spine (Orchestration & Data)
 - `HydranetManager.md`

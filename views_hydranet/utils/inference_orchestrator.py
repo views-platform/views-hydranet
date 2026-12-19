@@ -170,6 +170,22 @@ class InferenceOrchestrator:
             raise ValueError(err_msg)
         return largest_training_values
 
+    def _refuse_units_the_body_does_not_declare(self, inference: "HydraNetInference") -> None:
+        """The config's ``body`` decides whether a forecast is inverted; the model decides what
+        the forecast loop returns. They must agree, or deaths would be inverted a second time or
+        log1p values delivered as deaths, and neither would raise by itself."""
+        declared = body_name(self.config).forecast_in_target_units
+        if inference.values_in_target_units is (not declared):
+            err_msg = (
+                f"body={self.config['body']!r} declares that its forecast "
+                f"{'is' if declared else 'is not'} in the targets' own units, but the model "
+                f"(output_distribution={inference.output_distribution!r}) forecasts "
+                f"{'in them' if inference.values_in_target_units else 'in the model space'}. "
+                "The config and the model name different bodies; nothing is forecast."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+
     def _refuse_beyond_training_support(self, pred_handler: VolumeHandler, context: str) -> None:
         """ADR-082 for one origin's forecast, in the targets' own units."""
         refuse_forecast_beyond(
@@ -416,8 +432,17 @@ class InferenceOrchestrator:
         # Only a body whose output estimates the target is inverted to counts. A ranking body's
         # score is emitted as it is: its order is what was trained, and expm1 of it overflows
         # float32 to +inf (ADR-081 amendment 2026-12-04, views-models#729).
-        estimates_target = body_name(self.config).output_estimates_target
-        if estimates_target:
+        # A distribution body's values are deaths already: the values that were drawn and fed
+        # back, never converted to log1p and back (views-hydranet#723, #730). Not inverted.
+        body = body_name(self.config)
+        estimates_target = body.output_estimates_target
+        if estimates_target and body.forecast_in_target_units:
+            if origin_idx == 0:
+                logger.info(
+                    f"🔢 body={self.config['body']!r} forecasts in deaths: every column is one "
+                    "trajectory, the values that were fed back. No inverse transform."
+                )
+        elif estimates_target:
             pred_handler = scaler.inverse_transform_volume(pred_handler)
         elif origin_idx == 0:
             logger.info(
@@ -431,18 +456,20 @@ class InferenceOrchestrator:
         # float32 above about 88.7. The check after PREDICT cannot see that. This one looks at
         # what is delivered. It runs before the collapse, because a median over draws hides a
         # single infinite draw (#707).
+        # A distribution body is not inverted, and a message must not say that it was.
+        stage = (
+            "predictions in deaths, as the forecast loop drew them"
+            if estimates_target and body.forecast_in_target_units
+            else "predictions after the inversion to counts"
+        )
         IntegrityGuardian.monitor_numpy(
-            pred_handler.data,
-            context=(
-                f"Origin {origin_idx + 1}/{n_origins} predictions after the inversion to counts"
-            ),
+            pred_handler.data, context=f"Origin {origin_idx + 1}/{n_origins} {stage}"
         )
         # ADR-082: finite is not enough. Every draw is compared with what the training data
         # supports, here, before the collapse can hide one of them.
         if estimates_target:
             self._refuse_beyond_training_support(
-                pred_handler,
-                f"Origin {origin_idx + 1}/{n_origins} predictions after the inversion to counts",
+                pred_handler, f"Origin {origin_idx + 1}/{n_origins} {stage}"
             )
 
         # --- 5. COLLAPSE (ADR 039.5) ---
@@ -508,7 +535,9 @@ class InferenceOrchestrator:
             body_mean_dump_dir=self.body_mean_dump_dir,
             freeze_anchor_roll=self.freeze_anchor_roll,
             per_step_roll=self.per_step_roll,
+            largest_training_values=self.largest_training_values,
         )
+        self._refuse_units_the_body_does_not_declare(inference)
         # Kept so a diagnostic driver can read `inference.feedback_field_stats` after the run —
         # the per-step record of the field each arm ACTUALLY fed. Production ignores it.
         self.inference = inference
@@ -590,7 +619,9 @@ class InferenceOrchestrator:
             body_mean_dump_dir=self.body_mean_dump_dir,
             freeze_anchor_roll=self.freeze_anchor_roll,
             per_step_roll=self.per_step_roll,
+            largest_training_values=self.largest_training_values,
         )
+        self._refuse_units_the_body_does_not_declare(inference)
         # Kept so a diagnostic driver can read `inference.feedback_field_stats` after the run —
         # the per-step record of the field each arm ACTUALLY fed. Production ignores it.
         self.inference = inference

@@ -8,6 +8,24 @@
 
 ---
 
+## Amendment 2026-12-19 (story #787; views-hydranet#723, #730, #748)
+
+The width of a forecast is still S = D × K, with D = `n_posterior_samples` and K =
+`n_head_samples`. What K counts has changed.
+
+- **Before:** K values per cell and month, drawn after the forecast loop from each month's
+  numbers (`to_cube_samples`), independently for each month. The value that had been fed back was
+  thrown away.
+- **Now:** K trajectories per pass. A trajectory is one drawn value per month, each month
+  forecast from the drawn value of the month before. The drawn values are delivered. Nothing is
+  drawn a second time, and `to_cube_samples` is deleted.
+- The delivered cube of a distribution body holds deaths (float32), not log1p of deaths, and is
+  not inverted afterwards. A drawn 25 is delivered as 25.
+- A config with a distribution body must state `n_head_samples`. A forecast object built from a
+  plain dict refuses a missing `n_head_samples` or `forecast_composition`.
+- The contract is `docs/CICs/ForecastTrajectories.md`. Statements below about the D×K sampler
+  describe the state before this amendment.
+
 ## Summary (read this first — self-contained)
 
 The model's forecast for each map cell is built from a **gate** (chance of *any* violence) and a **body**

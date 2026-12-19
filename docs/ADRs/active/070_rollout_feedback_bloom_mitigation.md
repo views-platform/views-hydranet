@@ -8,6 +8,29 @@
 **Informed:** HydraNet maintainers
 **Epic:** #193 · **Builds on:** ADR-067 (family subsystem), ADR-069 (composition axis) · **Mitigates:** C-113 (autoregressive runaway) · **Relates to:** C-121 (regression guard), `feedback_clamp_log1p` (safety rail), ADR-056/GTF (training-time, separate & parked)
 
+## Amendment 2026-12-19 (story #787; views-hydranet#723, #728)
+
+The decision stands: a distribution body feeds back a draw, never the mean. Three things changed
+around it.
+
+1. **The fed-back draw is the delivered draw.** Until 2026-12-19 the fed-back draw was thrown
+   away and the delivered values were drawn a second time. Now one value per month is drawn,
+   checked, delivered and fed back.
+2. **One random stream per month, named in one place.** A stream is named by the seed, the
+   origin, the pass, the trajectory, the month and its purpose (`utils/random_streams.py`). The
+   property this ADR asks for is kept: the draw of month 1 does not depend on how many months
+   follow or on what is fed back. The seed formulas `torch_seed + pass` (feedback) and
+   `seed + pass * 1_000_003 + step * 10_007` (delivered cube) are gone. Under the first, the
+   second pass of seed 42 drew the numbers of the first pass of seed 43.
+3. **The origin is part of a stream's name.** Until 2026-12-19 every origin of an evaluation
+   drew the same random numbers. Forecasts from different origins are now independent draws.
+   Results that compare origins are not bit-for-bit comparable with earlier releases.
+
+`rollout_feedback: 'mean'` for a distribution body is refused by the config (story #783). Below
+the config it remains as a diagnostic: the mean is fed back, the model's own draw of each month is
+delivered, and the forecast object logs a warning that the delivered values are not the trajectory
+that was fed back.
+
 ## Summary (read this first — self-contained)
 
 The 36-step autoregressive rollout **blooms** (C-113): the model feeds its own **diffuse emit-mean** `E[y]` back as the next input, that dense field is out-of-distribution vs the sparse (99.7%-zero) real data, and errors compound into a runaway. **`rollout_feedback`** governs what the AR loop feeds back:

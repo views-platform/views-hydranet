@@ -32,8 +32,16 @@ def _inf(output_distribution, composition="self_zeroed", threshold=None, targets
         "regression_targets": list(targets),
         "forecast_composition": composition,
         "gate_threshold": threshold,
+        "torch_seed": 0,
+        "n_head_samples": 1,
+        "max_forecast_to_training_ratio": 1000.0,
     }
-    return HydraNetInference(_MockModel(output_distribution), cfg, device="cpu")
+    return HydraNetInference(
+        _MockModel(output_distribution),
+        cfg,
+        device="cpu",
+        largest_training_values={target: 1e6 for target in targets},
+    )
 
 
 def test_nb_soft_gate_emits_gate_times_mean():

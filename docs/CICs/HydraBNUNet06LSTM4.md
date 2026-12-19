@@ -7,6 +7,8 @@
 (regression/classification head output activation; ADR-079 Rule 1 superseded ADR-063 on 2026-11-20), ADR-060/061 (static exogenous / coordinate input channels), ADR-057
 (variational dropout for AR stability), ADR-056 (scheduled sampling), ADR-030 (dynamic slicing handshake)
 
+> **Amended 2026-12-19 (story #787):** `reset_locked_dropout(generator=None)` hands every dropout site the stream its next mask is drawn from; the sites draw from it in the order the forward pass reaches them. A forecast calls it once per pass (see `ForecastTrajectories.md`).
+
 ---
 
 ## 1. Purpose

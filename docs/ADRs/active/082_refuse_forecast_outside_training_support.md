@@ -1,11 +1,26 @@
 # ADR-082: A forecast far outside what the training data supports is refused
 
-**Status:** Accepted. Not yet implemented: nothing of this ADR is built.
+**Status:** Accepted. Implemented (views-hydranet issues #707, #710 and #711); amended 2026-12-19, see below.
 **Date:** 2026-12-14 · accepted 2026-12-14
 **Deciders:** Simon Polichinel von der Maase
 **Tracking:** views-hydranet issues #707, #710 and #711; views-models issue #810
 
 ---
+
+## Amendment 2026-12-19 (story #787) — a distribution body's draws are checked before they are fed back
+
+A distribution body feeds back what it draws. Until 2026-12-19 the rule looked at a forecast only
+after all passes of an origin were finished, so a draw above the limit had already been fed back
+for the rest of its 36 months.
+
+The rule is now also applied to every drawn value of a distribution body before that value is fed
+back (`refuse_draw_beyond` in `utils/training_support.py`). The run stops at the first value above
+the limit, and the message names the origin, the pass, the trajectory, the month, the target, the
+grid row and column, the value and the limit. The limit itself is unchanged. The checks by the
+orchestrator after each origin stay, for every body that estimates its target.
+
+For this the forecast object must be given the largest training values, and it cannot be built for
+a distribution body without them.
 
 ## Summary (read this first)
 

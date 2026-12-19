@@ -114,10 +114,11 @@ class TestGreenDistributionFamilySection6:
             "(activate raises when raw.shape[-1] != n_params)"
         )
 
-    def test_documents_sampler_channel_mismatch_raise(self):
+    def test_documents_the_one_draw_of_a_forecast_month(self):
         s6 = _read_section6("DistributionFamily").lower()
-        assert "to_cube_samples" in s6, (
-            "CIC drift: DistributionFamily §6 missing the to_cube_samples channel-mismatch guard"
+        assert "_draw_month" in s6 and "random stream" in s6, (
+            "CIC drift: DistributionFamily §6 does not say where a forecast month is drawn "
+            "(HydraNetInference._draw_month) and from which random stream"
         )
 
     def test_documents_generator_determinism(self):

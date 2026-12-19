@@ -40,7 +40,9 @@ def _make(**kw):
         "np_seed": 42,
         "torch_seed": 1234,
         "forecast_composition": "soft_gate",
+        "max_forecast_to_training_ratio": 1000.0,
     }
+    kw.setdefault("largest_training_values", {"lr_sb": 1e9, "lr_ns": 1e9, "lr_os": 1e9})
     return HydraNetInference(model, config, device="cpu", **kw)
 
 

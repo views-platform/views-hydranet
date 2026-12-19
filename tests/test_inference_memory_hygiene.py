@@ -147,45 +147,31 @@ class TestGreenStructuralMemoryHygiene:
     TDD signal for H2 and H4.
     """
 
-    def test_predict_deletes_acc_magnitudes_after_cat(self):
+    def test_a_pass_writes_straight_into_the_runs_cube(self):
         """
-        H2: acc_magnitudes must be deleted immediately after torch.cat() to avoid
-        holding individual step tensors alive alongside the concatenated tensor.
+        H2, since story #787: a pass keeps no list of month tensors and returns no array of
+        its own. It writes each month into the slice of the run's cube it is handed, so there
+        is nothing to concatenate, copy or delete. (Until then `predict` built a list per
+        pass, concatenated it and returned a per-pass array, and four `del` lines kept the
+        copies from overlapping.)
         """
-        source = inspect.getsource(HydraNetInference.predict)
-        assert "del acc_magnitudes" in source, (
-            "predict() must explicitly 'del acc_magnitudes' after torch.cat(). "
-            "Without this, the accumulator list and the concatenated tensor are both "
-            "live simultaneously, doubling peak memory for that duration."
-        )
+        inference = _make_mock_inference()
+        handed = []
+        real = inference._run_pass
 
-    def test_predict_deletes_acc_probabilities_after_cat(self):
-        """
-        H2: acc_probabilities must be deleted immediately after torch.cat().
-        """
-        source = inspect.getsource(HydraNetInference.predict)
-        assert "del acc_probabilities" in source, (
-            "predict() must explicitly 'del acc_probabilities' after torch.cat()."
-        )
+        def spy(full_tensor, origin, pass_idx, feature_names, values, gate, **kwargs):
+            handed.append((values, gate))
+            return real(full_tensor, origin, pass_idx, feature_names, values, gate, **kwargs)
 
-    def test_predict_deletes_full_magnitudes_after_numpy(self):
-        """
-        H2: full_magnitudes must be deleted after .detach().cpu().numpy() to free
-        the PyTorch tensor before predict() returns.
-        """
-        source = inspect.getsource(HydraNetInference.predict)
-        assert "del full_magnitudes" in source, (
-            "predict() must explicitly 'del full_magnitudes' after .detach().cpu().numpy(). "
-            "Without this, the tensor stays live until Python function-frame cleanup, "
-            "meaning the next sample's allocations overlap with the previous sample's tensors."
-        )
+        inference._run_pass = spy
+        cube, gate_cube = inference.generate_posterior_samples(_make_handler(), origin=3)
 
-    def test_predict_deletes_full_probabilities_after_numpy(self):
-        """H2: full_probabilities must be deleted after numpy conversion."""
-        source = inspect.getsource(HydraNetInference.predict)
-        assert "del full_probabilities" in source, (
-            "predict() must explicitly 'del full_probabilities' after .detach().cpu().numpy()."
-        )
+        assert len(handed) == inference.config["n_posterior_samples"]
+        for values, gate in handed:
+            assert np.shares_memory(values, cube), "a pass wrote into an array of its own"
+            assert np.shares_memory(gate, gate_cube), "a pass wrote into an array of its own"
+        source = inspect.getsource(HydraNetInference._run_pass)
+        assert "torch.cat(acc" not in source and ".append(reg" not in source
 
     def test_generate_posterior_samples_deletes_full_tensor(self):
         """
@@ -214,28 +200,6 @@ class TestGreenStructuralMemoryHygiene:
         assert "gc.collect()" in source, (
             "generate_posterior_samples() must call gc.collect() on the CPU path "
             "after del full_tensor."
-        )
-
-    def test_per_sample_arrays_deleted_inside_loop(self):
-        """
-        pred_magnitudes_zstack and pred_probabilities_zstack must be explicitly
-        deleted inside the sampling loop after being assigned to the pre-allocated
-        zstack slices.
-
-        Without these dels, Python holds the previous iteration's per-sample arrays
-        alive until the name is rebound on the next iteration.  At the loop peak
-        (sample S-1), two sample-worth of intermediate arrays coexist unnecessarily.
-        At S=64 and pgm scale each array is ~(T, C, H, W) float32 — multiple GB.
-        """
-        source = inspect.getsource(HydraNetInference.generate_posterior_samples)
-        assert "del pred_magnitudes_zstack" in source, (
-            "generate_posterior_samples() must 'del pred_magnitudes_zstack' inside "
-            "the sampling loop after assigning to posterior_magnitudes_zstack[:,...,sample_idx]."
-        )
-        assert "del pred_probabilities_zstack" in source, (
-            "generate_posterior_samples() must 'del pred_probabilities_zstack' inside "
-            "the sampling loop after assigning to "
-            "posterior_probabilities_zstack[:,...,sample_idx]."
         )
 
     def test_gc_imported_in_hydranet_inference(self):
@@ -372,44 +336,41 @@ class TestGreenTensorLifecycle:
 
     def test_step_tensors_collectable_after_predict_returns(self):
         """
-        The tensors appended to acc_magnitudes/acc_probabilities during predict()
-        must be collectable (weakref alive → dead) after predict() returns.
+        The tensors the network returns for each month during predict() must be
+        collectable (weakref alive → dead) after predict() returns.
 
-        If any reference to these tensors escapes predict(), this test fails,
+        If any reference to these tensors escapes the pass, this test fails,
         alerting to a memory leak.
         """
         inference = _make_mock_inference()
         handler = _make_handler()
 
         captured_refs = []
+        real_forward = inference.model.forward
 
-        original_cat = torch.cat
+        def tracking_forward(x, h):
+            output = real_forward(x, h)
+            captured_refs.append(weakref.ref(output.reg))
+            captured_refs.append(weakref.ref(output.cls))
+            return output
 
-        def tracking_cat(tensors, dim=0):
-            for t in tensors:
-                # Track each accumulated step tensor
-                try:
-                    captured_refs.append(weakref.ref(t))
-                except TypeError:
-                    pass  # not weakref-able (shouldn't happen for Tensors)
-            return original_cat(tensors, dim=dim)
-
+        inference.model.forward = tracking_forward
         full_tensor = handler.to_pytorch(torch.device("cpu"), include_identities=False)
 
-        with patch("views_hydranet.utils.hydranet_inference.torch.cat", side_effect=tracking_cat):
-            inference.predict(
-                full_tensor,
-                origin=3,
-                sample_idx=0,
-                feature_names=["lr_ged_sb", "lr_ged_ns", "lr_ged_os"],
-            )
+        inference.predict(
+            full_tensor,
+            origin=3,
+            sample_idx=0,
+            feature_names=["lr_ged_sb", "lr_ged_ns", "lr_ged_os"],
+        )
 
         # After predict() returns, force GC and verify tensors are freed
         gc.collect()
+        assert len(captured_refs) > 4, "the fixture tracked nothing, so it shows nothing"
         still_alive = [r for r in captured_refs if r() is not None]
         assert len(still_alive) == 0, (
             f"{len(still_alive)} step tensor(s) still alive after predict() returned. "
-            "A reference has escaped the predict() frame."
+            "A reference has escaped the pass."
         )
 
     def test_full_tensor_collectable_after_generate_posterior_samples_returns(self):

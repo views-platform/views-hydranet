@@ -70,8 +70,8 @@ this module assumes a valid arm and fails loud only defensively.
 
 ## 5. Consumers
 
-- `to_cube_samples` (`views_hydranet/distributions/sampling.py`) — the D×K sample cube, per MC-dropout
-  pass, using the pass's gate.
+- `HydraNetInference._draw_month` — the one draw of a forecast month, delivered and fed back, using that
+  trajectory's gate of that month (`ForecastTrajectories.md`; until 2026-12-19 `to_cube_samples`, a second draw).
 - `HydraNetInference._emit_magnitude` — the point / AR-feedback forecast the T>0 rollout consumes.
 - Both read `forecast_composition` / `gate_threshold` from `self.config`; a legacy head never reaches
   the family branch, so the composer is inert for it.
@@ -82,8 +82,8 @@ this module assumes a valid arm and fails loud only defensively.
 
 - **Unknown arm:** raises `ValueError` (defensive; the config boundary should have caught it).
 - **`threshold_gate` without τ ∈ (0,1):** raises `ValueError`.
-- **`soft_gate`/`threshold_gate` with `gate=None`** at `to_cube_samples`: raises `ValueError` (a gated
-  arm needs a gate).
+- **A distribution body without `forecast_composition`** in its config: `HydraNetInference` raises
+  `ValueError` when it is built. The forecast code has no fallback to `self_zeroed` (views-hydranet#748).
 
 ---
 
