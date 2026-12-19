@@ -112,3 +112,25 @@ While it allows the pipeline to finish during short debugging runs, the occurren
 
 These were identified as desirable but not yet implemented. They remain valid architectural goals.
 
+## Note of 2026-12-19: the forget gate (story #784, issue #774)
+
+Two statements of this record about the forget gate do not hold, and the code now does the
+opposite of the checklist line in section 5.
+
+- **Section 5 says: forget-gate bias of -1.0 "to force forgetting early".** This was never
+  implemented. Since 2026-12-19 the two bias vectors of each forget gate start with a sum of **+1**
+  (`HydraBNUNet06_LSTM4._start_the_forget_gates_near_one`), so the gate rests at 0.73 instead of
+  about 0.5. Decided by the owner on 2026-12-18. Ground: Jozefowicz, Zaremba and Sutskever (2015),
+  "An Empirical Exploration of Recurrent Network Architectures", section 2.2, who name the plain
+  start as a known fault (a factor of 0.5 per time step on what the cell keeps) and recommend a
+  bias of 1 or 2. Read from three saved 300-lesson models on 2026-12-18: training did not move the
+  gate away from the plain start (bias sums between -0.09 and 0.48).
+- **Section 2 says: with a forget gate near 1 the cell state compounds.** It cannot. The update is
+  `hl = f * hl + i * tanh(...)` with `f` and `i` sigmoids, so the cell state grows by at most 1 per
+  month whatever the biases are: linear, never compounding. Measured on 2026-12-19 on an untrained
+  network with large random input over 336 months: largest state value 122 with the plain start,
+  153 with the new start, 336 with the forget gate forced fully open. Pinned by
+  `tests/test_forget_gate_starts_near_one.py::test_the_cell_state_grows_by_at_most_one_per_month`.
+
+Not changed by this note: the items this record lists as deferred.
+
