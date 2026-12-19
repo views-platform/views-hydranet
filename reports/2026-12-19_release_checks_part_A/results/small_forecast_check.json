@@ -1,0 +1,101 @@
+{
+ "lr_sb_best": {
+  "shape": [
+   274680,
+   16
+  ],
+  "dtype": "float32",
+  "months": [
+   563,
+   598
+  ],
+  "cells": 7630,
+  "finite": true,
+  "min": 0.0,
+  "max": 1225.0,
+  "whole": true,
+  "columns_all_different": true,
+  "nonzero_share": 0.004831758773845929
+ },
+ "lr_ns_best": {
+  "shape": [
+   274680,
+   16
+  ],
+  "dtype": "float32",
+  "months": [
+   563,
+   598
+  ],
+  "cells": 7630,
+  "finite": true,
+  "min": 0.0,
+  "max": 38660.0,
+  "whole": true,
+  "columns_all_different": true,
+  "nonzero_share": 0.003197811999417504
+ },
+ "lr_os_best": {
+  "shape": [
+   274680,
+   16
+  ],
+  "dtype": "float32",
+  "months": [
+   563,
+   598
+  ],
+  "cells": 7630,
+  "finite": true,
+  "min": 0.0,
+  "max": 1225.0,
+  "whole": true,
+  "columns_all_different": true,
+  "nonzero_share": 0.002403706130770351
+ },
+ "by_sb_best": {
+  "shape": [
+   274680,
+   16
+  ],
+  "dtype": "float32",
+  "months": [
+   563,
+   598
+  ],
+  "cells": 7630,
+  "finite": true,
+  "min": 3.190625719184936e-08,
+  "max": 0.9999955892562866
+ },
+ "by_ns_best": {
+  "shape": [
+   274680,
+   16
+  ],
+  "dtype": "float32",
+  "months": [
+   563,
+   598
+  ],
+  "cells": 7630,
+  "finite": true,
+  "min": 6.411241315618099e-08,
+  "max": 0.9999052286148071
+ },
+ "by_os_best": {
+  "shape": [
+   274680,
+   16
+  ],
+  "dtype": "float32",
+  "months": [
+   563,
+   598
+  ],
+  "cells": 7630,
+  "finite": true,
+  "min": 2.8208944513608003e-07,
+  "max": 0.9999579191207886
+ }
+}
