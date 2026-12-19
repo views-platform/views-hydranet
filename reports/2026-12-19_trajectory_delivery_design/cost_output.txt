@@ -1,0 +1,8 @@
+did not fit in GPU memory: [8, 16]
+device cuda; seconds per forecast month, median of 18 (min-max)
+  B= 1  network  0.071 (0.052-0.093)  draw on CPU  0.175 (0.163-0.288)  network per trajectory  0.071  peak GPU memory 0.95 GiB
+  B= 2  network  0.174 (0.156-0.252)  draw on CPU  0.355 (0.313-0.544)  network per trajectory  0.087  peak GPU memory 1.89 GiB
+  B= 4  network  0.423 (0.357-0.579)  draw on CPU  0.704 (0.653-0.882)  network per trajectory  0.106  peak GPU memory 3.77 GiB
+K= 1:    7.7 s for the 36 months of one pass (0.214 s per month)
+K= 4:   28.1 s for the 36 months of one pass (0.779 s per month)
+K=16:   94.2 s for the 36 months of one pass (2.616 s per month)
