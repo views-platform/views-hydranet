@@ -1,6 +1,6 @@
 # Design: deliver the trajectory that was fed back
 
-Story #786 of epic #780. Draft 1, 2026-12-19. It ends at one decision of the owner (section 9).
+Story #786 of epic #780. Draft 1, 2026-12-19. Decided by the owner on 2026-12-19 (section 9).
 No package code is changed by this page. It settles issues #723, #728 and #730.
 
 Every number below is marked: **measured** (run for this page, script in this folder),
@@ -219,6 +219,11 @@ level and for the spread by score. For the experiment of part C, one arm can be 
 (4 x 16, about 2.5 times the forecast time) to see whether any conclusion moves.
 
 Not known and not decided here: whether 4 masks are enough (section 6).
+
+**Decided by the owner, 2026-12-19:** 16 trajectories for now (4 passes x 4 trajectories), as
+recommended. The owner expects to go higher later. The number is never fixed in the package: it
+is the product of the two config settings `n_posterior_samples` and `n_head_samples`, each set in
+a model's `config_hyperparameters.py`, and neither has an upper limit. Story #787 builds this.
 
 ## 10. Records that change when this is built (story #787)
 
