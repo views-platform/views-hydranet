@@ -9,8 +9,8 @@ from torch.nn import Module
 from tqdm import tqdm
 
 from views_hydranet.distributions import resolve_family
-from views_hydranet.distributions.composition import compose_mean
-from views_hydranet.distributions.sampling import to_cube_samples
+from views_hydranet.distributions.composition import compose_mean, compose_samples
+from views_hydranet.distributions.sampling import log1p_of_fed_back_draws
 from views_hydranet.utils.correlated_bernoulli import correlated_bernoulli
 from views_hydranet.utils.disk_guard import assert_cube_fits
 from views_hydranet.utils.feedback_field_transforms import (
@@ -22,6 +22,8 @@ from views_hydranet.utils.feedback_field_transforms import (
     thin,
 )
 from views_hydranet.utils.gate_field_structure import gate_structure_stats
+from views_hydranet.utils.random_streams import stream, stream_state
+from views_hydranet.utils.training_support import largest_allowed_draws, refuse_draw_beyond
 from views_hydranet.utils.visual_diagnostics import VisualDiagnostics
 
 if TYPE_CHECKING:
@@ -33,18 +35,13 @@ logger = logging.getLogger(__name__)
 # hs_1..hs_4 (short-term / hidden) then hl_1..hl_4 (long-term / cell) — see
 # HydraBNrecurrentUnet_06_LSTM4.forward's `torch.split(h, split_h, dim=1)`. Freezing a memory type
 # is therefore a channel slice, and the halves are contiguous.
-# Offset so the feedback-transform RNG cannot share a stream with the sample-feedback RNG.
-_FB_TRANSFORM_SEED_NAMESPACE = 10_000_019
-# A THIRD stream, for the correlated-feedback copula. It must not share with fb_gen (which drives
-# family.sample and compose_samples) nor with the transform RNG, for the same reason those two are
-# separated: an intervention drawn from the stream it perturbs correlates with what it measures.
-_FB_CORRELATED_SEED_NAMESPACE = 20_000_033
-# A FOURTH stream, for the gate-structure probe. The probe is an OBSERVER: it draws a randperm and,
-# on posterior sample 0, five correlated fields. Sharing the transform RNG made enabling it change
-# the treatment it observes — measured at 71 of 225 active cells flipping under `thin(p=0.25)`, and
-# by a DIFFERENT amount on sample 0 than on the rest, because the length-scale sweep is sample-0
-# only. An observer that perturbs its subject is not an observer (S7/#360).
-_FB_GATE_PROBE_SEED_NAMESPACE = 30_000_037
+# Every random stream of a forecast is named in `utils.random_streams`: the draws of a month, the
+# dropout mask of a pass, and one stream each for the diagnostics that draw (the feedback
+# transform, the correlated gate, the gate probe, and what is fixed for a whole feedback arm).
+# None shares with another: an intervention drawn from the stream it perturbs correlates with
+# what it measures, and the probe is an OBSERVER — sharing the transform's stream made enabling
+# it change the treatment it observes, measured at 71 of 225 active cells flipping under
+# `thin(p=0.25)` (S7/#360).
 
 # Ceiling on EACH diagnostic stats buffer. They are plain lists on an engine the orchestrator
 # builds ONCE and holds across every origin, and one record is appended per
@@ -63,17 +60,6 @@ _FB_GATE_PROBE_SEED_NAMESPACE = 30_000_037
 # D≈73 is captured whole. It is deliberately NOT raised to fit D=256 (349,440 records, ~100 and
 # ~175 MB): a ceiling set to accommodate the configuration that caused the OOM bounds nothing.
 DIAGNOSTIC_STATS_MAX_RECORDS = 100_000
-
-
-def _namespaced_generator(torch_seed: int, namespace: int, sample_idx: int) -> torch.Generator:
-    """ONE seed formula for the per-sample feedback streams: `torch_seed + namespace + sample_idx`.
-
-    The namespaces above are what keep the streams apart; the formula is what keeps each stream
-    reproducible per posterior sample. Three hand-written copies of it had drifted into three
-    places before this existed (review-diff F4 on #372) — with one function, "four streams, one
-    formula" is a fact you can read rather than one you have to verify.
-    """
-    return torch.Generator(device="cpu").manual_seed(torch_seed + namespace + sample_idx)
 
 
 _STATE_GROUPS = 8
@@ -197,6 +183,7 @@ class HydraNetInference:
         body_mean_dump_dir: Optional[str] = None,
         freeze_anchor_roll: Optional[int] = None,
         per_step_roll: Optional[str] = None,
+        largest_training_values: Optional[Dict[str, float]] = None,
     ) -> None:
         """Initializes the inference pipeline for HydraNet.
 
@@ -217,10 +204,18 @@ class HydraNetInference:
                 spec string (e.g. ``"thin:0.25"``, ``"use_real"``, ``"wrong_month:-60"``) replaces
                 the fed-back **dynamic** channels; statics are never touched. Also not a config
                 key. See :mod:`views_hydranet.utils.feedback_field_transforms`.
+            largest_training_values: the largest value of every regression target in the months
+                the model was trained on, in the target's own units (ADR-082). Required for a
+                distribution body, whose every draw is compared with it before it is fed back.
+                A point body does not use it here; its forecast is checked by the orchestrator.
 
         Raises:
             TypeError: If model or config are of incorrect types.
-            ValueError: If ``freeze_recurrent`` is not None or a known mode.
+            ValueError: If ``freeze_recurrent`` is not None or a known mode; if the config has no
+                ``torch_seed``; if a distribution body comes without ``n_head_samples``,
+                ``forecast_composition``, a largest training value per target or
+                ``max_forecast_to_training_ratio``; if a point body asks for several
+                trajectories per pass.
         """
         # Step 1: Determine the best available device
         self.device = torch.device(
@@ -292,6 +287,56 @@ class HydraNetInference:
             + (self._emit_distribution if self._family is not None else "no distribution")
             + "."
         )
+        # Every random stream of a forecast is named from this number (utils.random_streams).
+        if config.get("torch_seed") is None:
+            err_msg = "The config has no 'torch_seed': a forecast cannot name its random streams."
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        self._seed = config["torch_seed"]
+        # Refused here and not at the first pass: a seed that cannot name a stream (a fraction,
+        # a negative number, 2**64 or more).
+        stream_state(self._seed, origin=0, pass_index=0, trajectory=0, month=0, purpose="draw")
+        # How many trajectories one pass gives, how the gate is applied to a draw, and the
+        # largest value a draw may have. All three are read and never assumed: the forecast code
+        # used to fall back to one draw and to 'self_zeroed', the body without its gate (#748).
+        self._composition: Optional[str] = None
+        self._largest_allowed: Optional[List[float]] = None
+        if self._family is not None:
+            missing = [
+                key
+                for key in ("n_head_samples", "forecast_composition")
+                if config.get(key) is None
+            ]
+            if missing:
+                err_msg = (
+                    f"A distribution body ({self._emit_distribution!r}) needs {missing} in its "
+                    "config: n_head_samples is the number of trajectories each pass gives, and "
+                    "forecast_composition says how the gate is applied to a draw (ADR-069). "
+                    "Neither has a fallback here (views-hydranet#748)."
+                )
+                logger.error(err_msg)
+                raise ValueError(err_msg)
+            per_pass = config["n_head_samples"]
+            if not isinstance(per_pass, int) or isinstance(per_pass, bool) or per_pass < 1:
+                err_msg = f"n_head_samples must be a whole number from 1, got {per_pass!r}."
+                logger.error(err_msg)
+                raise ValueError(err_msg)
+            self._trajectories_per_pass = per_pass
+            self._composition = config["forecast_composition"]
+            self._largest_allowed = largest_allowed_draws(
+                largest_training_values,
+                ratio=config.get("max_forecast_to_training_ratio"),
+                targets=config["regression_targets"],
+            )
+        else:
+            if config.get("n_head_samples", 1) != 1:
+                err_msg = (
+                    f"n_head_samples={config['n_head_samples']!r}, but this is a point body: it "
+                    "has no distribution to draw from, so one pass gives one trajectory. Write 1."
+                )
+                logger.error(err_msg)
+                raise ValueError(err_msg)
+            self._trajectories_per_pass = 1
         # Diagnostic recurrent-state freeze (see blend_recurrent_state). Validated here rather
         # than at the call site so a typo fails loud instead of silently running the control arm —
         # a silent no-op would make an experiment report "no effect" when it never ran.
@@ -471,8 +516,8 @@ class HydraNetInference:
         self.record_gate_probe = bool(record_gate_probe)
         self._record_gate_probe = self.record_gate_probe
         self.gate_structure_stats: List[dict] = []
-        # The probe's OWN stream (see _FB_GATE_PROBE_SEED_NAMESPACE). Seeded per posterior sample
-        # at the top of the rollout; None until then, and None whenever the probe is off.
+        # The probe's OWN stream (utils.random_streams, purpose "gate_probe"). Set per trajectory;
+        # None until then, and None whenever the probe is off.
         self._fb_gate_probe_gen = None
         # DIAGNOSTIC: correlation length for the fed-back gate draw. None = production's
         # independent Bernoulli. Applies to the FEEDBACK path only; the scored cube is untouched.
@@ -481,12 +526,12 @@ class HydraNetInference:
             logger.error(err_msg)
             raise ValueError(err_msg)
         if feedback_length_scale is not None:
-            # The copula is reachable only from _sample_feedback, and only on the soft_gate branch.
+            # The copula is reachable only from _draw_month, and only on the soft_gate branch.
             # Under any other configuration a run launched with a correlation length executes the
             # CONTROL end to end and reports "correlated sampling is NULL" — a null manufactured by
             # the harness rather than measured. Fail here, as freeze_recurrent and
             # parse_feedback_transform already do, so a diagnostic can never silently no-op.
-            comp = self.config.get("forecast_composition", "self_zeroed")
+            comp = self._composition
             if self.rollout_feedback != "sample" or comp != "soft_gate":
                 err_msg = (
                     "feedback_length_scale needs rollout_feedback='sample' and "
@@ -498,8 +543,26 @@ class HydraNetInference:
                 logger.error(err_msg)
                 raise ValueError(err_msg)
         self._feedback_length_scale = feedback_length_scale
-        # Set per rollout in `predict`; declared here so the attribute always exists.
+        # Set per trajectory in `_run_pass`; declared here so the attribute always exists.
         self._fb_correlated_gen: torch.Generator | None = None
+
+        # A mode that feeds back something other than the delivered value is a diagnostic. Say
+        # so once, where the run's log is read (story #787).
+        other_feedback = []
+        if self._family is not None and self.rollout_feedback == "mean":
+            other_feedback.append("rollout_feedback='mean'")
+        if self._feedback_arm and self._feedback_arm[0] != "identity":
+            other_feedback.append(f"feedback_transform={feedback_transform!r}")
+        if feedback_length_scale is not None:
+            other_feedback.append(f"feedback_length_scale={feedback_length_scale!r}")
+        if self.per_step_roll is not None:
+            other_feedback.append(f"per_step_roll={per_step_roll!r}")
+        if other_feedback:
+            logger.warning(
+                f"⚠️ Diagnostic mode ({', '.join(other_feedback)}): what is fed back each month "
+                "is not the delivered value, so the delivered values are not the trajectory that "
+                "was fed back. Delivered is the model's own value of each month."
+            )
 
         self.viz = visualizer or VisualDiagnostics({"diagnostic_visualizations": False})
 
@@ -508,15 +571,23 @@ class HydraNetInference:
         self.model.eval()
         # ADR-057: enable MC-Dropout with a *locked* (consistent) mask. The model
         # owns its stochastic-dropout state; inference just asks for it. The mask
-        # is then refreshed per posterior sample by reset_locked_dropout() at the
-        # top of predict(), so it is held fixed across each sample's 36-step
-        # autoregressive roll-forward — preventing per-step dropout noise from
+        # is then refreshed once per pass by reset_locked_dropout() at the
+        # top of _run_pass(), so it is held fixed across the pass's history and
+        # every 36-step trajectory of the pass — preventing per-step dropout noise from
         # compounding into runaway predictions (C-113). hasattr-guarded so bare
         # mock models (used in tests) skip cleanly.
         if hasattr(self.model, "set_locked_dropout"):
             self.model.set_locked_dropout(True)
 
         logger.info("HydraNetInference initialized successfully.")
+
+    @property
+    def values_in_target_units(self) -> bool:
+        """Whether ``generate_posterior_samples`` returns its values in the targets' own units
+        (deaths). True for a distribution body, whose values are draws kept as drawn; False for
+        a point body, whose values are in the model's space. The orchestrator compares this with
+        what the config's ``body`` declares before it decides whether to invert."""
+        return self._family is not None
 
     def _assert_emit_family_can_read_this_head(self) -> None:
         """ADR-073's parameter-layout rule, re-checked for callers that never ran the schema.
@@ -730,7 +801,7 @@ class HydraNetInference:
     def _record_gate_structure(self, gate, *, origin: int, sample_idx: int, step: int):
         """Record, per (origin, sample, step, target), what a coherent sampler COULD do with this
         gate versus what the independent Bernoulli in ``compose_samples`` actually does."""
-        # Slice to n_reg, mirroring _sample_feedback's defensive `prob[..., :n_reg]`. The cls head
+        # Slice to n_reg, mirroring _draw_month's defensive `prob[..., :n_reg]`. The cls head
         # is not guaranteed to carry exactly n_reg channels; an extra one would be written as
         # target_idx=3 and silently corrupt any per-target aggregate over the column.
         n_reg = len(self.config.get("regression_targets", []) or [])
@@ -745,7 +816,7 @@ class HydraNetInference:
                     continue  # refused BEFORE the draws it would have cost
                 rec = gate_structure_stats(
                     g[b, c],
-                    # NOT _fb_transform_gen. See _FB_GATE_PROBE_SEED_NAMESPACE: the probe used to
+                    # NOT _fb_transform_gen. The probe has a stream of its own: it used to
                     # draw from the stream the feedback transforms consume, so an arm run with the
                     # probe on was not the same arm (S7/#360).
                     generator=self._fb_gate_probe_gen,
@@ -836,19 +907,24 @@ class HydraNetInference:
             cell = torch.roll(cell, shifts=(shift, shift), dims=(-2, -1))
         return inp, torch.cat([hid, cell], dim=1)
 
-    def _dump_body_mean(self, mu_mean, gate_mean, origin: int, n_passes: int) -> None:
+    def _dump_body_mean(
+        self, mu_mean, gate_mean, origin: int, n_passes: int, n_trajectories_per_pass: int
+    ) -> None:
         """Write the POSTERIOR-MEAN body and gate fields for one origin (diagnostic).
 
         The silence-vs-fade question -- does the free-running field lose CELLS or lose SIZE --
         needs
         the body mean **un-composed**, because every composed readout conflates the two. The cube
         cannot supply it: ``compose_samples`` applies a per-draw ``Bernoulli(gate)`` mask to family
-        DRAWS, so ``expm1(cube)/gate`` is unbiased for ``mu`` but its variance is inflated by
-        ``1/gate`` -- unusable exactly in the collapsed-gate regime the question is about.
+        DRAWS, so ``cube / gate`` (the cube is in deaths) is unbiased for ``mu`` but its variance
+        is inflated by ``1/gate`` -- unusable exactly in the collapsed-gate regime the question
+        is about.
 
-        Both fields are averaged over all D MC-dropout passes, matching what the scorer ranks on.
+        Both fields are averaged over every trajectory of every pass. From month 2 on a
+        trajectory has its own numbers, because they depend on what it fed back, so the mean over
+        the trajectories of a run is an estimate of the forecast mean and not an exact value.
         No forward pass is added and no ``train()``-mode work is done -- these are tensors the
-        family path already computed.
+        forecast already computed.
 
         Note ``mean(gate) * mean(mu) != mean(gate * mu)``: these are the posterior means of the
         two factors, not the posterior mean of the composed forecast, which is not stored.
@@ -880,20 +956,20 @@ class HydraNetInference:
             mu_layout="T,n_reg,H,W",
             gate_layout="T,H,W,n_cls",
             n_passes=np.int64(n_passes),
+            n_trajectories_per_pass=np.int64(n_trajectories_per_pass),
         )
 
     def _emit_magnitude(self, reg: torch.Tensor, prob: torch.Tensor) -> torch.Tensor:
-        """Map the raw regression-head output to the emitted/fed-back magnitude.
+        """The mean of the month's forecast in the model's input space (log1p of deaths).
 
-        Standard: identity (reg is already the log1p-space point prediction).
-        A distribution family: log1p of the family's mean, composed with the gate, so the
-        downstream inverse_transform (expm1) recovers E[y] in count space — we never expm1 a
-        free prediction (C-140).
+        A point body: the network's output as it is. A distribution body: log1p of the
+        distribution's mean with the gate applied (ADR-069).
+
+        A forecast of a distribution body does not call this: it feeds back a draw and computes
+        no mean. The one caller in the forecast is the diagnostic ``rollout_feedback='mean'``,
+        which the config refuses for a distribution body because the forecast then blooms over
+        the horizon (C-113; ADR-070). Training's mean feedback mirrors this function.
         """
-        # ADR-067 (A-S8): a registered family emits per-cell activated params [B, n_reg*n_params,
-        # H, W]; E[y] = family.mean(params) per target, then log1p (emit space) so the downstream
-        # expm1 recovers counts (C-140). getattr keeps the A-S2
-        # parity stub (no _family) on the legacy path below, so those stay byte-identical.
         fam = getattr(self, "_family", None)
         if fam is not None:
             npar = fam.n_params
@@ -908,7 +984,7 @@ class HydraNetInference:
             )  # [B, n_reg, H, W] count-space E[Y|body]
             # ADR-069 (#183): compose with the cls gate at emit time so the fed-back point forecast
             # is the composed arm. self_zeroed => passthrough.
-            comp = self.config.get("forecast_composition", "self_zeroed")
+            comp = self._composition
             if comp != "self_zeroed":
                 means = compose_mean(
                     means, prob[:, :n_reg], comp, self.config.get("gate_threshold")
@@ -917,83 +993,91 @@ class HydraNetInference:
 
         return reg  # standard: identity (reg is already the log1p-space point prediction)
 
-    def _sample_feedback(
+    def _draw_month(
         self,
         reg: torch.Tensor,
         prob: torch.Tensor,
         generator: "torch.Generator",
         *,
-        context: str = "",
-    ) -> torch.Tensor:
-        """H-SAMPLE (EXP-2): one seeded, gate-COMPOSED family draw/cell → log1p, for AR feedback.
+        context: str,
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        """One month of one trajectory of a distribution body: draw, apply the gate, check.
 
-        Mirrors `_emit_magnitude`'s family branch but SAMPLES (k=1) not the mean, and applies
-        the SAME `forecast_composition` as the mean path (so a mean/sample A/B isolates the one
-        variable — feedback content — not gated-vs-ungated): self_zeroed => the family's own draw;
-        soft_gate / threshold_gate compose the draw with the cls gate `prob`. Drawn on CPU with
-        the caller's seeded generator (S2 #121). Only the
-        fed-back copy uses this; the scored cube is unchanged.
+        Returns ``(delivered, fed_back)``. ``delivered`` is the month's value in deaths,
+        ``[batch, target, row, column]`` float32 on the CPU: the body's draw with the gate applied
+        as ``forecast_composition`` says (ADR-069). ``fed_back`` is ``log1p`` of that same tensor,
+        on the model's device: the next month's input. One value, delivered and fed back; nothing
+        is drawn a second time (views-hydranet#723).
+
+        The draw is checked before anything is done with it. A value that is negative or not
+        finite stops the run (#769), and so does a value above the size limit of ADR-082.
+
+        ``self._family`` is the EMITTED family (ADR-073), so under ``emit_distribution`` both
+        the delivered and the fed-back value follow what the model emits. Issue #433 asks
+        whether that is the right choice for a body trained on another family.
+
+        One diagnostic mode feeds back something else: with ``feedback_length_scale`` the gate
+        of the FED-BACK value is drawn with a spatial correlation (same cell-wise probabilities,
+        a Gaussian copula), from a stream of its own. The delivered value keeps the independent
+        gate.
         """
-        # ⛔ ADR-073, and this is a DECISION rather than a consequence of which line was edited.
-        # `self._family` is the EMITTED family, so under `emit_distribution` the fed-back draw
-        # follows what the model emits. That is C-234's principle two paragraphs above, applied
-        # to a second emit-time axis: feeding back a body the model never emitted makes h>=2 a
-        # rollout over a history that does not exist.
-        # ⚠️ PROVISIONAL, and the conflict is on the record. M45 measured truncated draws fed back
-        # compounding x8-22 by h18 and costing 0.238 AP (4 seeds, RESULTS_LEDGER.md:403). That was
-        # a truncated-TRAINED body, not an nb body emitted truncated, so it does not settle this —
-        # but it is why the choice is written down instead of assumed. Issue #433 settles it with
-        # a measurement, and is BLOCKED on an nb vehicle with known provenance.
         fam = self._family
         npar = fam.n_params
         n_reg = reg.shape[1] // npar
         reg_cpu = reg.detach().to("cpu")
-        draw_fn = fam.sample
-        draws = torch.stack(
-            [
-                draw_fn(
-                    reg_cpu[:, j * npar : (j + 1) * npar].permute(0, 2, 3, 1), 1, generator
-                ).squeeze(-1)
-                for j in range(n_reg)
-            ],
-            dim=1,
-        )  # [B, n_reg, H, W] count space
-        comp = self.config.get("forecast_composition", "self_zeroed")
-        if comp != "self_zeroed":
-            from views_hydranet.distributions.composition import compose_samples
-
-            cube = draws.permute(0, 2, 3, 1).unsqueeze(-1)  # [B,H,W,n_reg,1]
+        try:
+            body = torch.stack(
+                [
+                    fam.sample(
+                        reg_cpu[:, j * npar : (j + 1) * npar].permute(0, 2, 3, 1), 1, generator
+                    ).squeeze(-1)
+                    for j in range(n_reg)
+                ],
+                dim=1,
+            )  # [B, n_reg, H, W] deaths, the body alone
+        except RuntimeError:
+            # The distribution refused its numbers and said why. It does not know where in the
+            # forecast it was asked; this line does.
+            logger.error(f"The draw above failed in: {context}.")
+            raise
+        own, other = body, None
+        if self._composition != "self_zeroed":
+            cube = body.permute(0, 2, 3, 1).unsqueeze(-1)  # [B,H,W,n_reg,1]
             gate = prob.detach().to("cpu")[:, :n_reg].permute(0, 2, 3, 1)  # [B,H,W,n_reg]
-            if self._feedback_length_scale is not None and comp == "soft_gate":
-                # DIAGNOSTIC: replace the independent Bernoulli with a spatially-correlated draw
-                # of the SAME marginals (Gaussian copula). Applied here and ONLY here — the scored
-                # cube keeps independent sampling via `to_cube_samples`, so any effect is the model
-                # behaving differently, not the metric being handed a prettier cube.
-                #
-                # Advance `generator` exactly as the control does, then DISCARD the result. The
-                # copula consumes a different number of variates than compose_samples' bernoulli,
-                # so without this every LATER step's body draw (`draw_fn`, same generator) would
-                # come from a different stream than the control's — and the arm would confound
-                # "coherent placement" with "different body noise". The copula itself draws from a
-                # third, namespaced stream. Same defect class as the C-113 generator coupling, and
-                # as the fb_gen/transform separation documented in `predict`.
-                compose_samples(cube, gate, comp, self.config.get("gate_threshold"), generator)
+            own = (
+                compose_samples(
+                    cube, gate, self._composition, self.config.get("gate_threshold"), generator
+                )
+                .squeeze(-1)
+                .permute(0, 3, 1, 2)
+            )
+            if self._feedback_length_scale is not None:
                 mask = correlated_bernoulli(
-                    gate.permute(0, 3, 1, 2),  # [B,H,W,n_reg] -> [B,n_reg,H,W] for the (H,W) tail
+                    gate.permute(0, 3, 1, 2),  # [B,n_reg,H,W] for the (H,W) tail
                     length_scale=self._feedback_length_scale,
                     generator=self._fb_correlated_gen,
-                ).permute(0, 2, 3, 1)  # back to [B,H,W,n_reg]
-                cube = cube * mask.unsqueeze(-1)
-            else:
-                cube = compose_samples(
-                    cube, gate, comp, self.config.get("gate_threshold"), generator
                 )
-            draws = cube.squeeze(-1).permute(0, 3, 1, 2)  # -> [B, n_reg, H, W]
-        # log1p emit space, on the model device
-        # A draw that is negative or not finite stops the run here (#769); it is not set to zero.
-        from views_hydranet.distributions.sampling import log1p_of_fed_back_draws
-
-        return log1p_of_fed_back_draws(draws, context=context).to(reg.device)
+                other = body * mask
+        # The cube's number type, taken once: this tensor is what is delivered and what is fed
+        # back (#730: a drawn 25 is delivered as 25).
+        delivered = own.to(torch.float32)
+        fed_back = log1p_of_fed_back_draws(delivered, context=context)
+        refuse_draw_beyond(
+            delivered,
+            largest_allowed=self._largest_allowed,
+            targets=self.config["regression_targets"],
+            context=context,
+        )
+        if other is not None:
+            other = other.to(torch.float32)
+            fed_back = log1p_of_fed_back_draws(other, context=context + ", correlated gate")
+            refuse_draw_beyond(
+                other,
+                largest_allowed=self._largest_allowed,
+                targets=self.config["regression_targets"],
+                context=context + ", correlated gate",
+            )
+        return delivered, fed_back.to(reg.device)
 
     def _finalize_ar_forensic(
         self,
@@ -1004,10 +1088,9 @@ class HydraNetInference:
     ) -> None:
         """Render the Stage-5 autoregressive forensic from the rollout accumulators.
 
-        Called once per `predict()` (guarded by `sample_idx == 0 and self.viz.active`) **before**
-        the `return_params` early-return, so it fires for family runs too — C-214 (it was
-        previously positioned after that return, i.e. dead for every family run). The accumulators
-        already hold per-target `log1p(E[y])` (emit-mean) vs truth, so the plot is family-honest.
+        Called once per run, for the first trajectory of the first pass (and only when the
+        visualizer is active). The accumulators hold, per target, log1p of the trajectory's
+        values against the truth.
         """
         if not truth_accumulator:
             logger.warning(f"🧬 Stage 5: no forensic-biopsy data in {stage_label}")
@@ -1028,6 +1111,361 @@ class HydraNetInference:
             time_indices=time_indices if time_indices else [],
         )
 
+    def _prepare_feedback_arm(self, full_tensor: torch.Tensor, origin: int, time_steps: int):
+        """Diagnostic feedback arm: build what is fixed for the whole arm, and refuse an arm that
+        cannot run. Called once per pass, before any month is read.
+
+        The permutation and the month order are seeded from ``torch_seed`` ALONE (not the origin,
+        the pass or the trajectory) because "which permutation" and "which month order" are
+        properties of the experimental ARM, not of a draw: every trajectory must see the same
+        scrambling or the arm is not one intervention.
+        """
+        H, W = full_tensor.shape[-2:]
+        arm_gen = stream(
+            self._seed, origin=0, pass_index=0, trajectory=0, month=0, purpose="feedback_arm"
+        )
+        self._scramble_perm = torch.randperm(H * W, generator=arm_gen)
+        name, param = self._feedback_arm
+        # Only `shuffle_months` reads `_month_shuffle`; it used to be built for EVERY arm, which
+        # made a short rollout fatal to arms that never touch it — no derangement of a single
+        # element exists, so the loop below exhausted and raised for `identity`, `thin`,
+        # `use_real` and the rest alike (S8/#361). Drawn AFTER `_scramble_perm`.
+        self._month_shuffle = {}
+        steps = list(range(origin + 1, origin + time_steps))
+        if name == "shuffle_months":
+            # Fail loud rather than run as the control. At time_steps == 2 there is one step to
+            # permute and no derangement of one element; at time_steps == 1 there are none, and
+            # `_month_shuffle == {}` makes `.get(step, step)` feed the TRUE month at every step
+            # — a treatment arm silently delivering the control (C-331).
+            if len(steps) < 2:
+                err_msg = (
+                    f"shuffle_months needs at least two steps to permute, so time_steps must "
+                    f"be >= 3; got time_steps={time_steps} (steps to shuffle: {steps}). With "
+                    "fewer, no derangement exists and the arm would feed the true month at "
+                    "every step — the control, wearing the treatment's name (C-331)."
+                )
+                logger.error(err_msg)
+                raise ValueError(err_msg)
+            # A plain randperm leaves fixed points (~1 expected over 35 steps): those steps
+            # would feed the TRUE month while being scored as "persistence destroyed" — a
+            # silent control inside the treatment arm. Resample until deranged.
+            for _ in range(1000):
+                order = torch.randperm(len(steps), generator=arm_gen).tolist()
+                if all(i != j for i, j in enumerate(order)):
+                    break
+            else:  # pragma: no cover - P(no derangement in 1000 draws) < 1e-400 for len >= 2
+                err_msg = "could not draw a derangement for shuffle_months"
+                logger.error(err_msg)
+                raise RuntimeError(err_msg)
+            self._month_shuffle = dict(zip(steps, [steps[i] for i in order]))
+        # Pre-flight the month range this arm will need. The per-step check would otherwise
+        # fire ~30 autoregressive steps into the first origin, wasting GPU on an arm that was
+        # mis-specified before it started.
+        if name in (
+            "use_real",
+            "wrong_month",
+            "shuffle_months",
+            "hold_last_real",
+        ) or name not in ("identity",):
+            offset = int(param) if name == "wrong_month" else 0
+            needed = [s + offset for s in steps] + [origin + offset]
+            oob = [m for m in needed if not 0 <= m < full_tensor.shape[1]]
+            if oob:
+                err_msg = (
+                    f"feedback arm {self.feedback_transform!r} needs month indices "
+                    f"{min(needed)}..{max(needed)}, outside the loaded window "
+                    f"[0, {full_tensor.shape[1] - 1}] (e.g. {oob[:3]}). Refusing to start."
+                )
+                logger.error(err_msg)
+                raise ValueError(err_msg)
+
+    def _run_pass(
+        self,
+        full_tensor: torch.Tensor,
+        origin: int,
+        pass_idx: int,
+        feature_names: List[str],
+        values: np.ndarray,
+        gate: np.ndarray,
+        *,
+        pbar: Optional[tqdm] = None,
+        stage_label: str = "Stage 5",
+        time_indices: Optional[List[float]] = None,
+        body_mean: Optional[Tuple[np.ndarray, np.ndarray]] = None,
+    ) -> None:
+        """One pass of a forecast: one dropout mask, the history read once, then every
+        trajectory of the pass, one after the other.
+
+        A trajectory is one value per month, each month forecast from the value of the month
+        before. For a distribution body that value is a draw (``_draw_month``): it is checked,
+        written to ``values`` in deaths and fed back as ``log1p`` of itself. Nothing is drawn a
+        second time (views-hydranet#723). A pass gives ``n_head_samples`` such trajectories,
+        each starting from a copy of the state the history left behind, so all of them share the
+        pass's dropout mask and its reading of the history. A point body has no distribution:
+        one trajectory, whose value is the network's output, fed back as it is.
+
+        The trajectories run one after the other and not as a batch. Measured for the design
+        (story #786): a batch costs as much time per trajectory and one GiB of GPU memory each.
+
+        Args:
+            full_tensor: the input ``[1, months, channels, H, W]``.
+            origin: index of the last month of history. Part of every random stream's name.
+            pass_idx: which pass (which dropout mask).
+            feature_names: the names of the channels of ``full_tensor``.
+            values: where the delivered values go, ``[month, H, W, target, trajectory]``. Its
+                first axis is the number of months that are forecast.
+            gate: where the gate's probabilities go, ``[month, H, W, gate, trajectory]``. Each
+                trajectory has its own from month 2 on.
+            body_mean: only for the body-mean dump (EXPERIMENTAL, #690): two arrays to which the
+                distribution's mean ``[month, target, H, W]`` and the gate
+                ``[month, H, W, gate]`` of every trajectory are added.
+        """
+        if full_tensor.shape[0] != 1:
+            err_msg = (
+                f"A forecast pass takes one series, got a batch of {full_tensor.shape[0]} "
+                f"(input shape {tuple(full_tensor.shape)})."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        # ADR-057: one dropout mask per pass, held over the history and every trajectory of the
+        # pass, drawn from a stream of its own (#728). A model without locked dropout skips this.
+        if hasattr(self.model, "reset_locked_dropout"):
+            self.model.reset_locked_dropout(
+                stream(
+                    self._seed,
+                    origin=origin,
+                    pass_index=pass_idx,
+                    trajectory=0,
+                    month=0,
+                    purpose="dropout",
+                )
+            )
+
+        H, W = full_tensor.shape[-2:]
+
+        # ADR 046: Identify input features by name
+        input_features = self.config.get("features", [])
+        feat_indices = [feature_names.index(f) for f in input_features]
+        # ADR-060: static (input-only) channels — appended after the dynamic features in the
+        # model input [dynamic ⧺ static], re-attached unchanged to the AR feedback (I3).
+        static_indices = [feature_names.index(s) for s in self.config.get("static_channels", [])]
+        model_in_indices = feat_indices + static_indices
+        reg_indices = [feature_names.index(t) for t in self.config.get("regression_targets", [])]
+
+        # The number of months is the length of the array this pass fills, and nothing else: a
+        # second number read from the config could disagree with it, and months would then be
+        # left unwritten without an error.
+        time_steps = values.shape[0]
+        trajectories = self._trajectories_per_pass
+        if values.shape[-1] != trajectories or gate.shape[-1] != trajectories:
+            err_msg = (
+                f"This pass gives {trajectories} trajectories, but the arrays it was handed "
+                f"have room for {values.shape[-1]} values and {gate.shape[-1]} gates per cell."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        if self._feedback_arm:
+            self._prepare_feedback_arm(full_tensor, origin, time_steps)
+
+        # 1. THE HISTORY (ADR 015): months 0 .. origin - 1 only update the state.
+        state = (
+            self.model.init_hTtime(hidden_channels=self.model.base, H=H, W=W)
+            .float()
+            .to(self.device)
+        )
+        for t in range(origin):
+            state = self.model(full_tensor[:, t, model_in_indices, :, :], state).h_next
+            if pbar:
+                pbar.update(1)
+
+        # 2. THE ORIGIN MONTH gives the numbers of forecast month 1, the same for every
+        # trajectory of the pass.
+        output = self.model(full_tensor[:, origin, model_in_indices, :, :], state)
+        first_reg, first_prob, state = output.reg, torch.sigmoid(output.cls), output.h_next
+        # Diagnostic state freeze: the state at the END of the origin month — everything digested
+        # from REAL observations. Held for the later months only, so month 1 is untouched by
+        # construction and must come out byte-identical across every mode.
+        state_anchor = None
+        if self.freeze_recurrent:
+            state_anchor = state.clone()  # the last state built from real observations
+            if self.freeze_anchor_roll is not None:
+                state_anchor = self._roll_anchor(state_anchor)
+
+        truth_accumulator: list = []
+        pred_accumulator: list = []
+        watch = pass_idx == 0 and self.viz.active
+
+        # 3. THE TRAJECTORIES.
+        for k in range(trajectories):
+            reg, prob = first_reg, first_prob
+            h_tt = state.clone() if trajectories > 1 else state
+            column = pass_idx * trajectories + k  # this trajectory's column in the run's cube
+            names = dict(origin=origin, pass_index=pass_idx, trajectory=k)
+            # Diagnostic streams, one per trajectory and purpose. None of them shares with the
+            # stream of the draws: an intervention drawn from the stream it perturbs correlates
+            # with what it measures (the C-113 generator coupling), and an observer that draws
+            # from its subject's stream is not an observer (S7/#360).
+            if self._feedback_length_scale is not None:
+                self._fb_correlated_gen = stream(
+                    self._seed, month=0, purpose="correlated_gate", **names
+                )
+            if self._record_gate_probe:
+                self._fb_gate_probe_gen = stream(
+                    self._seed, month=0, purpose="gate_probe", **names
+                )
+            if self._feedback_arm:
+                self._fb_transform_gen = stream(
+                    self._seed, month=0, purpose="feedback_transform", **names
+                )
+            fb_prev_active = None
+
+            for month in range(1, time_steps + 1):
+                where = (
+                    f"forecast, origin {origin}, pass {pass_idx}, trajectory {k}, month {month}"
+                )
+                # The gate's probability is used (a draw is kept or dropped by it) and delivered.
+                # One that is not a probability would drop a cell without a word under
+                # 'threshold_gate' (NaN >= threshold is False), so it stops the run here.
+                not_a_probability = ~((prob >= 0) & (prob <= 1))
+                if bool(not_a_probability.any()):
+                    _, channel, row, col = not_a_probability.nonzero()[0].tolist()
+                    err_msg = (
+                        f"{where}: the gate's probability is not a number from 0 to 1 in "
+                        f"{int(not_a_probability.sum())} of {not_a_probability.numel()} cells. "
+                        f"First one: {prob[0, channel, row, col].item()!r} at gate channel "
+                        f"{channel}, row {row}, column {col} of the grid. Nothing is bounded or "
+                        "replaced."
+                    )
+                    logger.error(err_msg)
+                    raise RuntimeError(err_msg)
+                if self._family is not None:
+                    delivered, fed_back = self._draw_month(
+                        reg,
+                        prob,
+                        stream(self._seed, month=month, purpose="draw", **names),
+                        context=where,
+                    )
+                    if self.rollout_feedback == "mean":
+                        # Diagnostic, refused by the config for a distribution body: the mean
+                        # is fed back and the forecast blooms (C-113; ADR-070).
+                        fed_back = self._emit_magnitude(reg, prob)
+                        if not bool(torch.isfinite(fed_back).all()):
+                            err_msg = (
+                                f"{where}: the mean that the diagnostic rollout_feedback='mean' "
+                                "feeds back is not finite. Nothing is bounded or replaced."
+                            )
+                            logger.error(err_msg)
+                            raise RuntimeError(err_msg)
+                    if body_mean is not None:
+                        body_mean[0][month - 1] += self._body_mean_field(reg.detach().cpu())[0]
+                        body_mean[1][month - 1] += (
+                            prob[0].permute(1, 2, 0).detach().cpu().numpy().astype(np.float64)
+                        )
+                else:
+                    # A point body: the network's output is the value, in the model's own space.
+                    # It is checked before it is fed back, as a draw is.
+                    if not bool(torch.isfinite(reg).all()):
+                        err_msg = (
+                            f"Model produced non-finite predictions during pass {pass_idx} "
+                            f"({where}). Aborting inference (ADR-003: Fail Loud)."
+                        )
+                        logger.error(err_msg)
+                        raise RuntimeError(err_msg)
+                    delivered = fed_back = reg
+                    # C-20: these two lines only report. Nothing stops the forecast here; a
+                    # forecast is refused after the inversion to counts if a value is not finite
+                    # (InferenceOrchestrator._run_inference_pipeline, #707).
+                    max_pred = reg.abs().max().item() if month > 1 else 0.0
+                    if max_pred > 500.0:
+                        logger.error(
+                            f"Autoregressive drift SEVERE: month {month}, max |pred| = "
+                            f"{max_pred:.1f}. Predictions are almost certainly diverging. The "
+                            "forecast is refused after the inversion to counts if a value is not "
+                            "finite."
+                        )
+                    elif max_pred > 100.0:
+                        logger.warning(
+                            f"Autoregressive drift: month {month}, max |pred| = {max_pred:.1f}. "
+                            "Predictions may be diverging."
+                        )
+                values[month - 1, :, :, :, k] = (
+                    delivered[0].permute(1, 2, 0).detach().cpu().numpy()
+                )
+                gate[month - 1, :, :, :, k] = prob[0].permute(1, 2, 0).detach().cpu().numpy()
+
+                if watch and k == 0 and len(truth_accumulator) < 6:
+                    if month == 1:  # the origin month itself opens the picture
+                        y_seed = (
+                            full_tensor[0, origin, reg_indices, :, :]
+                            .permute(1, 2, 0)
+                            .detach()
+                            .cpu()
+                            .numpy()
+                        )
+                        truth_accumulator.append(y_seed)
+                        pred_accumulator.append(y_seed)
+                    try:
+                        y_truth = (
+                            full_tensor[0, origin + month, reg_indices, :, :]
+                            .permute(1, 2, 0)
+                            .detach()
+                            .cpu()
+                            .numpy()
+                        )
+                        truth_accumulator.append(y_truth)
+                    except IndexError:
+                        truth_accumulator.append(np.zeros_like(truth_accumulator[0]))
+                    # The picture is in log1p of deaths for every body.
+                    shown = torch.log1p(delivered) if self._family is not None else reg
+                    pred_accumulator.append(shown[0].permute(1, 2, 0).detach().cpu().numpy())
+
+                if pbar:
+                    pbar.update(1)
+                if month == time_steps:
+                    break  # the last month is delivered and never fed back
+
+                # THE NEXT MONTH'S INPUT: the value just stored.
+                t = origin + month  # the month index of the input that is being replaced
+                t0_autoreg = fed_back.detach()
+                # ADR-060 I3: re-attach the geometry-constant static channels to the feedback,
+                # matching the [dynamic ⧺ static] model-input order. Empty => unchanged.
+                if static_indices:
+                    t0_autoreg = torch.cat(
+                        [t0_autoreg, full_tensor[:, origin, static_indices, :, :]], dim=1
+                    )
+                # Diagnostic feedback transform (#258/#262). Applied AFTER the feedback is built,
+                # and it replaces only the dynamic prefix — statics stay exactly as attached.
+                if self._feedback_arm:
+                    t0_autoreg = self._apply_feedback_transform(
+                        t0_autoreg, full_tensor, model_in_indices, len(static_indices), t, origin
+                    )
+                    fb_prev_active = self._record_feedback_stats(
+                        t0_autoreg[:, : t0_autoreg.shape[1] - len(static_indices)],
+                        origin=origin,
+                        sample_idx=column,
+                        step=month,
+                        prev_active=fb_prev_active,
+                    )
+                # freeze_h retired (2026-06-05): production always evolves the full ConvLSTM
+                # state. `freeze_recurrent` below does NOT reinstate it: it is an explicit
+                # diagnostic argument with no config key, default None (C-222, #258/#262).
+                if self.per_step_roll is not None:
+                    t0_autoreg, h_tt = self._roll_driver(t0_autoreg, h_tt)
+                output = self.model(t0_autoreg, h_tt)
+                reg, h_tt = output.reg, output.h_next
+                if self.freeze_recurrent:
+                    h_tt = blend_recurrent_state(
+                        h_tt, state_anchor, self.freeze_recurrent, self.freeze_recurrent_weight
+                    )
+                prob = torch.sigmoid(output.cls)
+                if self._record_gate_probe:
+                    self._record_gate_structure(prob, origin=origin, sample_idx=column, step=month)
+
+        if watch:
+            self._finalize_ar_forensic(
+                truth_accumulator, pred_accumulator, stage_label, time_indices
+            )
+
     def predict(
         self,
         full_tensor: torch.Tensor,
@@ -1037,385 +1475,53 @@ class HydraNetInference:
         pbar: Optional[tqdm] = None,
         stage_label: str = "Stage 5",
         time_indices: Optional[List[float]] = None,
-        return_params: bool = False,
     ) -> Tuple[np.ndarray, np.ndarray]:
-        """Predicts a sequence using the HydraNet model.
+        """One pass of a POINT body: its one trajectory and the gate's probabilities.
 
         Args:
-            full_tensor: Input tensor (batch, time, channels, H, W).
-            sample_idx: Current sample index for posterior sampling.
+            full_tensor: Input tensor (1, time, channels, H, W).
+            origin: index of the last month of history.
+            sample_idx: which pass (which dropout mask).
             feature_names: Names of channels in full_tensor.
             pbar: Optional progress bar to update.
             stage_label: Label for visual diagnostics.
-            return_params: ADR-067 (A-S8) — for a distribution family, return the per-step
-                **activated params** ``[T, n_reg*n_params, H, W]`` (pre-emit) in place of the
-                emit-magnitude, so the D×K sampler can draw ``family.sample`` from them. The AR
-                feedback still uses the emit-mean, so the rollout trajectory is identical. Legacy
-                callers omit it (``False``) → the unchanged emit-magnitude 2-tuple.
 
         Returns:
-            A tuple: magnitudes (or params if ``return_params``) and probabilities zstacks.
+            ``(values, gate)``, each ``[month, channel, H, W]``; the values are in the model's
+            own space.
+
+        Raises:
+            ValueError: the body is a distribution. One pass of it gives ``n_head_samples``
+                trajectories in deaths; ``generate_posterior_samples`` returns them.
         """
-        # ADR-057: refresh locked dropout masks once per posterior sample, so the
-        # mask is held fixed across this sample's 36-step autoregressive
-        # roll-forward and drawn fresh for the next sample. No-op for the
-        # standard (unlocked) dropout path.
-        if hasattr(self.model, "reset_locked_dropout"):
-            self.model.reset_locked_dropout()
-
-        _, seq_len, _, H, W = full_tensor.shape
-
-        # ADR 046: Identify input features by name
-        input_features = self.config.get("features", [])
-        feat_indices = [feature_names.index(f) for f in input_features]
-
-        # ADR-060: static (input-only) channels — appended after the dynamic features in the
-        # model input [dynamic ⧺ static], re-attached unchanged to the AR feedback (I3).
-        static_indices = [feature_names.index(s) for s in self.config.get("static_channels", [])]
-        model_in_indices = feat_indices + static_indices
-
-        reg_targets = self.config.get("regression_targets", [])
-        reg_indices = [feature_names.index(t) for t in reg_targets]
-
-        # Initialize hidden state
-        h_tt = (
-            self.model.init_hTtime(hidden_channels=self.model.base, H=H, W=W)
-            .float()
-            .to(self.device)
-        )
-
-        # BOUNDARY ANCHORING (ADR 015)
-        # History ends at 'origin'. So there are 'origin + 1' months of history.
-        time_steps = self.config["time_steps"]
-
-        # GPU Accumulators for sequence steps
-        acc_magnitudes = []
-        acc_probabilities = []
-        # ADR-067 (A-S8): activated family params per emitted step (pre-emit), for the D×K sampler.
-        acc_params = []
-
-        # STAGE 5 DIAGNOSTIC: Accumulators
-        truth_accumulator = []
-        pred_accumulator = []
-
-        # THE UNIFIED CAUSAL LOOP (ADR 015)
-        # Total iterations: Digest History (origin) + Autoregression (time_steps)
-        t1_pred = None
-        # H-SAMPLE (EXP-2): the value fed to the next step. 'mean' => the emit-mean (== t1_pred, so
-        # byte-identical to before); 'sample' => a seeded family draw. Generator seeded per dropout
-        # pass (sample_idx) so each path is distinct yet deterministic (S2 #121). None when off.
-        feedback_mag = None
-        fb_gen = (
-            torch.Generator(device="cpu").manual_seed(int(self.config["torch_seed"]) + sample_idx)
-            if self.rollout_feedback == "sample"
-            else None
-        )
-        # Diagnostic state freeze: the state at the END of the seed step (t == origin) — everything
-        # digested from REAL observations. Held for t > origin only, so h=1 is untouched by
-        # construction and must come out byte-identical across every mode.
-        state_anchor = None
-        # Diagnostic feedback transform: per-rollout RNG, plus the two rollout-constant objects.
-        # Both are seeded from torch_seed ALONE (not sample_idx) because "which permutation" and
-        # "which month order" are properties of the experimental ARM, not of a posterior draw —
-        # every sample must see the same scrambling or the arm is not one intervention.
-        fb_prev_active = None
-        # The copula stream is seeded independently of `_feedback_arm`: a correlation length can be
-        # set on its own (the sweep's control is `identity`, but nothing requires an arm), and the
-        # generator must exist before the first step either way.
-        if self._feedback_length_scale is not None:
-            self._fb_correlated_gen = _namespaced_generator(
-                int(self.config["torch_seed"]), _FB_CORRELATED_SEED_NAMESPACE, sample_idx
-            )
-        # The probe's own stream, seeded per posterior sample like its siblings. It is seeded on
-        # `_record_gate_probe` ALONE: the probe is independent of `_feedback_arm`, and — since
-        # S7/#360 — no longer shares the transform's generator, so an arm's draws are now
-        # byte-identical whether the probe is on or off.
-        if self._record_gate_probe:
-            self._fb_gate_probe_gen = _namespaced_generator(
-                int(self.config["torch_seed"]), _FB_GATE_PROBE_SEED_NAMESPACE, sample_idx
-            )
-        if self._feedback_arm:
-            seed = int(self.config["torch_seed"])
-            # NAMESPACED away from fb_gen (line ~648), which is seeded `torch_seed +
-            # sample_idx`. Two Generators with the same seed emit the same stream, so an
-            # un-namespaced transform would draw the SAME uniforms that drive family.sample
-            # and compose_samples' bernoulli — correlating the intervention with the quantity
-            # it measures. Same defect class as the C-113 shared-generator coupling.
-            self._fb_transform_gen = _namespaced_generator(
-                seed, _FB_TRANSFORM_SEED_NAMESPACE, sample_idx
-            )
-            arm_gen = torch.Generator(device="cpu").manual_seed(seed)
-            _, _, hh, ww = full_tensor.shape[0], full_tensor.shape[1], H, W
-            self._scramble_perm = torch.randperm(hh * ww, generator=arm_gen)
-            name, param = self._feedback_arm
-            # Only `shuffle_months` reads `_month_shuffle`; it used to be built for EVERY arm,
-            # which made a short rollout fatal to arms that never touch it — no derangement of a
-            # single element exists, so the loop below exhausted and raised for `identity`, `thin`,
-            # `use_real` and the rest alike (S8/#361). Drawn AFTER `_scramble_perm`, so every arm's
-            # `arm_gen` stream is byte-identical to before.
-            self._month_shuffle = {}
-            steps = list(range(origin + 1, origin + time_steps))
-            if name == "shuffle_months":
-                # Fail loud rather than run as the control. At time_steps == 2 there is one step to
-                # permute and no derangement of one element; at time_steps == 1 there are none, and
-                # `_month_shuffle == {}` makes `.get(step, step)` feed the TRUE month at every step
-                # — a treatment arm silently delivering the control (C-331).
-                if len(steps) < 2:
-                    err_msg = (
-                        f"shuffle_months needs at least two steps to permute, so time_steps must "
-                        f"be >= 3; got time_steps={time_steps} (steps to shuffle: {steps}). With "
-                        "fewer, no derangement exists and the arm would feed the true month at "
-                        "every step — the control, wearing the treatment's name (C-331)."
-                    )
-                    logger.error(err_msg)
-                    raise ValueError(err_msg)
-                # A plain randperm leaves fixed points (~1 expected over 35 steps): those steps
-                # would feed the TRUE month while being scored as "persistence destroyed" — a
-                # silent control inside the treatment arm. Resample until deranged.
-                for _ in range(1000):
-                    order = torch.randperm(len(steps), generator=arm_gen).tolist()
-                    if all(i != j for i, j in enumerate(order)):
-                        break
-                else:  # pragma: no cover - P(no derangement in 1000 draws) < 1e-400 for len >= 2
-                    err_msg = "could not draw a derangement for shuffle_months"
-                    logger.error(err_msg)
-                    raise RuntimeError(err_msg)
-                self._month_shuffle = dict(zip(steps, [steps[i] for i in order]))
-            # Pre-flight the month range this arm will need. The per-step check would otherwise
-            # fire ~30 autoregressive steps into the first origin, wasting GPU on an arm that was
-            # mis-specified before it started.
-            if name in (
-                "use_real",
-                "wrong_month",
-                "shuffle_months",
-                "hold_last_real",
-            ) or name not in ("identity",):
-                offset = int(param) if name == "wrong_month" else 0
-                needed = [s + offset for s in steps] + [origin + offset]
-                oob = [m for m in needed if not 0 <= m < full_tensor.shape[1]]
-                if oob:
-                    err_msg = (
-                        f"feedback arm {self.feedback_transform!r} needs month indices "
-                        f"{min(needed)}..{max(needed)}, outside the loaded window "
-                        f"[0, {full_tensor.shape[1] - 1}] (e.g. {oob[:3]}). Refusing to start."
-                    )
-                    logger.error(err_msg)
-                    raise ValueError(err_msg)
-        for t in range(origin + time_steps):
-            if t < origin:
-                # 1. HISTORY DIGESTION: Update hidden state only
-                t0_input = full_tensor[:, t, model_in_indices, :, :]
-                h_tt = self.model(t0_input, h_tt).h_next
-
-            elif t == origin:
-                # 2. SEED STEP: Month Origin -> Month Origin + 1 (Step 1)
-                t0_input = full_tensor[:, t, model_in_indices, :, :]
-                output = self.model(t0_input, h_tt)
-                t1_pred, t1_pred_class, h_tt = output.reg, output.cls, output.h_next
-                if self.freeze_recurrent:
-                    state_anchor = h_tt.clone()  # the last state built from real observations
-                    if self.freeze_anchor_roll is not None:
-                        state_anchor = self._roll_anchor(state_anchor)
-                t1_pred_class = torch.sigmoid(t1_pred_class)
-                if return_params:
-                    acc_params.append(t1_pred)  # activated params, pre-emit
-                t1_pred = self._emit_magnitude(t1_pred, t1_pred_class)  # #101: hurdle-NB E[y]
-                # H-SAMPLE: what feeds the next step — a sample (from params) or the mean.
-                # ⛔ For a distribution body this must be 'sample'. Feeding back the mean makes the
-                # forecast bloom over the horizon (C-113; ADR-070). The body-mean dump
-                # (`dump_body_mean`, EXPERIMENTAL, #690) does not reach this line: it only reads
-                # the parameters after the pass has finished.
-                feedback_mag = (
-                    self._sample_feedback(
-                        output.reg,
-                        t1_pred_class,
-                        fb_gen,
-                        context=f"forecast, draw for step {t - origin + 1}",
-                    )
-                    if self.rollout_feedback == "sample"
-                    else t1_pred
-                )
-
-                acc_magnitudes.append(t1_pred)
-                acc_probabilities.append(t1_pred_class)
-
-                if sample_idx == 0 and self.viz.active:
-                    # Seed frame for biopsy
-                    y_seed = (
-                        full_tensor[0, t, reg_indices, :, :]
-                        .permute(1, 2, 0)
-                        .detach()
-                        .cpu()
-                        .numpy()
-                    )
-                    truth_accumulator.append(y_seed)
-                    pred_accumulator.append(y_seed)
-
-                    # Step 1 truth
-                    try:
-                        y_truth = (
-                            full_tensor[0, t + 1, reg_indices, :, :]
-                            .permute(1, 2, 0)
-                            .detach()
-                            .cpu()
-                            .numpy()
-                        )
-                        truth_accumulator.append(y_truth)
-                    except IndexError:
-                        truth_accumulator.append(np.zeros_like(y_seed))
-
-                    y_pred = t1_pred[0].permute(1, 2, 0).detach().cpu().numpy()
-                    pred_accumulator.append(y_pred)
-
-            else:
-                # 3. AUTOREGRESSION: Pred[k] -> Pred[k+1]
-                # H-SAMPLE: feed back the previous step's chosen copy (mean default / sample),
-                # as it is. The optional cap on this value was removed on 2026-12-18 (#769).
-                fb = feedback_mag
-                t0_autoreg = fb.detach()
-                # ADR-060 I3: re-attach the geometry-constant static channels to the feedback,
-                # matching the [dynamic ⧺ static] model-input order. Empty => unchanged.
-                if static_indices:
-                    t0_autoreg = torch.cat(
-                        [t0_autoreg, full_tensor[:, origin, static_indices, :, :]], dim=1
-                    )
-                # Diagnostic feedback transform (#258/#262). Applied AFTER the feedback is built,
-                # so it composes with any rollout_feedback, and it replaces only the dynamic prefix
-                # — statics stay exactly as attached above.
-                if self._feedback_arm:
-                    t0_autoreg = self._apply_feedback_transform(
-                        t0_autoreg, full_tensor, model_in_indices, len(static_indices), t, origin
-                    )
-                    fb_prev_active = self._record_feedback_stats(
-                        t0_autoreg[:, : t0_autoreg.shape[1] - len(static_indices)],
-                        origin=origin,
-                        sample_idx=sample_idx,
-                        step=t - origin,
-                        prev_active=fb_prev_active,
-                    )
-                # freeze_h retired (2026-06-05): production always evolves the full ConvLSTM
-                # state (the former "none" behaviour) — the only mode that was not a
-                # train/inference mismatch, and the freeze was inert vs the C-113 runaway
-                # (which rides the prediction→input feedback path, not the state).
-                # Durable fix: Axis-B rollout training (rollout_training_dossier, ADR-058).
-                #
-                # `freeze_recurrent` below does NOT reinstate it: it is an explicit diagnostic
-                # argument with no config key, default None (this line then runs unchanged). It
-                # exists because the 2026-06 ablation scored regression CRPS and never measured
-                # whether holding the state preserves GATE skill (C-222, #258/#262).
-                if self.per_step_roll is not None:
-                    t0_autoreg, h_tt = self._roll_driver(t0_autoreg, h_tt)
-                output = self.model(t0_autoreg, h_tt)
-                t1_pred, t1_pred_class, h_tt = output.reg, output.cls, output.h_next
-                if self.freeze_recurrent:
-                    h_tt = blend_recurrent_state(
-                        h_tt, state_anchor, self.freeze_recurrent, self.freeze_recurrent_weight
-                    )
-                t1_pred_class = torch.sigmoid(t1_pred_class)
-                if self._record_gate_probe:
-                    self._record_gate_structure(
-                        t1_pred_class, origin=origin, sample_idx=sample_idx, step=t - origin
-                    )
-                if return_params:
-                    acc_params.append(t1_pred)  # activated params, pre-emit
-                t1_pred = self._emit_magnitude(t1_pred, t1_pred_class)  # #101: hurdle-NB E[y]
-                # H-SAMPLE: update the fed-back copy for the NEXT step (sample or mean).
-                feedback_mag = (
-                    self._sample_feedback(
-                        output.reg,
-                        t1_pred_class,
-                        fb_gen,
-                        context=f"forecast, draw for step {t - origin + 1}",
-                    )
-                    if self.rollout_feedback == "sample"
-                    else t1_pred
-                )
-
-                # C-20: Soft magnitude guard — detect gradual drift. These two lines only report.
-                # Nothing stops the forecast here: the magnitude ceiling of
-                # IntegrityGuardian.monitor is applied in training only. A forecast is refused
-                # after the inversion to counts if a value is not finite
-                # (InferenceOrchestrator._run_inference_pipeline, #707).
-                max_pred = t1_pred.abs().max().item()
-                if max_pred > 500.0:
-                    logger.error(
-                        f"Autoregressive drift SEVERE: step {t}, max |pred| = {max_pred:.1f}. "
-                        f"Predictions are almost certainly diverging. The forecast is refused "
-                        f"after the inversion to counts if a value is not finite."
-                    )
-                elif max_pred > 100.0:
-                    logger.warning(
-                        f"Autoregressive drift: step {t}, max |pred| = {max_pred:.1f}. "
-                        f"Predictions may be diverging."
-                    )
-
-                acc_magnitudes.append(t1_pred)
-                acc_probabilities.append(t1_pred_class)
-
-                if sample_idx == 0 and self.viz.active and len(truth_accumulator) < 6:
-                    try:
-                        y_truth = (
-                            full_tensor[0, t + 1, reg_indices, :, :]
-                            .permute(1, 2, 0)
-                            .detach()
-                            .cpu()
-                            .numpy()
-                        )
-                        truth_accumulator.append(y_truth)
-                    except IndexError:
-                        truth_accumulator.append(np.zeros_like(truth_accumulator[0]))
-
-                    y_pred = t1_pred[0].permute(1, 2, 0).detach().cpu().numpy()
-                    pred_accumulator.append(y_pred)
-
-            if pbar:
-                pbar.update(1)
-
-        # STAGE 5 DIAGNOSTIC: finalize the AR forensic HERE — before the return_params early-return
-        # below — so it renders for family runs too (C-214: the return skipped it).
-        if sample_idx == 0 and self.viz.active:
-            self._finalize_ar_forensic(
-                truth_accumulator, pred_accumulator, stage_label, time_indices
-            )
-
-        # --- BATCH TRANSFERS (Speed Hardening) ---
-        # ADR-067 (A-S8): the family sampler wants the pre-emit params, not the emit-mean. The
-        # rollout above still fed back the emit-mean, so the trajectory is identical either way.
-        if return_params:
-            full_params = torch.cat(acc_params, dim=0)  # [T_steps, n_reg*n_params, H, W]
-            full_probabilities = torch.cat(acc_probabilities, dim=0)
-            del acc_magnitudes, acc_params, acc_probabilities
-            if not torch.isfinite(full_params).all():
-                err_msg = (
-                    f"Model produced non-finite params during sample {sample_idx}. "
-                    f"Aborting inference (ADR-003: Fail Loud)."
-                )
-                logger.error(err_msg)
-                raise RuntimeError(err_msg)
-            return (
-                full_params.detach().cpu().numpy(),
-                full_probabilities.detach().cpu().numpy(),
-            )
-
-        full_magnitudes = torch.cat(acc_magnitudes, dim=0)  # [T_steps, C, H, W]
-        del acc_magnitudes  # step tensors no longer needed; free before full+numpy coexist
-        full_probabilities = torch.cat(acc_probabilities, dim=0)
-        del acc_probabilities
-
-        if not torch.isfinite(full_magnitudes).all():
+        if self._family is not None:
             err_msg = (
-                f"Model produced non-finite predictions during sample {sample_idx}. "
-                f"Aborting inference (ADR-003: Fail Loud)."
+                f"predict() is for a point body. This model draws from "
+                f"{self._emit_distribution!r}: one pass gives {self._trajectories_per_pass} "
+                "trajectories in deaths. Call generate_posterior_samples."
             )
             logger.error(err_msg)
-            raise RuntimeError(err_msg)
-
-        pred_magnitudes_zstack = full_magnitudes.detach().cpu().numpy()
-        del full_magnitudes  # tensor no longer needed after numpy copy
-        pred_probabilities_zstack = full_probabilities.detach().cpu().numpy()
-        del full_probabilities
-
-        return pred_magnitudes_zstack, pred_probabilities_zstack
+            raise ValueError(err_msg)
+        H, W = full_tensor.shape[-2:]
+        time_steps = len(self.config["steps"])  # as generate_posterior_samples reads it
+        values = np.zeros(
+            (time_steps, H, W, len(self.config["regression_targets"]), 1), dtype=np.float32
+        )
+        gate = np.zeros(
+            (time_steps, H, W, len(self.config["classification_targets"]), 1), dtype=np.float32
+        )
+        self._run_pass(
+            full_tensor,
+            origin,
+            sample_idx,
+            feature_names,
+            values,
+            gate,
+            pbar=pbar,
+            stage_label=stage_label,
+            time_indices=time_indices,
+        )
+        return values[..., 0].transpose(0, 3, 1, 2), gate[..., 0].transpose(0, 3, 1, 2)
 
     def generate_posterior_samples(
         self,
@@ -1424,15 +1530,22 @@ class HydraNetInference:
         window_info: str = "",
     ) -> Tuple[np.ndarray, np.ndarray]:
         """
-        Generates posterior samples from the model.
+        The forecast from one origin: every trajectory of every pass.
+
+        The number of trajectories is ``n_posterior_samples`` (passes, one dropout mask each)
+        times ``n_head_samples`` (trajectories per pass). Both are config settings and nothing
+        here fixes either. A point body gives one trajectory per pass.
 
         Args:
             handler: VolumeHandler carrier [Months, H, W, Channels].
+            origin: index of the last month of history; all of the history if None.
             window_info: Text for progress reporting.
 
         Returns:
-            Tuple[np.ndarray, np.ndarray]:
-                (posterior_magnitudes_zstack, posterior_probabilities_zstack)
+            ``(values, gate)``: ``[month, H, W, target, trajectory]`` and
+            ``[month, H, W, gate, trajectory]``, float32. For a distribution body the values are
+            deaths: each column is one trajectory, the very values that were fed back
+            (views-hydranet#723). For a point body they are in the model's own space.
         """
 
         # 1. Model Entry Gate: Standardized PyTorch Layout
@@ -1441,7 +1554,7 @@ class HydraNetInference:
         full_tensor = handler.to_pytorch(self.device, include_identities=False).to(self.device)
         _, seq_len, _, H, W = full_tensor.shape
 
-        # ADR 046: Map channel names for consistent indexing in predict()
+        # ADR 046: Map channel names for consistent indexing in the pass
         feature_names = [n for n in handler.channel_map if n in handler.feature_cols]
 
         # 2. Extract Time Indices for Forensic Biopsy (Stage 5)
@@ -1468,12 +1581,10 @@ class HydraNetInference:
         n_reg = len(self.config["regression_targets"])
         n_cls = len(self.config["classification_targets"])
 
-        # ADR-067 (A-S8): the posterior width S = D×K. D = n_posterior_samples (MC-dropout, model
-        # uncertainty); K = n_head_samples (per-cell family draws, outcome uncertainty). Legacy
-        # heads keep K=1, so posterior_S == n_posterior_samples (byte-identical). Single source for
-        # every S-width read below.
+        # ADR-067: the width of the cube is S = D x K. D = n_posterior_samples (passes, one
+        # dropout mask each); K = trajectories per pass (n_head_samples; 1 for a point body).
         posterior_D = self.config["n_posterior_samples"]
-        posterior_K = self.config.get("n_head_samples", 1)
+        posterior_K = self._trajectories_per_pass
         posterior_S = posterior_D * posterior_K
 
         # RAM preflight: reject an oversize D×K cube BEFORE allocation (auto RAM guard + optional
@@ -1491,105 +1602,51 @@ class HydraNetInference:
         posterior_magnitudes_zstack = np.zeros(mag_shape, dtype=np.float32)
         posterior_probabilities_zstack = np.zeros(prob_shape, dtype=np.float32)
 
-        # Progress bar logic
-        # Digest (origin) + Seed (1) + Autoreg (time_steps - 1) = origin + time_steps
-        steps_per_sample = origin + time_steps
-        total_inference_steps = posterior_D * steps_per_sample
+        # The body-mean dump (EXPERIMENTAL, #690) reads each trajectory's numbers as they are
+        # made and writes a file after the last pass. It changes nothing that is drawn.
+        body_mean = None
+        if self.body_mean_dump_dir is not None:
+            body_mean = (
+                np.zeros((time_steps, n_reg, H, W), dtype=np.float64),
+                np.zeros((time_steps, H, W, n_cls), dtype=np.float64),
+            )
 
+        # One step per month of history, and one per month of every trajectory.
+        steps_per_pass = origin + posterior_K * time_steps
         desc_prefix = f"[{window_info}] " if window_info else ""
 
         with tqdm(
-            total=total_inference_steps,
+            total=posterior_D * steps_per_pass,
             desc=f"{desc_prefix}🎲 Drawing Posterior Samples",
             unit="step",
             leave=False,  # Don't clutter the terminal, the manager has the main bar
         ) as pbar:
             # HARDENING: Explicitly wrap the whole loop in no_grad
             with torch.no_grad():
-                if self._family is not None:
-                    # Path B': D×K family posterior. Keep the D MC-dropout passes (model
-                    # uncertainty); each pass returns per-cell activated params, from which we draw
-                    # K samples (outcome uncertainty) via family.sample. A single seeded generator
-                    # (from torch_seed) makes the draws deterministic run-to-run (S2 #121 gate) —
-                    # this is the first non-dropout randomness in inference. Fills S = D×K columns.
-                    generator = torch.Generator(device="cpu").manual_seed(
-                        int(self.config["torch_seed"])
+                for d in range(posterior_D):
+                    cols = slice(d * posterior_K, (d + 1) * posterior_K)
+                    # Basic slices are views: the pass writes straight into the run's cube.
+                    self._run_pass(
+                        full_tensor,
+                        origin,
+                        d,
+                        feature_names,
+                        posterior_magnitudes_zstack[:, :, :, :, cols],
+                        posterior_probabilities_zstack[:, :, :, :, cols],
+                        pbar=pbar,
+                        stage_label=window_info,
+                        time_indices=time_indices,
+                        body_mean=body_mean,
                     )
-                    _dump_mu = _dump_gate = None
-                    for d in range(posterior_D):
-                        params_zstack, prob_zstack = self.predict(
-                            full_tensor,
-                            origin,
-                            d,
-                            feature_names=feature_names,
-                            pbar=pbar,
-                            stage_label=window_info,
-                            time_indices=time_indices,
-                            return_params=True,
-                        )
-                        cols = slice(d * posterior_K, (d + 1) * posterior_K)
-                        # gate = classifier P(y>0) (sigmoid(cls)); reused for the composed body and
-                        # the gate cube below.
-                        prob_thwc = prob_zstack.transpose(0, 2, 3, 1)  # [T,H,W,n_cls]
-                        # The dump READS params_zstack after the pass has finished, including its
-                        # feedback steps. It writes a file and nothing else; the feedback was
-                        # already chosen inside predict() by `rollout_feedback`.
-                        if self.body_mean_dump_dir is not None:
-                            mu_d = self._body_mean_field(params_zstack)
-                            if _dump_mu is None:
-                                # copy, not alias: the in-place += below would otherwise mutate the
-                                # array the caller still holds, which is fine today only because
-                                # _body_mean_field happens to return a fresh array every call.
-                                _dump_mu = mu_d.copy()
-                                _dump_gate = prob_thwc.astype(np.float64).copy()
-                            else:
-                                _dump_mu += mu_d
-                                _dump_gate += prob_thwc
-                        # [T,H,W,n_reg,K] log1p draws for this pass, composed with the gate at emit
-                        # time (ADR-069 #183): self_zeroed => the family's own sample unchanged;
-                        # soft_gate / threshold_gate mask the draws by the cls gate.
-                        posterior_magnitudes_zstack[:, :, :, :, cols] = to_cube_samples(
-                            params_zstack,
-                            self._family,
-                            posterior_K,
-                            generator,
-                            n_reg,
-                            gate=prob_thwc,
-                            composition=self.config.get("forecast_composition", "self_zeroed"),
-                            threshold=self.config.get("gate_threshold"),
-                            pass_index=d,  # ADR-070: per-(pass,step) seed → T=0-invariant cube
-                        )
-                        # gate cube: the classifier P(y>0), repeated across the K cols
-                        posterior_probabilities_zstack[:, :, :, :, cols] = np.repeat(
-                            prob_thwc[..., None], posterior_K, axis=-1
-                        )
-                        del params_zstack, prob_zstack
-                    if _dump_mu is not None:
-                        self._dump_body_mean(
-                            _dump_mu / posterior_D, _dump_gate / posterior_D, origin, posterior_D
-                        )
-                        del _dump_mu, _dump_gate
-                else:
-                    for sample_idx in range(posterior_D):
-                        pred_magnitudes_zstack, pred_probabilities_zstack = self.predict(
-                            full_tensor,
-                            origin,
-                            sample_idx,
-                            feature_names=feature_names,
-                            pbar=pbar,
-                            stage_label=window_info,
-                            time_indices=time_indices,
-                        )
-
-                        # Store slices directly without concatenation
-                        posterior_magnitudes_zstack[:, :, :, :, sample_idx] = (
-                            pred_magnitudes_zstack.transpose(0, 2, 3, 1)
-                        )
-                        posterior_probabilities_zstack[:, :, :, :, sample_idx] = (
-                            pred_probabilities_zstack.transpose(0, 2, 3, 1)
-                        )
-                        del pred_magnitudes_zstack
-                        del pred_probabilities_zstack
+                if body_mean is not None:
+                    self._dump_body_mean(
+                        body_mean[0] / posterior_S,
+                        body_mean[1] / posterior_S,
+                        origin,
+                        posterior_D,
+                        posterior_K,
+                    )
+                    del body_mean
 
             # Explicit release of the input tensor before returning.
             # del + gc.collect() ensures the PyTorch allocator pool receives the

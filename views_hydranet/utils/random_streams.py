@@ -2,19 +2,23 @@
 
 A stream is named by six whole numbers: the model's ``torch_seed``, the origin, the pass (one
 dropout mask), the trajectory within the pass, the month, and what the stream is for. Two streams
-with different names are different streams. Until 2026-12-19 the stream that drew the fed-back
+with different names are different streams, as surely as two random 128-bit numbers differ (see
+below). Until 2026-12-19 the stream that drew the fed-back
 value was seeded ``torch_seed + pass``, so the second pass of seed 42 drew the same numbers as
 the first pass of seed 43, and every origin of an evaluation drew the same numbers.
 
-How a name becomes a stream. numpy's ``SeedSequence`` turns the name into the 624 words of state
-that the generator (a Mersenne Twister) has, which is how numpy itself starts that generator.
-The words are then written into a torch generator on the CPU.
+How a name becomes a stream. numpy's ``SeedSequence`` mixes the name into 128 bits and expands
+them to the 624 words of state that the generator (a Mersenne Twister) has, which is how numpy
+itself starts that generator. The words are then written into a torch generator on the CPU.
+Because the name passes through 128 bits, "different names, different streams" is not true by
+construction: it fails when two names mix to the same 128 bits, which is about as likely as two
+random 128-bit numbers being equal.
 
 Why not ``torch.Generator.manual_seed``. It reads only the low 32 bits of the seed it is given
 (measured on torch 2.6.0: the seeds ``1``, ``1 + 2**32`` and ``1 + 2**40`` give the same
 numbers). A forecast of 13 origins, 16 trajectories and 36 months has 7,540 streams, and 15 such
 models have 113,100. Among that many streams picked from 2**32, about 1.5 pairs are expected to
-be one and the same stream. With 624 words that does not happen.
+be one and the same stream. Picked from 2**128, the expected number of such pairs is below 1e-28.
 
 torch documents ``get_state`` and ``set_state`` but not what the state looks like inside. This
 module therefore never assumes where the 624 words are: it finds them, by looking for the words

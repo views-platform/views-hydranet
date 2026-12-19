@@ -92,11 +92,11 @@ def _forecaster(model=None, largest=_LARGEST, **config_kwargs):
     return inference, model
 
 
-def _history(months=4, constant=False, seed=0):
+def _history(months=4, constant=False, seed=0, height=_H, width=_W):
     generator = torch.Generator().manual_seed(seed)
-    tensor = torch.rand(1, months, len(_CHANNELS), _H, _W, generator=generator)
+    tensor = torch.rand(1, months, len(_CHANNELS), height, width, generator=generator)
     if constant:
-        tensor = tensor[:, :1].expand(1, months, len(_CHANNELS), _H, _W).clone()
+        tensor = tensor[:, :1].expand(1, months, len(_CHANNELS), height, width).clone()
     return SimpleNamespace(
         to_pytorch=lambda device, include_identities=False: tensor.to(device),
         channel_map=list(_CHANNELS),
@@ -153,6 +153,17 @@ def test_every_fed_back_value_is_the_delivered_value(composition):
     assert compared == passes * per_pass * (months - 1) * _H * _W * len(_TARGETS)
     # Without this the test would pass on a cube of zeros.
     assert nonzero > 0.3 * compared
+
+
+def test_every_month_of_the_cube_is_written_whatever_time_steps_says():
+    """The cube has one month per entry of ``steps``. A ``time_steps`` that disagrees must not
+    leave months unwritten: the pass fills the array it is handed."""
+    inference, model = _forecaster(months=4, passes=1, per_pass=2, time_steps=1)
+    deaths, gate = inference.generate_posterior_samples(_history(), origin=2)
+    assert deaths.shape[0] == 4
+    assert all((deaths[month] > 0).any() for month in range(4))
+    assert all((gate[month] > 0).all() for month in range(4))
+    assert len(model.inputs) == 2 + 1 + 2 * 3
 
 
 def test_the_last_month_is_delivered_and_never_fed_back():
@@ -302,16 +313,14 @@ def test_month_1_does_not_depend_on_how_many_months_follow():
 def test_each_pass_gets_one_dropout_stream_of_its_own():
     inference, model = _forecaster(passes=3, per_pass=2)
     inference.generate_posterior_samples(_history(), origin=2)
-    generators = model.dropout_generators
-    assert len(generators) == 3
-    assert all(isinstance(g, torch.Generator) for g in generators)
-    assert len({g.initial_seed() for g in generators}) == 3
+    assert len(model.dropout_generators) == 3
+    assert all(isinstance(g, torch.Generator) for g in model.dropout_generators)
+    numbers = [torch.rand(6, generator=g).tolist() for g in model.dropout_generators]
+    assert numbers[0] != numbers[1] and numbers[0] != numbers[2] and numbers[1] != numbers[2]
 
     again, model_again = _forecaster(passes=3, per_pass=2)
     again.generate_posterior_samples(_history(), origin=2)
-    assert [g.initial_seed() for g in model_again.dropout_generators] == [
-        g.initial_seed() for g in generators
-    ]
+    assert numbers == [torch.rand(6, generator=g).tolist() for g in model_again.dropout_generators]
 
 
 def test_a_locked_mask_comes_from_the_stream_it_is_given():
@@ -343,8 +352,7 @@ def test_a_real_network_with_dropout_forecasts_the_same_whatever_the_global_gene
             largest_training_values={t: 1e30 for t in _TARGETS},
         )
         torch.manual_seed(global_seed)
-        history = _history()
-        return inference.generate_posterior_samples(history, origin=2)
+        return inference.generate_posterior_samples(_history(height=16, width=16), origin=2)
 
     deaths_a, gate_a = run(1)
     deaths_b, gate_b = run(2)
@@ -353,6 +361,36 @@ def test_a_real_network_with_dropout_forecasts_the_same_whatever_the_global_gene
     assert not np.array_equal(gate_a[0, ..., 0], gate_a[0, ..., 2])
     # Two trajectories of one pass share the mask: the same gate in month 1.
     assert np.array_equal(gate_a[0, ..., 0], gate_a[0, ..., 1])
+
+
+def test_every_trajectory_of_a_pass_starts_from_the_same_state():
+    """With every draw replaced by the same number, two trajectories of a pass are fed the same
+    values. They then agree in every month only if each started from its own copy of the state
+    the history left behind, and none changed the other's."""
+    torch.manual_seed(0)
+    model = HydraBNUNet06_LSTM4(3, 8, 1, 0.3, output_distribution="nb").float().eval()
+    inference = HydraNetInference(
+        model,
+        _config(months=4, passes=1, per_pass=3, composition="self_zeroed"),  # no gate draw
+        device="cpu",
+        largest_training_values=_LARGEST,
+    )
+    real = inference._family
+
+    class _Always3:
+        n_params = real.n_params
+        mean = staticmethod(real.mean)
+
+        @staticmethod
+        def sample(params, k, generator=None):
+            return torch.full((*params.shape[:-1], k), 3.0)
+
+    inference._family = _Always3()
+    _, gate = inference.generate_posterior_samples(_history(height=16, width=16), origin=2)
+    assert np.array_equal(gate[..., 0], gate[..., 1]) and np.array_equal(
+        gate[..., 0], gate[..., 2]
+    )
+    assert not np.array_equal(gate[0], gate[1])  # the months do differ
 
 
 # --- the size limit looks at every draw before it is fed back (ADR-082) --------------------------
@@ -445,3 +483,180 @@ def test_one_pass_of_a_distribution_body_is_not_asked_for_through_predict():
     tensor = _history().to_pytorch("cpu")
     with pytest.raises(ValueError, match="generate_posterior_samples"):
         inference.predict(tensor, 2, 0, feature_names=list(_CHANNELS))
+
+
+# --- Added after the independent audit (18 planted bugs, 4 survived; 10 findings by reading) ----
+
+
+class _Scripted:
+    """A stand-in distribution whose draw is given per call: ``values[i]`` for the i-th month of
+    the trajectory and for each target in turn (three calls per month)."""
+
+    def __init__(self, real, per_month):
+        self.n_params = real.n_params
+        self.mean = real.mean
+        self._per_month = per_month
+        self._calls = 0
+
+    def sample(self, params, k, generator=None):
+        month, target = divmod(self._calls, len(_TARGETS))
+        self._calls += 1
+        value = self._per_month[month]
+        value = value[target] if isinstance(value, (list, tuple)) else value
+        return torch.full((*params.shape[:-1], k), float(value))
+
+
+def test_the_last_month_is_held_to_the_size_limit_too():
+    """Survivor: the limit skipped for the month that is delivered and never fed back."""
+    inference, _ = _forecaster(
+        passes=1,
+        per_pass=1,
+        months=3,
+        composition="self_zeroed",
+        largest={t: 0.025 for t in _TARGETS},  # the limit is 25
+    )
+    inference._family = _Scripted(inference._family, [1.0, 1.0, 26.0])
+    with pytest.raises(RuntimeError, match="month 3") as raised:
+        inference.generate_posterior_samples(_history(), origin=2)
+    assert "ADR-082" in str(raised.value)
+
+
+def test_each_target_is_held_to_its_own_limit():
+    """Survivor: the limits handed over in another order than the targets. The names are chosen
+    so that their order in the config is not their alphabetical order."""
+    from views_hydranet.utils.training_support import largest_allowed_draws
+
+    assert sorted(_TARGETS) != _TARGETS
+    largest = {"lr_sb": 1.0, "lr_ns": 2.0, "lr_os": 3.0}
+    assert largest_allowed_draws(largest, ratio=10.0, targets=_TARGETS) == [10.0, 20.0, 30.0]
+
+    # Every target draws 25. Only lr_ns has a limit below 25 (1000 x 0.02 = 20).
+    inference, _ = _forecaster(
+        passes=1,
+        per_pass=1,
+        months=2,
+        composition="self_zeroed",
+        largest={"lr_sb": 1.0, "lr_ns": 0.02, "lr_os": 1.0},
+    )
+    inference._family = _Scripted(inference._family, [25.0, 25.0])
+    with pytest.raises(RuntimeError, match="lr_ns") as raised:
+        inference.generate_posterior_samples(_history(), origin=2)
+    assert "lr_sb:" not in str(raised.value) and "lr_os:" not in str(raised.value)
+
+    # And the other way round: lr_ns alone may be large.
+    inference, _ = _forecaster(
+        passes=1,
+        per_pass=1,
+        months=2,
+        composition="self_zeroed",
+        largest={"lr_sb": 0.03, "lr_ns": 1.0, "lr_os": 0.03},  # limits 30, 1000, 30
+    )
+    inference._family = _Scripted(inference._family, [[25.0, 900.0, 25.0], [25.0, 900.0, 25.0]])
+    deaths, _ = inference.generate_posterior_samples(_history(), origin=2)
+    assert deaths[..., 1, :].max() == 900.0
+
+
+@pytest.mark.parametrize("family", ["nb", "standard"])
+def test_a_forecast_without_a_seed_is_refused_when_it_is_built(family):
+    """Survivor: a missing ``torch_seed`` read as 0, so that two models built from plain dicts
+    would share every random stream."""
+    config = _config(per_pass=1)
+    del config["torch_seed"]
+    with pytest.raises(ValueError, match="torch_seed"):
+        HydraNetInference(_HandSet(family), config, device="cpu", largest_training_values=_LARGEST)
+
+
+@pytest.mark.parametrize("seed", [-1, 1.5, 42.0, True, "42", 2**64])
+def test_a_seed_that_cannot_name_a_stream_is_refused_when_the_forecast_is_built(seed):
+    with pytest.raises(ValueError, match="random stream"):
+        _forecaster(seed=seed)
+
+
+@pytest.mark.parametrize("per_pass", [2.9, 2.0, True, 0, -1, "2"])
+def test_the_trajectories_per_pass_must_be_a_whole_number_from_one(per_pass):
+    """Finding: ``int(2.9)`` gave 2 trajectories without a message."""
+    with pytest.raises(ValueError, match="n_head_samples"):
+        _forecaster(per_pass=per_pass)
+
+
+@pytest.mark.parametrize(
+    "largest, ratio",
+    [
+        ({t: float("inf") for t in _TARGETS}, 1000.0),
+        ({t: float("nan") for t in _TARGETS}, 1000.0),
+        ({t: 0.0 for t in _TARGETS}, 1000.0),
+        ({t: -1.0 for t in _TARGETS}, 1000.0),
+        (_LARGEST, float("inf")),
+        (_LARGEST, 0.0),
+    ],
+)
+def test_a_limit_that_would_check_nothing_is_refused(largest, ratio):
+    """Finding: an infinite limit switched the check off without a message."""
+    with pytest.raises(ValueError, match="positive, finite"):
+        _forecaster(largest=largest, max_forecast_to_training_ratio=ratio)
+
+
+class _GateNotAProbability(_HandSet):
+    """From the second call on, one cell's gate is not a number."""
+
+    def forward(self, x, h):
+        out = super().forward(x, h)
+        if len(self.inputs) <= 1:
+            return out
+        cls = out.cls.clone()
+        cls[0, 1, 2, 3] = float("nan")
+        return out._replace(cls=cls)
+
+
+@pytest.mark.parametrize("composition", ["threshold_gate", "soft_gate", "self_zeroed"])
+@pytest.mark.parametrize("family", ["nb", "standard"])
+def test_a_gate_that_is_not_a_probability_stops_the_run(family, composition, caplog):
+    """Finding: under 'threshold_gate' a NaN gate dropped the cell (NaN >= threshold is False)
+    and delivered 0 deaths without an error; under 'soft_gate' torch raised a message of its own
+    that did not say where in the forecast."""
+    if family == "standard" and composition != "self_zeroed":
+        pytest.skip("a point body has no composition")
+    inference, model = _forecaster(
+        _GateNotAProbability(family),
+        passes=1,
+        per_pass=1,
+        months=3,
+        composition=composition,
+        largest=_LARGEST if family == "nb" else None,
+    )
+    with pytest.raises(RuntimeError, match="gate's probability") as raised:
+        inference.generate_posterior_samples(_history(months=1), origin=0)
+    message = str(raised.value)
+    for part in ("origin 0", "pass 0", "trajectory 0", "month 2", "channel 1, row 2, column 3"):
+        assert part in message, f"{part!r} is missing from: {message}"
+    assert message in caplog.text
+
+
+def test_the_mean_fed_back_by_the_diagnostic_must_be_finite():
+    """Finding: the diagnostic ``rollout_feedback='mean'`` fed back a mean that nothing checked."""
+    inference, _ = _forecaster(rollout_feedback="mean", passes=1, per_pass=1, months=3)
+    real = inference._family
+
+    class _MeanIsInfinite:
+        n_params = real.n_params
+        sample = staticmethod(real.sample)
+
+        @staticmethod
+        def mean(params):
+            return torch.full(params.shape[:-1], float("inf"))
+
+    inference._family = _MeanIsInfinite()
+    with pytest.raises(RuntimeError, match="rollout_feedback='mean'"):
+        inference.generate_posterior_samples(_history(), origin=2)
+
+
+def test_predict_and_the_whole_forecast_read_the_number_of_months_from_one_setting():
+    """Finding: ``predict`` read ``time_steps`` and ``generate_posterior_samples`` the length of
+    ``steps``. Both now read ``steps``."""
+    inference, _ = _forecaster(
+        _HandSet("standard"), months=4, passes=1, per_pass=1, time_steps=1, largest=None
+    )
+    values, gate = inference.predict(
+        _history().to_pytorch("cpu"), 2, 0, feature_names=list(_CHANNELS)
+    )
+    assert values.shape[0] == gate.shape[0] == 4

@@ -106,6 +106,7 @@ def test_two_distribution_bodies_of_the_same_width_are_told_apart(tmp_path):
         make_config(table),
         body="nll_softplus_nb",
         forecast_composition="soft_gate",
+        n_head_samples=1,
         transformations={"log1p": FEATURES},
     )
     run = train(table, tmp_path, config=config)
@@ -192,8 +193,14 @@ def _inference(distribution: str, feedback):
         "forecast_composition": "soft_gate" if distribution != "standard" else "self_zeroed",
         "gate_threshold": None,
         "rollout_feedback": feedback,
+        "max_forecast_to_training_ratio": 1000.0,
     }
-    return HydraNetInference(model, config, device="cpu")
+    return HydraNetInference(
+        model,
+        config,
+        device="cpu",
+        largest_training_values={"lr_sb": 1e9, "lr_ns": 1e9, "lr_os": 1e9},
+    )
 
 
 @pytest.mark.parametrize(

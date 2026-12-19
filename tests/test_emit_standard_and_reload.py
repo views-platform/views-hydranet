@@ -21,7 +21,9 @@ class _MockModel(nn.Module):
 
 
 def test_emit_standard_is_identity():
-    inf = HydraNetInference(_MockModel(), {"regression_targets": ["lr_ged_sb"]}, device="cpu")
+    inf = HydraNetInference(
+        _MockModel(), {"regression_targets": ["lr_ged_sb"], "torch_seed": 0}, device="cpu"
+    )
     reg = torch.tensor([[[[2.0]]]])
     assert torch.equal(inf._emit_magnitude(reg, torch.tensor([[[[0.5]]]])), reg)
 

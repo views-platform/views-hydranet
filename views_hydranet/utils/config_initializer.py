@@ -491,12 +491,38 @@ class HydraNetConfig(BaseModel):
 
     # 7. Sampling & Reproducibility
     total_lessons: int = Field(..., ge=1)
-    n_posterior_samples: int = Field(..., ge=1)
-    # K = per-cell head draws (aleatoric) for a sampleable distribution family (ADR-067 D×K).
-    # Legacy point heads keep K=1; K>1 requires a distribution family (see model validator).
-    n_head_samples: int = Field(default=1, ge=1)
+    n_posterior_samples: int = Field(
+        ...,
+        ge=1,
+        description=(
+            "How many passes one forecast makes. Each pass has its own dropout mask and reads "
+            "the history once. A forecast gives n_posterior_samples x n_head_samples "
+            "trajectories per origin (ADR-067)."
+        ),
+    )
+    # A distribution body must state it (see the model validator); a point body has one
+    # trajectory per pass and may leave it out.
+    n_head_samples: int = Field(
+        default=1,
+        ge=1,
+        description=(
+            "How many trajectories each pass gives, for a distribution body. A trajectory is "
+            "one drawn value per month, each month forecast from the drawn value of the month "
+            "before; the drawn values are what is delivered. Required for a distribution body. "
+            "A point body has no distribution to draw from and gives one trajectory per pass."
+        ),
+    )
     np_seed: int = Field(...)
-    torch_seed: int = Field(...)
+    torch_seed: int = Field(
+        ...,
+        ge=0,
+        lt=2**64,
+        description=(
+            "Names every random stream of training and of a forecast. A whole number from 0: "
+            "a forecast's streams are named by it together with the origin, the pass, the "
+            "trajectory and the month (utils.random_streams)."
+        ),
+    )
     # Sampling strategy (ADR-049): must be explicit — no hidden defaults.
     sampling_strategy: str = Field(...)
     sampling_alpha: float | None = Field(default=None)
@@ -1645,13 +1671,25 @@ class HydraNetConfig(BaseModel):
 
     @model_validator(mode="after")
     def validate_head_samples_family(self) -> "HydraNetConfig":
-        # ADR-067 (D×K): per-cell head draws (K = n_head_samples > 1) are only meaningful for a
-        # SAMPLEABLE distribution family. A legacy point head has no per-cell
+        # ADR-067 (D×K): several trajectories per pass (K = n_head_samples > 1) are only meaningful
+        # for a SAMPLEABLE distribution family. A legacy point head has no per-cell
         # sampler, so K>1 there would be silently ignored — RAISE. Single authority for "is this
         # sampleable?" is the registry's `family_names()` (torch-free), not a hardcoded list.
-        if self.n_head_samples > 1:
-            from views_hydranet.distributions import family_names
+        from views_hydranet.distributions import family_names
 
+        if (
+            self.body_distribution in family_names()
+            and "n_head_samples" not in self.model_fields_set
+        ):
+            err_msg = (
+                f"body='{self.body}' is a distribution body, so the config must state "
+                "n_head_samples: the number of trajectories each pass of a forecast gives. A "
+                "forecast has n_posterior_samples x n_head_samples trajectories per origin, and "
+                "neither number is assumed (views-hydranet#748)."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        if self.n_head_samples > 1:
             if self.body_distribution not in family_names():
                 err_msg = (
                     f"n_head_samples={self.n_head_samples} (>1) requires a sampleable "

@@ -1,28 +1,27 @@
 """S2 (#185, Epic #183) — characterization net: byte-exact snapshot of the CURRENT emit path.
 
-This pins today's behaviour of the two seams the forecast-composition refactor (S4, #187) will
-touch — ``_emit_magnitude`` (the point / AR-feedback path) and ``to_cube_samples`` (the D×K sample
-cube) — so S4 can prove it changed only what it meant to. Goldens fall into two categories:
+This pins the behaviour of the two seams the forecast-composition refactor (S4, #187) touched —
+``_emit_magnitude`` (the mean) and the draw (until 2026-12-19 ``to_cube_samples``, a second draw
+for the delivered cube; since story #787 ``_draw_month``, the one draw that is delivered and fed
+back). Goldens fall into two categories:
 
 * **PARITY-LOCKED** — the legacy head (standard)
   path. S4's composer is a *passthrough* for these, so they MUST stay byte-identical. These tests
   are the parity anchor S4/S6 assert against.
-* **nb PASSTHROUGH** — the ungated ``nb`` emit and ``nb`` sample cube under the default
-  ``self_zeroed`` composition. Post-S4 the composer passes these through unchanged (nb only gates
-  when the config opts into soft/threshold); the *gated* nb behaviour is pinned separately in
+* **nb PASSTHROUGH** — the ungated ``nb`` mean and ``nb`` draw under the ``self_zeroed``
+  composition. The composer passes these through unchanged (nb only gates when the config says
+  soft/threshold); the *gated* nb behaviour is pinned separately in
   ``tests/test_composition_wiring.py``.
 
-Seeded and deterministic (the S2 #121 generator gate). Values captured 2026-07-24, pre-S4 tree.
+Seeded and deterministic (the S2 #121 generator gate).
 """
 
 import math
 
-import numpy as np
 import torch
 import torch.nn as nn
 
 from views_hydranet.distributions import resolve_family
-from views_hydranet.distributions.sampling import to_cube_samples
 from views_hydranet.utils.hydranet_inference import HydraNetInference
 
 ATOL = 1e-5  # float32 emit vs float64 reference
@@ -40,7 +39,16 @@ class _MockModel(nn.Module):
 
 def _inf(output_distribution="standard", targets=("lr_ged_sb",)):
     model = _MockModel(output_distribution)
-    return HydraNetInference(model, {"regression_targets": list(targets)}, device="cpu")
+    config = {
+        "regression_targets": list(targets),
+        "torch_seed": 0,
+        "n_head_samples": 1,
+        "forecast_composition": "self_zeroed",  # stated: the forecast code has no fallback (#748)
+        "max_forecast_to_training_ratio": 1000.0,
+    }
+    return HydraNetInference(
+        model, config, device="cpu", largest_training_values={t: 1e9 for t in targets}
+    )
 
 
 def _activated_params(fam, t, h, w, n_reg, seed=0):
@@ -62,28 +70,15 @@ def test_emit_standard_identity_LOCKED():
     assert torch.equal(out, reg)  # standard = identity (log1p-space point already)
 
 
-def test_cube_generator_deterministic_LOCKED():
+def test_draw_generator_deterministic_LOCKED():
+    targets = ("a", "b", "c")
     fam = resolve_family("nb")
     params = _activated_params(fam, 2, 3, 3, 3, seed=1)
-    a = to_cube_samples(params, fam, 4, torch.Generator().manual_seed(5), 3)
-    b = to_cube_samples(params, fam, 4, torch.Generator().manual_seed(5), 3)
-    np.testing.assert_array_equal(a, b)  # same seed -> byte-identical (S2 #121 gate)
-
-
-def test_gate_cube_transform_LOCKED():
-    """The gate cube = sigmoid(cls) transposed [T,n_cls,H,W]->[T,H,W,n_cls] and repeated across K.
-
-    S4 composes the MAGNITUDE cube only; it must NOT touch this gate transform
-    (``hydranet_inference.py:692-695``). Pinned here as the exact numpy transform the emit applies.
-    """
-    prob = np.arange(1 * 2 * 2 * 2, dtype=np.float32).reshape(1, 2, 2, 2)  # [T, n_cls, H, W]
-    k = 3
-    thwc = prob.transpose(0, 2, 3, 1)
-    gate_cube = np.repeat(thwc[..., None], k, axis=-1)  # [T, H, W, n_cls, K]
-    assert gate_cube.shape == (1, 2, 2, 2, 3)
-    # every K-slice equals the transposed gate; the repeat adds no new information
-    for j in range(k):
-        np.testing.assert_array_equal(gate_cube[..., j], thwc)
+    gate = torch.ones(2, 3, 3, 3)
+    inf = _inf("nb", targets)
+    a, _ = inf._draw_month(params, gate, torch.Generator().manual_seed(5), context="test")
+    b, _ = inf._draw_month(params, gate, torch.Generator().manual_seed(5), context="test")
+    assert torch.equal(a, b)  # same stream -> byte-identical (S2 #121 gate)
 
 
 # ══════════════════════════════════════════════════════════════════════════════════════════════
@@ -99,27 +94,17 @@ def test_emit_nb_ungated_passthrough():
     assert torch.allclose(out, torch.tensor([[[[math.log1p(2.0)]]]]), atol=ATOL)
 
 
-def test_cube_nb_ungated_passthrough():
-    # nb sample cube with the default self_zeroed composition = the UNGATED body (passthrough).
-    # Gated cubes are covered by the composer/sampler suites; here we anchor passthrough.
+def test_draw_nb_ungated_passthrough():
+    # nb draw under self_zeroed = the UNGATED body (passthrough): exactly what the family draws
+    # from the same stream, whatever the gate says. Gated draws are covered by the composer
+    # suites; here we anchor passthrough.
     fam = resolve_family("nb")
-    params = _activated_params(fam, 1, 2, 2, 1, seed=0)
-    cube = to_cube_samples(params, fam, 3, torch.Generator().manual_seed(7), 1)
-    golden = np.array(
-        [
-            1.3862943649,
-            0.0,
-            1.0986123085,
-            0.0,
-            0.6931471825,
-            0.0,
-            0.0,
-            0.0,
-            0.6931471825,
-            0.0,
-            0.6931471825,
-            0.6931471825,
-        ],
-        dtype=np.float32,
-    ).reshape(1, 2, 2, 1, 3)
-    np.testing.assert_allclose(cube, golden, atol=ATOL)
+    params = _activated_params(fam, 1, 2, 2, 1, seed=0)  # [1, n_params, 2, 2]
+    gate = torch.zeros(1, 1, 2, 2)  # a gate of zero changes nothing under self_zeroed
+    delivered, fed_back = _inf("nb")._draw_month(
+        params, gate, torch.Generator().manual_seed(7), context="test"
+    )
+    body = fam.sample(params.permute(0, 2, 3, 1), 1, torch.Generator().manual_seed(7)).squeeze(-1)
+    assert torch.equal(delivered[:, 0], body)
+    assert (delivered > 0).any(), "the fixture drew only zeros, so it shows nothing"
+    assert torch.equal(fed_back, torch.log1p(delivered))

@@ -226,6 +226,7 @@ class TestSSExposureParityValidation:
         base = TestGreenConfigAcceptance()._base_config(
             body="nll_softplus_nb",
             forecast_composition="soft_gate",
+            n_head_samples=1,
             ss_schedule="linear",
             ss_warmup_lessons=5,
             ss_epsilon_max=0.25,

@@ -195,6 +195,9 @@ def valid_config_dict():
         "warmup_steps": 100,
         "total_lessons": 300,
         "n_posterior_samples": 10,
+        # Stated, because a distribution body must state it (story #787). One trajectory per
+        # pass is also the only value a point body accepts.
+        "n_head_samples": 1,
         "body": "mse_softplus_point",
         # ADR-082: required for a body that estimates its target.
         "max_forecast_to_training_ratio": 1000.0,

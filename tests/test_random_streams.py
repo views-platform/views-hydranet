@@ -133,3 +133,31 @@ def test_a_part_that_is_not_a_whole_number_from_zero_is_refused(bad):
 def test_an_unknown_purpose_is_refused():
     with pytest.raises(ValueError, match="purpose"):
         stream_state(42, **{**_KEY, "purpose": "something else"})
+
+
+# --- Added after the independent audit (story #787) ---------------------------------------------
+
+
+def test_a_route_that_does_not_reproduce_a_known_seed_stops_the_run(monkeypatch, caplog):
+    """Survivor: the proof inside the module could be removed. Here the state is 'written' by a
+    function that ignores the words; the module must notice and draw nothing."""
+    random_streams._where_the_words_are.cache_clear()
+    monkeypatch.setattr(
+        random_streams,
+        "_write_words",
+        lambda template, position, width, words: torch.Generator(device="cpu").manual_seed(0),
+    )
+    try:
+        with pytest.raises(RuntimeError, match="does not draw the numbers"):
+            stream(42, **_KEY)
+        assert "does not draw the numbers" in caplog.text
+    finally:
+        monkeypatch.undo()
+        random_streams._where_the_words_are.cache_clear()
+    assert _first_numbers(stream(42, **_KEY)) == _first_numbers(stream(42, **_KEY))
+
+
+def test_the_name_passes_through_128_bits():
+    """What "different names, different streams" rests on: numpy mixes a name into a pool of
+    four 32-bit words. If that ever shrank, names would collide far more often."""
+    assert np.random.SeedSequence([1, 2, 3]).pool_size * 32 == 128

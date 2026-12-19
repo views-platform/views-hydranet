@@ -7,7 +7,7 @@ the model to fake it — the **end-to-end bloom-bounded proof is owned by S6 (#1
 
 What a fast guard CAN protect is the fix's DEFINING INVARIANT: `rollout_feedback='sample'` feeds
 back a **sparse, in-distribution field** (a composition-aware family draw), NOT the dense emit-mean
-(the bloom driver). If `_sample_feedback` regresses to feeding the mean / raw params, the sparsity
+(the bloom driver). If `_draw_month` regresses to feeding the mean / raw params, the sparsity
 collapses and this guard fails.
 """
 
@@ -54,7 +54,13 @@ def _make_inf(output_distribution, composition, *, rollout_feedback="sample", ti
     }
     if composition == "threshold_gate":
         config["gate_threshold"] = 0.5
-    return HydraNetInference(model, config, device="cpu")
+    config["max_forecast_to_training_ratio"] = 1000.0
+    return HydraNetInference(
+        model,
+        config,
+        device="cpu",
+        largest_training_values={"lr_sb": 1e9, "lr_ns": 1e9, "lr_os": 1e9},
+    )
 
 
 def _sparse_params(fam, comp, *, b=1, h=8, w=8, n_reg=3):
@@ -90,7 +96,9 @@ def test_sample_feedback_field_is_sparser_than_mean(dist, comp):
     fam = resolve_family(dist)
     reg, gate = _sparse_params(fam, comp)
     gen = torch.Generator(device="cpu").manual_seed(7)
-    sample_fb = inf._sample_feedback(reg, gate, gen)  # composed draw, log1p [B, n_reg, H, W]
+    sample_fb = inf._draw_month(reg, gate, gen, context="test")[
+        1
+    ]  # composed draw, log1p [B, n_reg, H, W]
     mean_fb = inf._emit_magnitude(reg, gate)  # composed mean, log1p [B, n_reg, H, W]
     assert torch.isfinite(sample_fb).all() and torch.isfinite(mean_fb).all()
     zf_sample, zf_mean = _zero_fraction(sample_fb), _zero_fraction(mean_fb)
@@ -105,8 +113,8 @@ def test_sample_feedback_is_deterministic(dist, comp):
     inf = _make_inf(dist, comp)
     fam = resolve_family(dist)
     reg, gate = _sparse_params(fam, comp)
-    a = inf._sample_feedback(reg, gate, torch.Generator(device="cpu").manual_seed(7))
-    b = inf._sample_feedback(reg, gate, torch.Generator(device="cpu").manual_seed(7))
+    a = inf._draw_month(reg, gate, torch.Generator(device="cpu").manual_seed(7), context="test")[1]
+    b = inf._draw_month(reg, gate, torch.Generator(device="cpu").manual_seed(7), context="test")[1]
     assert torch.equal(a, b)
 
 

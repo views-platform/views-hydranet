@@ -16,7 +16,8 @@ The module is a drop-in replacement for ``nn.Dropout``:
   ADR-057 Decision 2a keeps training unchanged).
 * ``train()``, ``locked=True``  → the cached mask is reused across forwards
   (keyed by input shape) until ``reset()`` clears it (this is the inference
-  path, enabled per posterior sample).
+  path, reset once per pass of a forecast). ``reset(generator)`` names the stream the
+  next masks are drawn from.
 """
 
 import torch
@@ -45,11 +46,20 @@ class LockedDropout(nn.Module):
         self.locked = False
         # Masks are runtime state, keyed by (shape, device, dtype); never persisted.
         self._masks: dict[tuple, torch.Tensor] = {}
+        # The stream the next locked masks are drawn from; None is torch's global generator.
+        self._generator: torch.Generator | None = None
 
-    def reset(self) -> None:
-        """Clear cached masks. Call once per posterior sample so the next
-        sample's trajectory draws a fresh (but internally consistent) mask."""
+    def reset(self, generator: torch.Generator | None = None) -> None:
+        """Clear cached masks. Call once per pass, so the next pass draws a fresh mask that is
+        then held for all of its forwards.
+
+        ``generator`` is the stream the next masks are drawn from (a CPU generator). A forecast
+        gives every pass a stream of its own (``utils.random_streams``, views-hydranet#728), so
+        a mask depends on nothing else that drew random numbers before it. Without one, the mask
+        comes from torch's global generator, as it did for every caller until 2026-12-19.
+        """
         self._masks.clear()
+        self._generator = generator
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         # Identity in eval mode or when p == 0 (matches nn.Dropout semantics).
@@ -68,7 +78,12 @@ class LockedDropout(nn.Module):
         if mask is None:
             # Inverted dropout: scale kept units by 1/(1-p) so the expectation
             # is preserved (identical convention to nn.Dropout).
-            keep = (torch.rand_like(x) >= self.p).to(x.dtype)
+            if self._generator is None:
+                uniform = torch.rand_like(x)
+            else:
+                # Drawn on the CPU, where the stream lives, so the mask is the same on any device.
+                uniform = torch.rand(x.shape, generator=self._generator).to(x.device)
+            keep = (uniform >= self.p).to(x.dtype)
             mask = keep / (1.0 - self.p)
             self._masks[key] = mask
         return x * mask

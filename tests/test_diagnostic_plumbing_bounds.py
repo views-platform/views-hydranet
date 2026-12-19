@@ -244,7 +244,7 @@ class TestTheDumpIsSelfDescribing:
         inf.body_mean_dump_dir = str(tmp_path)
         mu = np.zeros((t, n_reg, h, w), dtype=np.float32)
         gate = np.zeros((t, h, w, n_cls), dtype=np.float32)
-        inf._dump_body_mean(mu, gate, origin=9, n_passes=4)
+        inf._dump_body_mean(mu, gate, origin=9, n_passes=4, n_trajectories_per_pass=2)
         return np.load(tmp_path / "bodymean_origin9.npz")
 
     def test_each_array_carries_its_own_layout(self, tmp_path):

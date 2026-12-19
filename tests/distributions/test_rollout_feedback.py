@@ -1,11 +1,11 @@
 """H-SAMPLE / EXP-2 (bloom dossier): the `rollout_feedback` config flag.
 
-`rollout_feedback` governs the autoregressive feedback copy. Default `None` = AUTO (ADR-070 / S4):
+`rollout_feedback` governs what is fed back each month. Default `None` = AUTO (ADR-070 / S4):
 resolves to `'sample'` for a registered family head (the C-113 bloom mitigation) and `'mean'` for a
-legacy head (byte-identical). `'sample'` feeds a seeded family draw; `'mean'` the emit-mean E[y]
-(`'teacher_forced'`, the real month-t input, was removed on 2026-11-20, #634). Only the fed-back
-copy changes; the scored cube is unchanged. Fail-loud on a bad value or `'sample'` without a
-registered family.
+legacy head. `'sample'` feeds back the month's draw, which is also the delivered value (story
+#787); `'mean'` feeds back the mean E[y] and is a diagnostic for a family head, refused by the
+config (`'teacher_forced'`, the real month-t input, was removed on 2026-11-20, #634). Fail-loud on
+a bad value or `'sample'` without a registered family.
 """
 
 from __future__ import annotations
@@ -25,7 +25,14 @@ from views_hydranet.utils.hydranet_inference import HydraNetInference  # noqa: E
 _FEATURES = ["lr_sb", "lr_ns", "lr_os", "by_sb", "by_ns", "by_os"]
 
 
-def _make_inf(output_distribution, *, rollout_feedback=None, time_steps=3):
+def _make_inf(
+    output_distribution,
+    *,
+    rollout_feedback=None,
+    time_steps=3,
+    composition="self_zeroed",
+    threshold=None,
+):
     torch.manual_seed(0)
     model = HydraBNUNet06_LSTM4(3, 16, 1, 0.0, output_distribution=output_distribution).float()
     config = {
@@ -37,12 +44,20 @@ def _make_inf(output_distribution, *, rollout_feedback=None, time_steps=3):
         "static_channels": [],
         "n_posterior_samples": 2,
         "n_head_samples": 1,
+        "forecast_composition": composition,
+        "gate_threshold": threshold,
+        "max_forecast_to_training_ratio": 1000.0,
         "np_seed": 42,
         "torch_seed": 1234,
     }
     if rollout_feedback is not None:
         config["rollout_feedback"] = rollout_feedback
-    return HydraNetInference(model, config, device="cpu")
+    return HydraNetInference(
+        model,
+        config,
+        device="cpu",
+        largest_training_values={"lr_sb": 1e9, "lr_ns": 1e9, "lr_os": 1e9},
+    )
 
 
 def _mock_handler(seq_len=6, h=8, w=8):
@@ -112,54 +127,23 @@ def test_rollout_feedback_sample_differs_from_mean():
     assert not np.array_equal(mag_mean, mag_samp)
 
 
-def test_rollout_feedback_t0_neutral_h1_distribution_identical():
-    """F-B2 / T=0-neutrality (05e; ADR-070 §3), at the distribution level.
-
-    The seed step emits h=1 BEFORE any feedback is computed — in ``predict()`` the h=1 params are
-    ``acc_params.append``-ed *before* ``_sample_feedback`` runs, and the feedback draw uses a
-    SEPARATE ``fb_gen`` (which never touches the global RNG). So at h=1 the emitted DISTRIBUTION is
-    byte-identical mean vs sample: the emit-mean E[y] (point forecast), the gate P(y>0), and the
-    activated params are all byte-unchanged. (The scored D×K cube is also byte-invariant after
-    the ADR-070 per-step sampler seeding — asserted in the STRICT test below.)
-    """
-    res = {}
-    for fb in ("mean", "sample"):
-        inf = _make_inf("nb", rollout_feedback=fb)
-        t = _mock_handler().to_pytorch("cpu")
-        mag, prob = inf.predict(t, origin=1, sample_idx=0, feature_names=_FEATURES)
-        par, _ = inf.predict(
-            t, origin=1, sample_idx=0, feature_names=_FEATURES, return_params=True
-        )
-        res[fb] = (mag, prob, par)
-    (mm, pm, am), (ms, ps, as_) = res["mean"], res["sample"]
-    assert np.array_equal(mm[0], ms[0]), "h=1 emit-mean differs mean vs sample → T=0 leak (F-B2)"
-    assert np.array_equal(pm[0], ps[0]), "h=1 gate differs mean vs sample → T=0 leak (F-B2)"
-    assert np.array_equal(am[0], as_[0]), "h=1 params differ mean vs sample → T=0 leak (F-B2)"
-    assert not np.array_equal(mm[1], ms[1])  # h>=2 DOES diverge (feedback works)
-
-
 @pytest.mark.parametrize(
     "composition,threshold",
     [("self_zeroed", None), ("soft_gate", None), ("threshold_gate", 0.5)],
 )
 def test_rollout_feedback_t0_neutral_h1_cube_byte_identical(composition, threshold):
-    """F-B2 STRICT (ADR-070): the SCORED h=1 D×K sample cube is byte-identical mean vs sample, for
-    EVERY deployable composition (self_zeroed / soft_gate / threshold_gate — the gated arms also
-    exercise ``compose_samples``' per-timestep Bernoulli).
+    """F-B2 STRICT (ADR-070): the delivered month-1 values and gate are byte-identical mean vs
+    sample, for EVERY composition (self_zeroed / soft_gate / threshold_gate — the gated arms also
+    exercise ``compose_samples``' Bernoulli).
 
-    The sampled ensemble the CRPS scores must also be feedback-invariant at T=0. This holds because
-    ``to_cube_samples`` seeds a per-``(pass_index, timestep)`` sub-generator (ADR-070 close-out):
-    timestep t=0's draws depend only on t=0 params + a seed carrying NO dependence on the later
-    params that feedback changes. Without it (one generator streamed across the 36-step rollout),
-    batched Gamma rejection couples h=1's draws to h≥2's params → the scored T=0 leaks. Regression
-    guard.
+    Month 1 is drawn before anything is fed back, from a stream named by the month, so it
+    depends on nothing that the feedback mode changes. Without a stream per month (one generator
+    streamed across the 36 months), batched Gamma rejection would couple a month's draws to
+    other months' numbers. Regression guard.
     """
 
     def _run(fb):
-        inf = _make_inf("nb", rollout_feedback=fb)
-        inf.config["forecast_composition"] = composition
-        if threshold is not None:
-            inf.config["gate_threshold"] = threshold
+        inf = _make_inf("nb", rollout_feedback=fb, composition=composition, threshold=threshold)
         return inf.generate_posterior_samples(_mock_handler(), origin=1)
 
     mag_m, prob_m = _run("mean")
@@ -173,7 +157,7 @@ def test_rollout_feedback_sample_is_deterministic():
     h = _mock_handler()
     a, _ = _make_inf("nb", rollout_feedback="sample").generate_posterior_samples(h, origin=1)
     b, _ = _make_inf("nb", rollout_feedback="sample").generate_posterior_samples(h, origin=1)
-    assert np.array_equal(a, b)  # seeded generator (torch_seed + pass idx) → reproducible
+    assert np.array_equal(a, b)  # named streams (utils.random_streams) → reproducible
 
 
 # ── teacher forcing is removed (#634) ────────────────────────────────────
@@ -191,11 +175,9 @@ def test_rollout_feedback_sample_composes_with_gate_soft():
     """nb + soft_gate: sample-feedback composes the draw with the gate (not the ungated native
     draw), so the mean/sample A/B isolates feedback content, not gated-vs-ungated."""
     h = _mock_handler()
-    inf = _make_inf("nb", rollout_feedback="sample")
-    inf.config["forecast_composition"] = "soft_gate"
+    inf = _make_inf("nb", rollout_feedback="sample", composition="soft_gate")
     mag_samp, _ = inf.generate_posterior_samples(h, origin=1)
-    inf_m = _make_inf("nb", rollout_feedback="mean")
-    inf_m.config["forecast_composition"] = "soft_gate"
+    inf_m = _make_inf("nb", rollout_feedback="mean", composition="soft_gate")
     mag_mean, _ = inf_m.generate_posterior_samples(h, origin=1)
     assert not np.array_equal(mag_mean, mag_samp)  # composed sample-feedback changes the path
 
@@ -208,9 +190,7 @@ def test_sample_feedback_threshold_gate_honors_tau():
     ADR-069 composition tests; this fills the one gap: τ honored in the sample path.)"""
     from views_hydranet.distributions import resolve_family
 
-    inf = _make_inf("nb", rollout_feedback="sample")
-    inf.config["forecast_composition"] = "threshold_gate"
-    inf.config["gate_threshold"] = 0.5
+    inf = _make_inf("nb", rollout_feedback="sample", composition="threshold_gate", threshold=0.5)
     fam = resolve_family("nb")
     npar = fam.n_params
     # small mu so kept-cell draws fire sometimes but stay modest
@@ -220,7 +200,8 @@ def test_sample_feedback_threshold_gate_honors_tau():
     gate = torch.full((1, 3, 8, 8), 0.8)
     gate[:, :, :4, :] = 0.2  # rows 0-3 below τ=0.5; rows 4-7 above
     gen = torch.Generator(device="cpu").manual_seed(3)
-    sample_fb = inf._sample_feedback(reg, gate, gen)  # [B, n_reg, H, W] log1p
+    delivered, sample_fb = inf._draw_month(reg, gate, gen, context="test")  # deaths, log1p
+    assert torch.equal(sample_fb, torch.log1p(delivered))
     mean_fb = inf._emit_magnitude(reg, gate)
     # τ honored + consistent: BOTH are exactly zero in the below-τ region
     assert (sample_fb[:, :, :4, :] == 0).all(), "sample-feedback did not zero cells below τ"

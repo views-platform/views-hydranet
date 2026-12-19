@@ -15,6 +15,10 @@ Two functions, used in this order:
 2. ``refuse_forecast_beyond`` is called by the orchestrator for every origin, after the
    inversion to the targets' own units, and again after the collapse over draws.
 
+A distribution body feeds back what it draws, so for it the rule is also applied earlier, to
+every drawn value before that value is fed back: ``largest_allowed_draws`` gives the limits once
+per run and ``refuse_draw_beyond`` looks at one month's draws (story #787).
+
 The factor is the configuration field ``max_forecast_to_training_ratio``. It is passed in by the
 caller and is not stored here.
 
@@ -207,4 +211,88 @@ def refuse_forecast_beyond(
 
         logger.error(err_msg)
 
+        raise RuntimeError(err_msg)
+
+
+def largest_allowed_draws(
+    largest_in_training: "dict[str, float] | None",
+    *,
+    ratio: "float | None",
+    targets: Sequence[str],
+) -> list[float]:
+    """The limit of ADR-082 for each target, in the order of ``targets``: ``ratio`` times the
+    largest training value. For a distribution body, whose draws are checked one month at a time.
+
+    Raises:
+        ValueError: a target has no largest training value, or there is no ratio. Without either
+            a draw would go unchecked, so nothing is forecast.
+    """
+    given = None if largest_in_training is None else sorted(largest_in_training)
+    if largest_in_training is None or set(largest_in_training) != set(targets):
+        err_msg = (
+            "A distribution body feeds back what it draws, so every regression target needs a "
+            f"largest training value to check each draw against (ADR-082). Targets: "
+            f"{list(targets)}; given: {given}."
+        )
+        logger.error(err_msg)
+        raise ValueError(err_msg)
+    if ratio is None:
+        err_msg = (
+            "A distribution body feeds back what it draws, and the config has no "
+            "max_forecast_to_training_ratio to check each draw against (ADR-082). Build the "
+            "config through HydraNetConfig, which requires it."
+        )
+        logger.error(err_msg)
+        raise ValueError(err_msg)
+    limits = [float(ratio) * float(largest_in_training[target]) for target in targets]
+    # `not (0 < x < inf)`, so that a NaN is refused too. An infinite limit would switch the
+    # check off without a word.
+    if not all(0.0 < limit < float("inf") for limit in limits):
+        err_msg = (
+            "The largest value a draw may have must be a positive, finite number for every "
+            f"regression target (ADR-082). Got {dict(zip(targets, limits))} from "
+            f"max_forecast_to_training_ratio={ratio!r} and largest training values "
+            f"{dict(largest_in_training)}."
+        )
+        logger.error(err_msg)
+        raise ValueError(err_msg)
+    return limits
+
+
+def refuse_draw_beyond(
+    draws: "torch.Tensor",
+    *,
+    largest_allowed: Sequence[float],
+    targets: Sequence[str],
+    context: str,
+) -> None:
+    """Stop the run if a drawn value is above its target's limit. ``draws`` is not changed.
+
+    Args:
+        draws: one month's drawn values in the targets' own units,
+            ``[batch, target, row, column]``.
+        largest_allowed: from ``largest_allowed_draws``, one limit per target.
+        targets: the regression targets, in the order of the second axis of ``draws``.
+        context: which origin, pass, trajectory and month, for the log and the error.
+
+    Raises:
+        RuntimeError: a drawn value is above its limit.
+    """
+    # One number per target, compared as Python floats: comparing in float32 would round the
+    # limit, and `ratio * largest` can lie above float32's range.
+    largest_drawn = draws.amax(dim=(0, 2, 3)).tolist()
+    for j, target in enumerate(targets):
+        if largest_drawn[j] <= largest_allowed[j]:
+            continue
+        over = ~(draws[:, j].double() <= largest_allowed[j])  # so that a NaN is refused too
+        _, row, column = over.nonzero()[0].tolist()
+        err_msg = (
+            f"[FATAL] {context}: a drawn value is beyond what the training data supports "
+            f"(ADR-082). {target}: {draws[:, j][over][0].item():.6g} at row {row}, column "
+            f"{column} of the grid, and {int(over.sum())} of {over.numel()} cells are above the "
+            f"limit of {largest_allowed[j]:.6g} (max_forecast_to_training_ratio times the "
+            "largest training value). A model that draws such values has diverged. The value is "
+            "not fed back; nothing is bounded or replaced; the run stops."
+        )
+        logger.error(err_msg)
         raise RuntimeError(err_msg)

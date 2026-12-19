@@ -236,11 +236,19 @@ def _corr_run(*, length_scale, rollout_feedback="sample", composition="soft_gate
     cfg = _cfg()
     cfg["rollout_feedback"] = rollout_feedback
     cfg["forecast_composition"] = composition
+    cfg["n_head_samples"] = 1
+    cfg["max_forecast_to_training_ratio"] = 1000.0
     model = _RecordingModel()
     # rollout_feedback='sample' requires a registered family; the default 'standard' has none and
     # would raise before the guard under test is reached. Read off the MODEL, not the config.
     model.output_distribution = "nb"
-    return HydraNetInference(model, cfg, device="cpu", feedback_length_scale=length_scale)
+    return HydraNetInference(
+        model,
+        cfg,
+        device="cpu",
+        feedback_length_scale=length_scale,
+        largest_training_values={"feat": 1e9},
+    )
 
 
 @pytest.mark.parametrize(
@@ -254,7 +262,7 @@ def _corr_run(*, length_scale, rollout_feedback="sample", composition="soft_gate
 def test_a_length_scale_that_cannot_bite_raises_instead_of_running_the_control(
     rollout_feedback, composition
 ):
-    """The copula lives on ONE branch of ``_sample_feedback``. Everywhere else a run launched with
+    """The copula lives on ONE branch of ``_draw_month``. Everywhere else a run launched with
     ``--length-scale 3.0`` executes the independent-Bernoulli control end to end and would report
     "correlated sampling is NULL" — a null manufactured by the harness rather than measured.
 

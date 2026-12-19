@@ -35,12 +35,20 @@ class BodyName:
     size is not a count, and inverting it (``expm1``) overflows float32 above ~88.7 to ``+inf``
     (views-models#729, smoke run 1: 37-44% of cells). Its score is emitted as it is (ADR-081,
     amendment 2026-12-04). Declared per row, never derived, so a new row has to state it.
+
+    ``forecast_in_target_units`` says whether the forecast loop hands over its values in the
+    target's own units (deaths). A distribution body does: each value is a draw, kept as drawn
+    and fed back, so it is never converted to log1p and back (views-hydranet#723, #730; a drawn
+    25 was delivered as 24.999998). Such a forecast is not inverted afterwards. A point body's
+    values are in the model's space, and are inverted if they estimate the target. Declared per
+    row as well (ADR-081, amendment 2026-12-19).
     """
 
     value: str
     distribution: str
     loss_name: str | None
     output_estimates_target: bool
+    forecast_in_target_units: bool
 
     @property
     def has_distribution(self) -> bool:
@@ -52,9 +60,19 @@ class BodyName:
 BODY_NAMES: dict[str, BodyName] = {
     row.value: row
     for row in (
-        BodyName("mse_softplus_point", "standard", "mse", output_estimates_target=True),
         BodyName(
-            "listwise_softplus_point", "standard", "listwise_level", output_estimates_target=False
+            "mse_softplus_point",
+            "standard",
+            "mse",
+            output_estimates_target=True,
+            forecast_in_target_units=False,
+        ),
+        BodyName(
+            "listwise_softplus_point",
+            "standard",
+            "listwise_level",
+            output_estimates_target=False,
+            forecast_in_target_units=False,
         ),
         # Added 2026-12-03 (owner, views-models#729): the ranking loss with each rating level
         # weighted by its level number r (about log2(1 + deaths)) instead of 2^r - 1 (about the
@@ -65,10 +83,29 @@ BODY_NAMES: dict[str, BodyName] = {
             "standard",
             "listwise_level_loggain",
             output_estimates_target=False,
+            forecast_in_target_units=False,
         ),
-        BodyName("nll_softplus_nb", "nb", None, output_estimates_target=True),
-        BodyName("nll_softplus_truncated_nb", "truncated_nb", None, output_estimates_target=True),
-        BodyName("nll_softplus_mixture_nb", "mixture_nb", None, output_estimates_target=True),
+        BodyName(
+            "nll_softplus_nb",
+            "nb",
+            None,
+            output_estimates_target=True,
+            forecast_in_target_units=True,
+        ),
+        BodyName(
+            "nll_softplus_truncated_nb",
+            "truncated_nb",
+            None,
+            output_estimates_target=True,
+            forecast_in_target_units=True,
+        ),
+        BodyName(
+            "nll_softplus_mixture_nb",
+            "mixture_nb",
+            None,
+            output_estimates_target=True,
+            forecast_in_target_units=True,
+        ),
     )
 }
 

@@ -11,6 +11,7 @@ the bug** (dropping the variance renormalisation) to prove the guard can fail.
 
 import math
 
+import numpy as np
 import pytest
 import torch
 
@@ -196,22 +197,41 @@ def test_erf_based_normal_cdf_matches_the_reference():
     assert torch.allclose(phi, expected, atol=1e-4)
 
 
-def test_the_scored_cube_path_does_not_use_the_correlated_sampler():
+def test_the_delivered_values_do_not_use_the_correlated_sampler():
     """The diagnostic must touch the FEEDBACK only.
 
-    `compose_samples` is called from two places: `_sample_feedback` (what the model consumes) and
-    `to_cube_samples` (what the ruler scores). Correlating the scored cube as well would mean any
-    improvement is partly the metric being handed a prettier object rather than the model behaving
-    differently — a confound that would invalidate the whole arm.
+    A forecast month is drawn once (`HydraNetInference._draw_month`). With a correlation length
+    the gate of the FED-BACK value is drawn with a spatial correlation; the DELIVERED value keeps
+    the independent gate. Correlating what is scored as well would mean any improvement is partly
+    the metric being handed a prettier object rather than the model behaving differently — a
+    confound that would invalidate the whole arm.
+
+    So month 1, whose numbers do not depend on any feedback, is delivered identically with and
+    without the correlation length, while what is fed back from it differs.
     """
     from pathlib import Path
 
-    sampling = (
-        Path(__file__).parent.parent / "views_hydranet" / "distributions" / "sampling.py"
-    ).read_text()
-    assert "correlated_bernoulli" not in sampling, (
-        "the scored-cube sampler must stay independent; correlating it confounds the experiment"
-    )
+    from tests.test_delivered_trajectory import _LARGEST, _config, _HandSet, _history
+    from views_hydranet.utils.hydranet_inference import HydraNetInference
+
+    def run(length_scale):
+        model = _HandSet()
+        inference = HydraNetInference(
+            model,
+            _config(passes=1, per_pass=1, months=3, composition="soft_gate"),
+            device="cpu",
+            largest_training_values=_LARGEST,
+            feedback_length_scale=length_scale,
+        )
+        deaths, _ = inference.generate_posterior_samples(_history(), origin=2)
+        return deaths, model.inputs[3]  # the input made from month 1
+
+    plain, plain_fed = run(None)
+    correlated, correlated_fed = run(3.0)
+    assert (plain[0] > 0).any()
+    assert np.array_equal(plain[0], correlated[0]), "the delivered month 1 used another gate"
+    assert not torch.equal(plain_fed, correlated_fed), "the correlation length changed nothing"
+
     composition = (
         Path(__file__).parent.parent / "views_hydranet" / "distributions" / "composition.py"
     ).read_text()
