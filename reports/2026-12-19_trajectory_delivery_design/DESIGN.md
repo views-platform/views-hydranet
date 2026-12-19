@@ -154,6 +154,26 @@ Changed on purpose and to be said in the release notes: the origin becomes part 
 every origin of an evaluation uses the same random numbers (accepted earlier for the delivered
 draws). With the origin in the key, forecasts from different origins are independent draws.
 
+**Correction of 2026-12-19, found while building (story #787).** The paragraph on random
+streams above is not enough as it stands. torch's CPU generator reads only the low 32 bits of a
+seed (measured on torch 2.6.0: the seeds 1, 1 + 2^32 and 1 + 2^40 give the same numbers). A
+`SeedSequence` key turned into one seed for `manual_seed` therefore names one of 2^32 streams,
+and among the 113,100 streams of an experiment (15 models, 13 origins, 16 trajectories, 36
+months) about 1.5 pairs would be one and the same stream. A test with 35,520 names found such a
+pair. The build instead lets `SeedSequence` give the generator's full state (624 words) and
+writes it into the torch generator. torch documents the calls that read and write a generator's
+state but not what the state looks like inside, so the code finds the words by looking for those
+torch wrote for a known seed, proves the route on a second known seed, and stops if either step
+fails.
+
+Two more things the build found that this page did not name:
+
+- The number of forecast months was read in two places (`time_steps` and the length of `steps`).
+  Where they disagree, the old code copied month 1 into every month without an error. A pass now
+  takes the number from the array it fills.
+- About 30 test files pinned the two-step delivery, the old seed formula or a fallback, not
+  about ten.
+
 **Whole numbers (#730).** The delivered cube of a distribution body holds deaths, not log1p of
 deaths, and is not converted afterwards. A drawn 25 is delivered as 25. float32 holds every whole
 number up to 16,777,216 exactly, and above that every float32 is still a whole number. The value
