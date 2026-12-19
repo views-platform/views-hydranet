@@ -126,6 +126,26 @@ Sixteen real trajectories cost about what sixteen delivered draws cost today, be
 extra network runs per trajectory replace the second drawing step. A new pass costs about 40 s; a
 further trajectory in a pass costs about 9 s.
 
+**Correction of 2026-12-19, measured after the build (story #787).** The estimate above (4.5
+minutes against 4.6 for 4 x 4 trajectories) is too kind to the new design by a little, and by
+more on a slow GPU. What the build shows:
+
+- The amount of drawing is the same as before: 144 single draws per pass, against 36 single and
+  36 four-fold draws. Measured: a single draw 0.20 s, a four-fold draw 0.65 s.
+- The network is called 144 times per pass in the forecast months, against 36 before. That is
+  108 more calls per pass, and their cost depends on the GPU: 0.07 s per call on this laptop's
+  GPU when it is cool, 0.41 s on the same GPU when it throttles (both measured 2026-12-19).
+- Whole runs of the same code on this laptop took between 197 s and 345 s depending on the state
+  of the GPU, so whole runs of the old and the new code cannot be compared here. A comparison
+  quoted earlier in the pull request (231 s against 232 s) was taken on a throttling GPU and is
+  withdrawn.
+- Estimated from the parts, per origin with a history of 440 months: 4.7 minutes against 4.3 at
+  0.07 s per call (9% more). With 64 trajectories (4 x 16): about 12.6 minutes.
+- GPU memory peak, measured: 1.15 GiB, against 2.08 GiB for the code before.
+
+Not measured: a pod. A faster GPU makes the 108 extra calls cheaper, so the difference there
+should be smaller than on the laptop.
+
 ## 6. What the two numbers mean
 
 - `n_posterior_samples` (D): how many dropout masks. Trajectories of different passes come from
