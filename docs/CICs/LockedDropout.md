@@ -6,6 +6,8 @@
 **Related ADRs:** ADR-057 (variational / consistent-mask dropout for autoregressive stability), ADR-059 (predictive
 uncertainty representation); register C-113 (autoregressive runaway), C-128 (locked-mask posterior calibration)
 
+> **Amended 2026-12-19 (story #787):** `reset(generator=None)` takes the stream the next locked masks are drawn from (a CPU generator; the mask is drawn on the CPU and moved to the input's device, so it is the same on any device). A forecast gives every pass a stream of its own (`utils/random_streams.py`, views-hydranet#728), so a mask no longer depends on what else drew from torch's global generator before it. Without a generator the mask comes from the global generator, as before. Line numbers below that point into the code are from before this change.
+
 ---
 
 ## 1. Purpose
@@ -90,10 +92,11 @@ per-step white noise that standard `nn.Dropout` injects — and that the free-ru
   the 15 call sites `:560-677`).
 - Locking is orchestrated by the model, not the module: `set_locked_dropout(enabled)` flips `locked` and puts only the
   dropout submodules into train mode (BatchNorm running stats and the `reg_latent` path untouched), iterating
-  `self.modules()` (`HydraBNrecurrentUnet_06_LSTM4.py:687-701`); `reset_locked_dropout()` clears every site's mask
-  (`:703-709`).
+  `self.modules()`; `reset_locked_dropout(generator)` clears every site's mask and hands every site the stream
+  the next masks are drawn from.
 - Inference (`HydraNetInference`) enables locking once at init (`hydranet_inference.py:130-131`) and calls
-  `reset_locked_dropout()` once per posterior sample before its roll-forward (`hydranet_inference.py:396-401`).
+  `reset_locked_dropout(generator)` once per pass (`HydraNetInference._run_pass`), with a stream named by the seed,
+  the origin and the pass. The mask is then held over the pass's history and every trajectory of the pass.
 - Depends only on `torch` / `torch.nn.functional` (`locked_dropout.py:22-24`); treats the caller's rollout loop as opaque.
 
 ---
@@ -103,7 +106,7 @@ per-step white noise that standard `nn.Dropout` injects — and that the free-ru
 - **Training (unlocked, default):** construct `LockedDropout(p)`, leave `locked=False`, call in `train()` — behaves as
   `nn.Dropout` with a fresh mask per forward (`test_locked_dropout.py:47-52,167-176`).
 - **MC-dropout inference:** `model.set_locked_dropout(True)` locks all sites; repeated forwards on the same `(x, h)`
-  reproduce within a sample; `model.reset_locked_dropout()` between samples draws a fresh mask
+  reproduce within a pass; `model.reset_locked_dropout(generator)` between passes draws a fresh mask
   (`test_locked_dropout.py:148-165`).
 
 ---

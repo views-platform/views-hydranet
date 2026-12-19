@@ -34,6 +34,12 @@ and a completely different arm, and it would need its own experiment.
 ⇒ So: a built switch, one arm measured and declined, and a live direction. Nothing here is a
 decision to adopt, and nothing here forecloses the axis.
 
+**Amended 2026-12-19 (story #787):** a forecast month is now drawn once, and that draw is both
+delivered and fed back (`HydraNetInference._draw_month`). Under `emit_distribution` the one draw
+comes from the emitted family, so the delivered value and the fed-back value cannot follow
+different families. The open question of #433 (whether feeding back a draw of the emitted family
+is right for a body trained on another) is unchanged.
+
 ---
 
 ## 0. ⛔ VERDICT (2026-10-22) — read this before §1

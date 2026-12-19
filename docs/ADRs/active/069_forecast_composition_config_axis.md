@@ -7,6 +7,18 @@
 **Informed:** HydraNet maintainers
 **Epic:** #183 · **Reconciles:** ADR-066 (withdrawn) · **Builds on:** ADR-067 (family subsystem), ADR-068 (arm names)
 
+## Amendment 2026-12-19 (story #787; views-hydranet#723, #748)
+
+- The gate is applied once per month of a trajectory, to the draw that is both delivered and fed
+  back (`HydraNetInference._draw_month`). Until 2026-12-19 it was applied twice: once to the
+  fed-back draw and once, with other random numbers, to the delivered draws.
+- From month 2 on each trajectory has its own gate probabilities, because they depend on what
+  that trajectory fed back. The delivered gate cube holds them per trajectory; it is no longer one
+  probability per pass copied K times.
+- The forecast code no longer falls back to `self_zeroed` when a config dict has no
+  `forecast_composition`. A distribution body without it is refused when the forecast object is
+  built. (The training engine still reads it with that fallback in two places; tracked on #748.)
+
 ## Summary (read this first — self-contained)
 
 A HydraNet forecast for a map cell is built from a **body** (how many deaths if any) and — for a

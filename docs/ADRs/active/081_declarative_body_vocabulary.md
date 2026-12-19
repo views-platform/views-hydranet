@@ -9,6 +9,21 @@ and parked that day; re-read against ADR-079 (the definition of a body) and pick
 
 ---
 
+## Amendment 2026-12-19 (story #787) — each body declares the units of its forecast
+
+Each row of the vocabulary now also declares `forecast_in_target_units`: whether the forecast loop
+hands over the body's values in the target's own units (deaths).
+
+| `body` | `output_estimates_target` | `forecast_in_target_units` |
+|---|---|---|
+| `mse_softplus_point` | yes | no: the model's space, inverted to counts afterwards |
+| `listwise_softplus_point`, `listwise_loggain_softplus_point` | no | no: a score, delivered as it is |
+| `nll_softplus_nb`, `nll_softplus_truncated_nb`, `nll_softplus_mixture_nb` | yes | yes: deaths, the values that were drawn and fed back; not inverted |
+
+Why a declared property and not a rule derived from "has a distribution": a new row has to state
+it, as it has to state `output_estimates_target`. The orchestrator compares the declaration with
+what the model's forecast loop reports and refuses a config and a model that disagree.
+
 ## Amendment 2026-11-20 (#633) — what changed before this ADR was implemented
 
 *What this section gives you: the facts that moved between acceptance and implementation, and the
