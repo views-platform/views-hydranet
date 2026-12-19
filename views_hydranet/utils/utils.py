@@ -178,8 +178,35 @@ def choose_loss(
     return (criterion_reg, criterion_class, multitaskloss_instance)
 
 
+#: The names `scheduler` accepts (#729, #785). Anything else is refused, here and in the config.
+SCHEDULER_NAMES = ("WarmupDecay", "none")
+
+
 def choose_scheduler(config: dict[str, Any], unet: nn.Module) -> tuple[torch.optim.Optimizer, Any]:
-    """Factory for learning rate schedulers."""
+    """Build the optimizer and what sets its learning rate.
+
+    ``WarmupDecay``: the rate of the network's weights in lesson k is
+    ``d**-0.5 * min(k**-0.5, k * warmup_steps**-1.5)`` with
+    ``d = window_dim**2 * input_channels``. ``learning_rate`` plays no part in it; it is only the
+    rate of the loss balancer's own parameters, which ``make()`` adds to the optimizer afterwards
+    when they are trained.
+
+    ``none``: no scheduler; every lesson runs at ``learning_rate``.
+
+    Any other name raises. Until #785 an unknown name meant "no scheduler", so a misspelt
+    ``WarmupDecay`` trained at a constant ``learning_rate`` without a word, and ``plateau`` built
+    a scheduler that crashed at the end of the first lesson.
+    """
+    name = config["scheduler"]
+    if name not in SCHEDULER_NAMES:
+        err_msg = (
+            f"scheduler={name!r} is not a scheduler of this package. Expected one of "
+            f"{list(SCHEDULER_NAMES)}: 'WarmupDecay' (the rate follows window_dim, "
+            "input_channels and warmup_steps) or 'none' (the rate is learning_rate throughout)."
+        )
+        logger.error(err_msg)
+        raise ValueError(err_msg)
+
     optimizer = torch.optim.AdamW(
         unet.parameters(),
         lr=config["learning_rate"],
@@ -187,15 +214,12 @@ def choose_scheduler(config: dict[str, Any], unet: nn.Module) -> tuple[torch.opt
         weight_decay=config["weight_decay"],
     )
 
-    if config["scheduler"] == "WarmupDecay":
+    scheduler = None
+    if name == "WarmupDecay":
         d = config["window_dim"] * config["window_dim"] * config["input_channels"]
         scheduler = WarmupDecayLearningRateScheduler(
             optimizer, d=d, warmup_steps=config["warmup_steps"]
         )
-    elif config["scheduler"] == "plateau":
-        scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer)
-    else:
-        scheduler = None
 
     return (optimizer, scheduler)
 

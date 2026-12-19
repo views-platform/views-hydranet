@@ -20,7 +20,7 @@ class TestGreenMultiTaskBalancerInOptimizer:
         "weight_init": "xavier_norm",
         "learning_rate": 0.001,
         "weight_decay": 0.1,
-        "scheduler": "plateau",
+        "scheduler": "none",
         "warmup_steps": 5,
         "window_dim": 4,
         "body": "mse_softplus_point",

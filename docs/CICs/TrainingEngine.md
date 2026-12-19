@@ -128,6 +128,11 @@ types (module docstring `training_engine.py:1`).
   composition Bernoulli), seedable via the `generator` argument (`:218`, `:228`, C-261).
 - **`training_loop`** returns a diagnostic summary dict (`final_loss`, `min_loss`, `max_loss`,
   `max_raw_grad_norm`, `loss_history`, `weight_norms`, `learning_rate`) (`training_engine.py:1109-1117`).
+  The summary's `learning_rate` is the rate of the network's weights after the last lesson, read
+  from the optimizer, not the config's field. Since #785 the loop also logs that rate at the
+  start of every lesson, with what set it (the class of the scheduler object it was handed, or `learning_rate` when there is none): under
+  `WarmupDecay` the config's `learning_rate` is not the rate of the weights (see
+  `HydraNetConfig.md`).
   Side effects: mutates `model` weights (optimizer steps, `:1032`) and BN running stats
   (`_recalibrate_bn`, `:1090`); emits wandb per-lesson metrics when a run is active
   (`:1040-1067`); optional trajectory CSV (`:900-915`, `:1011-1024`); optional `bn_recal_from`

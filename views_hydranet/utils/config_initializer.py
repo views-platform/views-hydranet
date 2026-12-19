@@ -268,10 +268,28 @@ class HydraNetConfig(BaseModel):
     weight_init: str = Field(...)
 
     # 5. Optimization
-    learning_rate: float = Field(..., gt=0.0)
+    learning_rate: float = Field(
+        ...,
+        gt=0.0,
+        description=(
+            "With scheduler 'none': the learning rate, in every lesson. With scheduler "
+            "'WarmupDecay': NOT the learning rate of the network's weights, which the scheduler "
+            "sets by itself; it is then only the rate of the loss balancer's own parameters, and "
+            "of nothing at all when freeze_multitask_balancer is on."
+        ),
+    )
     weight_decay: float = Field(..., ge=0.0)
     windows_per_lesson: int = Field(..., ge=1)
-    scheduler: str = Field(...)
+    scheduler: str = Field(
+        ...,
+        description=(
+            "What sets the learning rate. 'WarmupDecay': in lesson k the rate of the network's "
+            "weights is d**-0.5 * min(k**-0.5, k * warmup_steps**-1.5), with "
+            "d = window_dim**2 * input_channels; it rises until lesson warmup_steps and falls "
+            "after it, and learning_rate plays no part. 'none': the rate is learning_rate in "
+            "every lesson. No other name is accepted."
+        ),
+    )
     warmup_steps: int = Field(..., ge=1)
     clip_grad_norm: bool = Field(...)
     clip_grad_max_norm: float = Field(
@@ -903,6 +921,23 @@ class HydraNetConfig(BaseModel):
         if v not in valid:
             prefix = "'run_type' is required." if v.startswith("__MISSING_") else f"run_type='{v}'"
             err_msg = f"{prefix} Valid options: {valid}"
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        return v
+
+    @field_validator("scheduler")
+    @classmethod
+    def validate_scheduler(cls, v: str) -> str:
+        """Only the two names `choose_scheduler` builds (#729, #785)."""
+        from views_hydranet.utils.utils import SCHEDULER_NAMES
+
+        if v not in SCHEDULER_NAMES:
+            err_msg = (
+                f"scheduler={v!r} is not valid. Expected one of {list(SCHEDULER_NAMES)}: "
+                "'WarmupDecay' (the rate "
+                "follows window_dim, input_channels and warmup_steps) or 'none' (the rate is "
+                "learning_rate throughout)."
+            )
             logger.error(err_msg)
             raise ValueError(err_msg)
         return v
