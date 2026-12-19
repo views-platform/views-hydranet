@@ -24,16 +24,23 @@ def lam(a):
 def a_from_ratio(r, iters=60):
     """Solve a + lam(a) = r for a, r > 0.  (tau/s = m/s + lam(m/s); the left side is increasing in a.)
 
-    Safeguarded Newton: the function is increasing and convex in a, so Newton from the right of the
-    root comes down monotonically. Start at a = r (right of the root because lam > 0)."""
+    r >= 0.03: Newton from a = r. The function is increasing and convex in a, so Newton from the
+    right of the root comes down monotonically.
+    r < 0.03 (a below about -33): the slope 1 - lam*(a + lam) is a difference of two numbers that
+    agree to 1 part in 1,000 or better, and Newton loses it (found by the review of 2026-12-19: NaN
+    at r = 1e-4). There a + lam(a) = 1/t - 2/t^3 + O(t^-5) with t = -a, so t = 1/r - 2r, with a
+    relative error below 1e-5.
+    """
     r = np.asarray(r, float)
-    a = r.copy()
+    small = r < 0.03
+    a = np.where(small, 0.03, r)
+    target = np.where(small, 0.03, r)
     for _ in range(iters):
         la = lam(a)
-        g = a + la - r
+        g = a + la - target
         dg = 1.0 - la * (a + la)
         a = a - g / np.maximum(dg, 1e-300)
-    return a
+    return np.where(small, -(1.0 / np.maximum(r, 1e-300) - 2.0 * r), a)
 
 
 def log_interval_T(y, m, s):

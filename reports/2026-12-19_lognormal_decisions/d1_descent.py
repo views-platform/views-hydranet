@@ -25,7 +25,11 @@ Prediction, written before running: at 5,000 steps m_s is below 0.9 in the 10 la
 review saw 0.77 for one pair of numbers); tau_s and tau_c are within 10% there at 5,000 steps; all
 three are within 10% at 20,000; tau_one_s never gets within 10% in the 10 largest cells.
 
-Usage: python d1_descent.py <cells.npz> <out.csv>
+Second run, after the review of 2026-12-19: the same with the truth of the FLEXIBLE fit to
+state-based deaths (`results/d1_flexible_numbers.json`), where cells with no recent deaths have
+m = -7.6 and s = 3.1, that is, where m and s are tied most strongly. Only m_s and tau_s.
+
+Usage: python d1_descent.py <cells.npz> <out.csv> [flexible]
 """
 
 import sys
@@ -59,16 +63,21 @@ def lam_t(a):
 
 
 def a_from_ratio_t(r):
-    """Solve a + lam(a) = r. Newton without a graph, then one step that carries the gradient."""
+    """Solve a + lam(a) = r. Newton without a graph, then one step that carries the gradient.
+    Below r = 0.03 the series of `lognormal_np.a_from_ratio` (differentiable as written)."""
+    small = r < 0.03
+    rs = torch.where(small, torch.full_like(r, 0.03), r)
     with torch.no_grad():
-        a = r.clone()
+        a = rs.clone()
         for _ in range(60):
             la = lam_t(a)
-            a = a - (a + la - r) / (1.0 - la * (a + la)).clamp_min(1e-300)
+            a = a - (a + la - rs) / (1.0 - la * (a + la)).clamp_min(1e-300)
         la = lam_t(a)
         slope = (1.0 - la * (a + la)).clamp_min(1e-300)
         resid = a + la
-    return a - (resid - r) / slope
+    newton = a - (resid - rs) / slope
+    rr = torch.where(small, r, torch.ones_like(r))
+    return torch.where(small, -(1.0 / rr - 2.0 * rr), newton)
 
 
 def inv_sp(v):
@@ -106,25 +115,35 @@ class Net(torch.nn.Module):
         return s * a_from_ratio_t(tau / s), s
 
 
-def main(cache, out):
+def truth_of(which, x):
+    """(m, s) of the truth at x (numpy in, numpy out)."""
+    if which == "straight":
+        return TRUTH[0] + TRUTH[1] * x, np.exp(TRUTH[2] + TRUTH[3] * x)
+    import json
+
+    from d1_outputs_on_recorded_data import to_ms
+
+    num = json.loads((Path(__file__).parent / "results" / "d1_flexible_numbers.json").read_text())
+    return to_ms("reference", np.array(num["state-based"]["reference"]), x)
+
+
+def main(cache, out, which="straight", choices=("m_s", "tau_s", "tau_c", "tau_one_s")):
     d = cells.load(cache)["state-based"]
     d = d[d.month <= cells.FIT[1]]
     x = torch.tensor(d.x.to_numpy())
     group = d.group.to_numpy(int)
-    m_true, s_true = TRUTH[0] + TRUTH[1] * x, torch.exp(TRUTH[2] + TRUTH[3] * x)
+    m_true, s_true = (torch.tensor(v) for v in truth_of(which, x.numpy()))
     g = torch.Generator().manual_seed(20261219)
     y = torch.floor(L.stable_sample_A(m_true, s_true, 1, generator=g)[:, 0])
     xg = np.unique(np.round(x.numpy(), 2))
     idx = np.searchsorted(xg, np.round(x.numpy(), 2))
-    tm, tsf = ln.mean_and_sf(
-        "T", TRUTH[0] + TRUTH[1] * xg, np.exp(TRUTH[2] + TRUTH[3] * xg), ts=(1000,)
-    )
+    tm, tsf = ln.mean_and_sf("T", *truth_of(which, xg), ts=(1000,))
     print(
         f"made-up data: {len(y):,} cell-months; share with 1 death {float((y == 1).double().mean()):.2f}; largest {float(y.max()):,.0f}; sample deaths / true expected deaths by group:",
         [round(float(y[group == gi].sum()) / tm[idx[group == gi]].sum(), 2) for gi in range(4)],
     )
     rows = []
-    for choice in ("m_s", "tau_s", "tau_c", "tau_one_s"):
+    for choice in choices:
         for seed in (0, 1, 2):
             net = Net(choice, seed)
             opt = torch.optim.Adam(net.parameters(), lr=1e-3)
@@ -179,4 +198,9 @@ def main(cache, out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    if (
+        len(sys.argv) > 3
+    ):  # second run, after the review: the flexible truth, the two choices in question
+        main(sys.argv[1], sys.argv[2], which=sys.argv[3], choices=("m_s", "tau_s"))
+    else:
+        main(sys.argv[1], sys.argv[2])

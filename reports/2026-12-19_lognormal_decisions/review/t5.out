@@ -1,0 +1,26 @@
+implicit grad [2.50199761e+03 4.01985304e+02 1.27820539e+01 4.31658982e+00
+ 1.14349188e+00 1.00000000e+00] 
+finite diff  [2.50199763e+03 4.01985305e+02 1.27820539e+01 4.31658982e+00
+ 1.14349188e+00 1.00000000e+00] 
+value vs numpy [5.96855898e-13 2.34479103e-12 2.17603713e-14 4.10782519e-15
+ 0.00000000e+00 0.00000000e+00]
+logpmf torch-numpy y 1.0 [-2.84217094e-14  8.88178420e-16 -2.13162821e-14 -8.88178420e-16]
+logpmf torch-numpy y 3.0 [-2.04281037e-14  2.66453526e-15 -7.10542736e-15 -4.44089210e-16]
+logpmf torch-numpy y 1000.0 [2.71782596e-13 7.81597009e-14 1.82112103e-11 5.80868686e-13]
+truth at x=0: m -7.55 s 3.1267683651861553 tau/s 0.3304992761488852  sample/true by group [0.95, 0.97, 1.01, 0.99] share y==1 0.3256745550806915
+m_s    seed 0 step    500 loss 2.7658 level/true [10 largest, next 90, other active, none recent] [3.53, 2.58, 1.18, 0.56]  x=0: m -0.74 s 1.50  sum per-draw stop / truth's 1.26e+06 (3s)
+m_s    seed 0 step   2000 loss 2.7291 level/true [10 largest, next 90, other active, none recent] [0.72, 1.09, 0.92, 0.66]  x=0: m -1.34 s 1.75  sum per-draw stop / truth's 6.36e-07 (7s)
+m_s    seed 0 step   5000 loss 2.7280 level/true [10 largest, next 90, other active, none recent] [0.74, 1.14, 0.95, 0.68]  x=0: m -1.59 s 1.84  sum per-draw stop / truth's 1.58e-04 (13s)
+m_s    seed 0 step  10000 loss 2.7268 level/true [10 largest, next 90, other active, none recent] [0.7, 1.07, 0.94, 0.71]  x=0: m -1.90 s 1.93  sum per-draw stop / truth's 2.03e-03 (23s)
+m_s    seed 1 step    500 loss 2.7620 level/true [10 largest, next 90, other active, none recent] [3.02, 2.15, 1.07, 0.54]  x=0: m -0.57 s 1.43  sum per-draw stop / truth's 7.49e+05 (4s)
+m_s    seed 1 step   2000 loss 2.7292 level/true [10 largest, next 90, other active, none recent] [0.73, 1.11, 0.94, 0.66]  x=0: m -1.35 s 1.76  sum per-draw stop / truth's 3.06e-07 (12s)
+m_s    seed 1 step   5000 loss 2.7282 level/true [10 largest, next 90, other active, none recent] [0.76, 1.11, 0.94, 0.67]  x=0: m -1.50 s 1.80  sum per-draw stop / truth's 2.87e-04 (21s)
+m_s    seed 1 step  10000 loss 2.7265 level/true [10 largest, next 90, other active, none recent] [0.76, 1.0, 0.94, 0.69]  x=0: m -1.86 s 1.90  sum per-draw stop / truth's 2.11e-02 (48s)
+tau_s  seed 0 step    500 loss 2.7350 level/true [10 largest, next 90, other active, none recent] [0.34, 1.03, 1.05, 0.54]  x=0: m -2.04 s 1.81  sum per-draw stop / truth's 3.81e-11 (3s)
+tau_s  seed 0 step   2000 loss 2.7261 level/true [10 largest, next 90, other active, none recent] [0.65, 0.99, 1.0, 0.62]  x=0: m -3.19 s 2.13  sum per-draw stop / truth's 3.00e-05 (11s)
+tau_s  seed 0 step   5000 loss 2.7251 level/true [10 largest, next 90, other active, none recent] [0.88, 1.08, 1.04, 0.69]  x=0: m -3.84 s 2.32  sum per-draw stop / truth's 4.82e-03 (24s)
+tau_s  seed 0 step  10000 loss 2.7245 level/true [10 largest, next 90, other active, none recent] [0.76, 1.02, 1.04, 0.74]  x=0: m -4.51 s 2.47  sum per-draw stop / truth's 2.37e-04 (46s)
+tau_s  seed 1 step    500 loss 2.7335 level/true [10 largest, next 90, other active, none recent] [0.37, 1.04, 1.03, 0.54]  x=0: m -2.20 s 1.84  sum per-draw stop / truth's 2.74e-10 (3s)
+tau_s  seed 1 step   2000 loss 2.7261 level/true [10 largest, next 90, other active, none recent] [0.72, 0.99, 1.04, 0.66]  x=0: m -2.91 s 2.11  sum per-draw stop / truth's 3.21e-04 (10s)
+tau_s  seed 1 step   5000 loss 2.7251 level/true [10 largest, next 90, other active, none recent] [0.84, 1.04, 1.01, 0.67]  x=0: m -3.73 s 2.28  sum per-draw stop / truth's 1.48e-03 (24s)
+tau_s  seed 1 step  10000 loss 2.7244 level/true [10 largest, next 90, other active, none recent] [0.74, 1.01, 1.01, 0.7]  x=0: m -4.74 s 2.48  sum per-draw stop / truth's 1.46e-04 (47s)

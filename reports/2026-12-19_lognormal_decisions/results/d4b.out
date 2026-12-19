@@ -1,0 +1,51 @@
+
+== state-based: 12,163 quiet cell-months with deaths in the fit months; 48% are 1 death, 72% are 1 to 3; largest 2,400; limit 3.58e+07; 49 such cell-months per month = 28,322 draws per forecast
+   Body T   s      best m   loss above best   exponent -m/s^2   expected value of a draw   chance per draw   chance per forecast
+            1.5       -0.3            529.3              0.15                      4.339          3.53e-32             9.99e-28
+            2.0       -1.9            182.4              0.47                      5.113          1.61e-21             4.57e-17
+            2.5       -3.9             71.7              0.63                      5.935          1.31e-16             3.71e-12
+            3.0       -6.4             30.0              0.72                      6.805          6.05e-14             1.71e-09
+            3.6      -10.1             10.6              0.78                      7.916          4.32e-12             1.22e-07
+            4.4      -16.1              2.3              0.83                      9.519          1.08e-10             3.06e-06
+            5.7      -28.4              0.0              0.87                      12.45          1.54e-09             4.36e-05
+            7.0      -43.8              0.6              0.89                      15.85          5.81e-09             1.65e-04
+            9.5      -82.5              2.3              0.91                      24.02          1.94e-08             5.49e-04
+           14.0     -181.6              4.0              0.93                       46.6          4.23e-08             1.20e-03
+           20.0     -372.9              4.9              0.93                      106.8          5.95e-08             1.68e-03
+           30.0     -841.7              5.4              0.94                      453.7          7.15e-08             2.02e-03
+   Body P   best m 0.06, s 1.87; loss +6.6 against Body T's best; expected value of a draw 6.652; chance per draw 7.75e-21; per forecast 2.20e-16
+   recorded mean of these cell-months: fit months 7.7; read months 8.6
+
+== non-state: 5,668 quiet cell-months with deaths in the fit months; 40% are 1 death, 62% are 1 to 3; largest 1,653; limit 1.67e+06; 32 such cell-months per month = 18,144 draws per forecast
+   Body T   s      best m   loss above best   exponent -m/s^2   expected value of a draw   chance per draw   chance per forecast
+            1.5        0.4            314.1             -0.17                      6.802          1.28e-20             2.32e-16
+            2.0       -0.8             86.2              0.19                      8.794          6.27e-14             1.14e-09
+            2.5       -2.3             22.5              0.38                      11.31          7.33e-11             1.33e-06
+            3.0       -4.3              4.0              0.48                      14.52          3.35e-09             6.09e-05
+            3.6       -7.2              0.0              0.56                      19.59          4.78e-08             8.67e-04
+            4.4      -11.9              2.8              0.62                      29.38          3.54e-07             6.41e-03
+            5.7      -21.7              9.7              0.67                      58.48          1.85e-06             3.30e-02
+            7.0      -34.0             15.0              0.69                      122.8          4.23e-06             7.39e-02
+            9.5      -64.8             20.9              0.72                      626.7          8.99e-06             1.50e-01
+           14.0     -143.8             25.4              0.73                   2.69e+04          1.46e-05             2.33e-01
+           20.0     -296.3             27.5              0.74                   2.56e+07          1.81e-05             2.81e-01
+           30.0     -670.1             28.7              0.74                  3.208e+14          2.04e-05             3.09e-01
+   Body P   best m 0.50, s 1.99; loss -22.8 against Body T's best; expected value of a draw 12.4; chance per draw 1.68e-12; per forecast 3.05e-08
+   recorded mean of these cell-months: fit months 12.0; read months 5.5
+
+== one-sided: 7,699 quiet cell-months with deaths in the fit months; 50% are 1 death, 72% are 1 to 3; largest 131,883; limit 2.12e+08; 45 such cell-months per month = 25,963 draws per forecast
+   Body T   s      best m   loss above best   exponent -m/s^2   expected value of a draw   chance per draw   chance per forecast
+            1.5       -0.2            659.5              0.11                       4.59          2.91e-38             7.57e-34
+            2.0       -1.7            289.8              0.43                      5.466          3.80e-25             9.86e-21
+            2.5       -3.7            152.8              0.59                      6.417          4.14e-19             1.07e-14
+            3.0       -6.2             91.0              0.68                      7.448          7.79e-16             2.02e-11
+            3.6       -9.7             54.7              0.75                        8.8          1.47e-13             3.82e-09
+            4.4      -15.5             31.7              0.80                      10.82          7.67e-12             1.99e-07
+            5.7      -27.4             16.1              0.84                      14.73          1.99e-10             5.16e-06
+            7.0      -42.4              9.6              0.87                      19.59          1.01e-09             2.63e-05
+            9.5      -80.0              4.5              0.89                      32.69          4.44e-09             1.15e-04
+           14.0     -176.2              1.7              0.90                      79.03          1.16e-08             3.00e-04
+           20.0     -361.9              0.6              0.90                      270.7          1.76e-08             4.56e-04
+           30.0     -817.1              0.0              0.91                       3111          2.20e-08             5.71e-04
+   Body P   best m -0.05, s 2.11; loss -14.1 against Body T's best; expected value of a draw 9.456; chance per draw 4.43e-20; per forecast 1.15e-15
+   recorded mean of these cell-months: fit months 51.5; read months 8.1
