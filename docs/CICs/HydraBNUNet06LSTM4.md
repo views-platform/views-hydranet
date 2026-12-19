@@ -217,6 +217,12 @@ for _ in range(n_posterior):
 
 ## 11. Evolution Notes
 
+- **The forget gate starts near 1 (#774, #784, 2026-12-19):** the constructor sets the two bias
+  vectors of each of the four forget gates (`Wxf_k`, `Whf_k`) to 1 and 0, so their sum is 1 and the
+  gate rests at sigmoid(1) = 0.73 instead of about 0.5 (Jozefowicz et al. 2015, section 2.2). Fixed
+  in the code for every newly built model; no setting. A saved model keeps its own biases, because
+  loading weights overwrites them. `init_weights` changes weights only. No other starting value
+  moves. Tests: `tests/test_forget_gate_starts_near_one.py`. See the note of 2026-12-19 in ADR-028.
 - **Stable:** the single-timestep forward contract (`(x, h) -> ModelOutput`), the 3-reg/3-cls head
   topology, the AR-feedback width invariant, and named `ModelOutput` access.
 - **Un-adopted / banked:** the per-site `LockedDropout` `ModuleDict` (ADR-057 / C-128) is wired but

@@ -509,6 +509,32 @@ class HydraBNUNet06_LSTM4(nn.Module):
             padding=lstm_padding,
             bias=True,
         )
+        self._start_the_forget_gates_near_one()
+
+    def _start_the_forget_gates_near_one(self) -> None:
+        """Set the two bias vectors of each forget gate so that their sum is 1 (#774, #784).
+
+        The forget gate of unit k is ``sigmoid(Wxf_k(x) + Whf_k(hs_k))``. With the library's
+        random start its two biases sum to about 0, so with no signal the gate rests at about
+        0.5 and the cell state loses half of itself every month. Jozefowicz, Zaremba and Sutskever
+        (2015, section 2.2) name this as a known fault of the plain start and recommend a bias of
+        1 or 2. Read from three saved 300-lesson models on 2026-12-18: training did not repair it
+        (bias sums between -0.09 and 0.48 after training).
+
+        With a sum of 1 the gate rests at sigmoid(1) = 0.73. Fixed in the code for every newly
+        built model, by the owner's decision of 2026-12-18; a saved model keeps its own biases,
+        because loading weights overwrites these. `init_weights` changes weights only, never a
+        bias. Setting constants draws nothing from the random generator, so every other
+        parameter starts exactly as before.
+
+        The cell state cannot grow without limit because of this: the forget gate is a sigmoid
+        (at most 1) and the candidate is a tanh (at most 1 in size) times an input gate (at most
+        1), so the cell state grows by at most 1 per month whatever the biases are.
+        """
+        with torch.no_grad():
+            for k in (1, 2, 3, 4):
+                getattr(self, f"Wxf_{k}").bias.fill_(1.0)
+                getattr(self, f"Whf_{k}").bias.zero_()
 
     def _topskip(self, e0s, coords, x):
         """Build the full-resolution skip fed to every head's ``dec_conv1``.
