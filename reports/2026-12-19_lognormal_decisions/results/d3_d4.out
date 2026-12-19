@@ -1,0 +1,62 @@
+DECISION 3: loss per cell-month with deaths at the start (months 133-456)
+  state-based: fitted curve: Body T 2.723, Body P 2.726
+     start m 0, s 0.69 (zero bias)  (tau 0.55): Body T mean  5.320 largest    116.7 | Body P mean  5.370 largest    117.4
+     start m 0, s 1                 (tau 0.80): Body T mean  3.635 largest     61.6 | Body P mean  3.774 largest     62.3
+     start m 0, s 1.5               (tau 1.20): Body T mean  2.983 largest     33.5 | Body P mean  3.097 largest     34.2
+     start m 0, s 2                 (tau 1.60): Body T mean  2.901 largest     23.9 | Body P mean  2.957 largest     24.6
+     start m 0, s 3                 (tau 2.39): Body T mean  3.042 largest     17.1 | Body P mean  2.989 largest     17.8
+     start m 1, s 2                 (tau 2.02): Body T mean  2.976 largest     21.8 | Body P mean  2.896 largest     22.1
+     start m -1, s 2                (tau 1.28): Body T mean  2.916 largest     26.0 | Body P mean  3.236 largest     27.2
+  non-state: fitted curve: Body T 2.674, Body P 2.679
+     start m 0, s 0.69 (zero bias)  (tau 0.55): Body T mean  4.951 largest     64.4 | Body P mean  5.011 largest     65.1
+     start m 0, s 1                 (tau 0.80): Body T mean  3.421 largest     35.1 | Body P mean  3.553 largest     35.8
+     start m 0, s 1.5               (tau 1.20): Body T mean  2.850 largest     20.2 | Body P mean  2.939 largest     20.9
+     start m 0, s 2                 (tau 1.60): Body T mean  2.795 largest     15.2 | Body P mean  2.816 largest     15.9
+     start m 0, s 3                 (tau 2.39): Body T mean  2.956 largest     11.8 | Body P mean  2.855 largest     12.5
+     start m 1, s 2                 (tau 2.02): Body T mean  2.888 largest     13.8 | Body P mean  2.786 largest     14.2
+     start m -1, s 2                (tau 1.28): Body T mean  2.793 largest     16.7 | Body P mean  3.062 largest     17.9
+  one-sided: fitted curve: Body T 2.395, Body P 2.395
+     start m 0, s 0.69 (zero bias)  (tau 0.55): Body T mean  4.113 largest    168.7 | Body P mean  4.160 largest    169.4
+     start m 0, s 1                 (tau 0.80): Body T mean  2.925 largest     87.7 | Body P mean  3.021 largest     88.4
+     start m 0, s 1.5               (tau 1.20): Body T mean  2.529 largest     46.3 | Body P mean  2.560 largest     47.0
+     start m 0, s 2                 (tau 1.60): Body T mean  2.536 largest     32.0 | Body P mean  2.483 largest     32.7
+     start m 0, s 3                 (tau 2.39): Body T mean  2.740 largest     22.0 | Body P mean  2.543 largest     22.6
+     start m 1, s 2                 (tau 2.02): Body T mean  2.674 largest     29.4 | Body P mean  2.524 largest     29.7
+     start m -1, s 2                (tau 1.28): Body T mean  2.488 largest     34.7 | Body P mean  2.653 largest     35.9
+
+DECISION 4: chance that the size limit stops a forecast of 36 months x 16 trajectories
+  state-based (limit 3.58e+07):
+     T (reference): 2.95e-09  [by group 4.3e-11, 1.8e-15, 2.1e-10, 2.7e-09; widest s 3.13; largest single draw 1.3e-12]
+     T (tau_s): 1.01e-06  [by group 5.0e-13, 2.4e-15, 2.9e-07, 7.3e-07; widest s 4.48; largest single draw 2.6e-11]
+     T (tau_c): 6.61e-06  [by group 4.4e-13, 2.5e-15, 1.3e-06, 5.3e-06; widest s 5.39; largest single draw 1.9e-10]
+     T (tau_one_s): 1.86e-06  [by group 1.9e-06, 3.6e-12, 5.2e-19, 8.2e-26; widest s 1.60; largest single draw 8.1e-08]
+     P (P_m_s): 1.91e-11  [by group 1.9e-11, 2.1e-13, 3.3e-18, 3.0e-17; widest s 1.84; largest single draw 3.0e-14]
+  non-state (limit 1.67e+06):
+     T (reference): 2.05e-03  [by group 1.2e-07, 1.1e-10, 1.6e-04, 1.9e-03; widest s 4.18; largest single draw 1.0e-07]
+     T (tau_s): 1.49e-02  [by group 1.6e-07, 7.4e-11, 5.0e-03, 9.9e-03; widest s 6.20; largest single draw 5.5e-07]
+     T (tau_c): 4.97e-02  [by group 1.5e-07, 7.6e-11, 1.5e-02, 3.4e-02; widest s 9.51; largest single draw 1.9e-06]
+     T (tau_one_s): 2.11e-04  [by group 2.0e-04, 1.2e-05, 5.7e-09, 3.8e-10; widest s 2.05; largest single draw 1.0e-06]
+     P (P_m_s): 2.92e-06  [by group 2.9e-06, 1.9e-09, 4.6e-09, 3.0e-08; widest s 2.04; largest single draw 8.0e-09]
+  one-sided (limit 2.12e+08):
+     T (reference): 1.92e-05  [by group 1.9e-05, 3.0e-15, 4.3e-09, 6.2e-08; widest s 4.39; largest single draw 4.4e-07]
+     T (tau_s): 4.59e-05  [by group 2.2e-05, 3.4e-10, 9.8e-06, 1.4e-05; widest s 9.20; largest single draw 5.1e-07]
+     T (tau_c): 7.67e-05  [by group 1.7e-05, 9.8e-12, 2.2e-05, 3.8e-05; widest s 14.46; largest single draw 3.9e-07]
+     T (tau_one_s): 8.05e-07  [by group 8.0e-07, 2.7e-09, 1.9e-13, 9.0e-15; widest s 2.62; largest single draw 1.8e-08]
+     P (P_m_s): 1.60e-05  [by group 1.6e-05, 8.7e-16, 6.0e-19, 1.5e-17; widest s 2.91; largest single draw 3.7e-07]
+
+  single cell, open in every month of every trajectory (576 draws): chance that the forecast is stopped by this cell alone
+  state-based (limit 3.58e+07); rows: median size of the cell; columns: s = 1.0, 1.5, 2.0, 2.5, 3.0, 4.0
+     median      10: 5.4e-49  2.4e-21  1.3e-11  4.6e-07  1.4e-04  4.5e-02
+     median     100: 5.6e-35  4.4e-15  4.7e-08  9.0e-05  5.8e-03  3.3e-01
+     median    1000: 2.9e-23  7.9e-10  4.6e-05  7.9e-03  1.3e-01  9.2e-01
+     median   10000: 8.0e-14  1.4e-05  1.2e-02  2.6e-01  8.4e-01  1.0e+00
+  non-state (limit 1.67e+06); rows: median size of the cell; columns: s = 1.0, 1.5, 2.0, 2.5, 3.0, 4.0
+     median      10: 7.5e-31  3.1e-13  5.3e-07  4.3e-04  1.7e-02  5.3e-01
+     median     100: 7.0e-20  2.6e-08  3.4e-04  2.9e-02  2.9e-01  9.9e-01
+     median    1000: 3.4e-11  2.2e-04  5.8e-02  5.8e-01  9.8e-01  1.0e+00
+     median   10000: 8.9e-05  1.7e-01  9.5e-01  1.0e+00  1.0e+00  1.0e+00
+  one-sided (limit 2.12e+08); rows: median size of the cell; columns: s = 1.0, 1.5, 2.0, 2.5, 3.0, 4.0
+     median      10: 2.2e-61  6.9e-27  9.6e-15  4.3e-09  5.4e-06  7.1e-03
+     median     100: 1.3e-45  7.8e-20  9.4e-11  1.6e-06  3.5e-04  7.5e-02
+     median    1000: 4.0e-32  8.4e-14  2.5e-07  2.7e-04  1.2e-02  4.6e-01
+     median   10000: 6.4e-21  9.0e-09  1.8e-04  1.9e-02  2.3e-01  9.7e-01

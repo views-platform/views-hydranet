@@ -1,0 +1,21 @@
+
+== state-based: mean log1p of the value, by cell group (10 largest, next 90, other active, none recent)
+   recorded                 4.916  2.920  1.519  1.301
+   Body P, continuous draw   5.157  2.798  1.335  0.951   share of draws below 1: 0.31
+   Body P, whole-number draw 5.170  2.860  1.526  1.227
+   Body T, continuous draw   5.215  2.927  1.638  1.407
+   Body T, whole-number draw 5.203  2.875  1.522  1.277
+
+== non-state: mean log1p of the value, by cell group (10 largest, next 90, other active, none recent)
+   recorded                 3.535  2.065  1.188  1.267
+   Body P, continuous draw   3.279  2.103  1.208  1.160   share of draws below 1: 0.32
+   Body P, whole-number draw 3.328  2.201  1.425  1.412
+   Body T, continuous draw   3.359  2.248  1.534  1.571
+   Body T, whole-number draw 3.320  2.167  1.411  1.450
+
+== one-sided: mean log1p of the value, by cell group (10 largest, next 90, other active, none recent)
+   recorded                 2.654  1.720  1.181  1.191
+   Body P, continuous draw   2.563  1.630  1.054  0.933   share of draws below 1: 0.44
+   Body P, whole-number draw 2.647  1.778  1.305  1.232
+   Body T, continuous draw   2.817  1.893  1.375  1.430
+   Body T, whole-number draw 2.755  1.789  1.246  1.304

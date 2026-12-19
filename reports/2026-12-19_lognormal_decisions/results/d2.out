@@ -1,0 +1,59 @@
+
+== state-based: share of the weight by cell group (10 largest, next 90, other active, none recent)
+   all cells  0.029  0.210  0.606  0.155
+   positives  0.024  0.148  0.592  0.236
+   cells with deaths per tile-month: median 22, mean 38.9, largest 178; tile-months with one death cell: 1,153 of 6,925
+   Body T, all cells: done
+   Body T, positives: done
+   Body P, all cells: done
+   Body P, positives: done
+
+== non-state: share of the weight by cell group (10 largest, next 90, other active, none recent)
+   all cells  0.054  0.304  0.342  0.300
+   positives  0.061  0.327  0.239  0.373
+   cells with deaths per tile-month: median 13, mean 19.2, largest 97; tile-months with one death cell: 1,217 of 3,313
+   Body T, all cells: done
+   Body T, positives: done
+   Body P, all cells: done
+   Body P, positives: done
+
+== one-sided: share of the weight by cell group (10 largest, next 90, other active, none recent)
+   all cells  0.046  0.275  0.400  0.280
+   positives  0.038  0.231  0.361  0.370
+   cells with deaths per tile-month: median 10, mean 12.3, largest 52; tile-months with one death cell: 1,860 of 5,415
+   Body T, all cells: done
+   Body T, positives: done
+   Body P, all cells: done
+   Body P, positives: done
+
+Read months 457-562: expected / recorded deaths
+cells                         10 largest  next 90  other active  none recent
+kind        body denominator                                                
+non-state   P    all cells          2.10     1.82          1.92         1.78
+                 positives          2.51     2.07          3.17         3.07
+            T    all cells          1.83     1.66          1.99         3.33
+                 positives          2.48     1.91          3.23         5.37
+one-sided   P    all cells          6.52     0.41          1.30         0.83
+                 positives          3.81     0.43          1.45         0.94
+            T    all cells          6.31     0.44          1.33         1.06
+                 positives        301.64     0.48          1.54         1.49
+state-based P    all cells          2.08     0.98          0.98         0.64
+                 positives         49.78     1.10          1.09         0.71
+            T    all cells          1.89     0.88          0.97         0.76
+                 positives          9.88     0.97          1.09         0.98
+
+median s
+cells                         10 largest  next 90  other active  none recent
+kind        body denominator                                                
+non-state   P    all cells          1.72     1.43          1.71         2.04
+                 positives          1.86     1.59          1.75         1.98
+            T    all cells          1.61     1.34          2.45         4.17
+                 positives          1.72     1.56          2.03         3.13
+one-sided   P    all cells          1.87     1.51          1.82         2.03
+                 positives          1.90     1.55          1.88         2.06
+            T    all cells          1.88     1.81          3.49         4.40
+                 positives          1.92     1.89          4.05         5.24
+state-based P    all cells          1.52     1.46          1.46         1.84
+                 positives          2.19     1.67          1.59         1.80
+            T    all cells          1.41     1.33          1.78         3.14
+                 positives          2.08     1.58          1.87         3.37

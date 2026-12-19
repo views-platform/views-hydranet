@@ -1,0 +1,99 @@
+
+== state-based: fit on 78,385 cell-months with deaths, read on 42,429
+   reference  numbers [-1.287, 1.163, 0.552, -0.057] | fit nll per cell-month 2.7345 (other starts [2.7345, 2.7345]) | log score on the read months -2.9191
+   P_m_s      numbers [-0.177, 0.834, 1.469, -0.089] | fit nll per cell-month 2.7318 (other starts [2.7318, 2.7318]) | log score on the read months -2.9220
+   tau_s      numbers [0.348, 0.701, 1.77, -0.166] | fit nll per cell-month 2.7389 (other starts [2.7389, 2.7389]) | log score on the read months -2.9294
+   tau_c      numbers [0.343, 0.705, -1.332, 0.262] | fit nll per cell-month 2.7378 (other starts [2.7378, 2.7378]) | log score on the read months -2.9297
+   alpha_c    numbers [-0.315, -1.009, -0.97, -0.355] | fit nll per cell-month 2.7790 (other starts [2.7872, 2.779, 2.7872]) | log score on the read months -2.9775
+   tau_one_s  numbers [0.372, 0.674, 1.406] | fit nll per cell-month 2.7435 (other starts [2.7435, 2.7435]) | log score on the read months -2.9273
+
+== non-state: fit on 18,872 cell-months with deaths, read on 20,662
+   reference  numbers [-2.14, 1.415, 0.788, -0.087] | fit nll per cell-month 2.7012 (other starts [2.7012, 2.7012]) | log score on the read months -2.4792
+   P_m_s      numbers [0.052, 0.77, 1.732, -0.16] | fit nll per cell-month 2.6911 (other starts [2.6911, 2.6911]) | log score on the read months -2.4698
+   tau_s      numbers [0.664, 0.585, 2.493, -0.345] | fit nll per cell-month 2.7022 (other starts [2.7022, 2.7022]) | log score on the read months -2.4877
+   tau_c      numbers [0.66, 0.592, -2.034, 0.457] | fit nll per cell-month 2.7002 (other starts [2.7002, 2.7002]) | log score on the read months -2.4826
+   alpha_c    numbers [-0.185, -0.693, -1.796, -0.157] | fit nll per cell-month 2.7228 (other starts [2.7408, 2.7228, 2.7228]) | log score on the read months -2.5372
+   tau_one_s  numbers [0.681, 0.553, 1.981] | fit nll per cell-month 2.7106 (other starts [2.7106, 2.7106]) | log score on the read months -2.5062
+
+== one-sided: fit on 27,484 cell-months with deaths, read on 15,429
+   reference  numbers [-4.686, 1.475, 0.925, 0.033] | fit nll per cell-month 2.4129 (other starts [2.4129, 2.4129]) | log score on the read months -2.1715
+   P_m_s      numbers [-0.154, 0.695, 1.615, -0.016] | fit nll per cell-month 2.4056 (other starts [2.4056, 2.4056]) | log score on the read months -2.1625
+   tau_s      numbers [0.453, 0.541, 2.846, -0.169] | fit nll per cell-month 2.4091 (other starts [2.4091, 2.4091]) | log score on the read months -2.1669
+   tau_c      numbers [0.452, 0.542, -2.188, 0.194] | fit nll per cell-month 2.4085 (other starts [2.4085, 2.4085]) | log score on the read months -2.1662
+   alpha_c    numbers [0.35, -0.655, -2.266, -0.073] | fit nll per cell-month 2.4140 (other starts [2.4537, 2.414, 2.446]) | log score on the read months -2.1712
+   tau_one_s  numbers [0.454, 0.539, 2.576] | fit nll per cell-month 2.4107 (other starts [2.4107, 2.4107]) | log score on the read months -2.1683
+
+Read months 457-562, cell-months with deaths. ratio = expected / recorded deaths.
+       kind   outputs        cells  cell_months   recorded        ratio  obs100  exp100  obs1000  exp1000  med_m  med_s  med_tau  med_alpha
+state-based reference   10 largest          930 525,700.00         1.64     536  620.00      122   189.39   5.37   1.25     5.37      -3.42
+state-based reference      next 90         7268 434,042.00         0.98     809  893.32       29    42.60   2.41   1.45     2.56      -1.15
+state-based reference other active        29019 226,869.00         0.96     185  194.75        4     1.27  -0.15   1.64     1.26       0.05
+state-based reference  none recent         5212  44,603.00         0.48      44    7.87        6     0.03  -1.29   1.74     1.01       0.43
+state-based     P_m_s   10 largest          930 525,700.00         0.57     536  474.54      122    64.73   4.60   1.29     4.60      -2.78
+state-based     P_m_s      next 90         7268 434,042.00         0.79     809  766.17       29    22.00   2.48   1.45     2.62      -1.17
+state-based     P_m_s other active        29019 226,869.00         1.14     185  298.49        4     2.62   0.64   1.61     1.54      -0.25
+state-based     P_m_s  none recent         5212  44,603.00         0.47      44   11.48        6     0.06  -0.18   1.68     1.27       0.06
+state-based     tau_s   10 largest          930 525,700.00         0.34     536  420.15      122    26.58   4.37   1.18     4.37      -3.12
+state-based     tau_s      next 90         7268 434,042.00         0.78     809  780.32       29    18.37   2.49   1.49     2.65      -1.12
+state-based     tau_s other active        29019 226,869.00         1.23     185  354.29        4     4.73  -0.26   1.79     1.34       0.08
+state-based     tau_s  none recent         5212  44,603.00         0.39      44    5.13        6     0.02  -2.65   1.93     0.88       0.71
+state-based     tau_c   10 largest          930 525,700.00         0.34     536  423.28      122    24.95   4.39   1.13     4.39      -3.42
+state-based     tau_c      next 90         7268 434,042.00         0.75     809  754.93       29    14.43   2.52   1.45     2.66      -1.20
+state-based     tau_c other active        29019 226,869.00         1.25     185  365.13        4     4.96  -0.39   1.85     1.34       0.12
+state-based     tau_c  none recent         5212  44,603.00         0.40      44    6.26        6     0.04  -3.29   2.07     0.88       0.77
+state-based   alpha_c   10 largest          930 525,700.00 4,628,818.66     536  286.47      122   125.89  -0.05   4.53     3.60       0.00
+state-based   alpha_c      next 90         7268 434,042.00        25.18     809  879.61       29   178.75  -0.25   2.94     2.26       0.03
+state-based   alpha_c other active        29019 226,869.00         1.63     185  490.17        4    25.85  -1.01   2.05     1.32       0.24
+state-based   alpha_c  none recent         5212  44,603.00         0.42      44    5.41        6     0.02  -1.70   1.76     0.94       0.55
+state-based tau_one_s   10 largest          930 525,700.00         0.60     536  386.66      122    62.35   4.22   1.63     4.24      -1.60
+state-based tau_one_s      next 90         7268 434,042.00         0.94     809  829.67       29    41.88   2.34   1.63     2.59      -0.89
+state-based tau_one_s other active        29019 226,869.00         1.16     185  303.51        4     3.60   0.11   1.63     1.34      -0.04
+state-based tau_one_s  none recent         5212  44,603.00         0.38      44    2.87        6     0.00  -1.42   1.63     0.90       0.54
+  non-state reference   10 largest          983  52,633.00         2.66     124  260.64        0    22.85   3.42   1.56     3.48      -1.41
+  non-state reference      next 90         5229  61,995.00         1.80      36  202.48        0     5.78   0.71   1.84     1.76      -0.21
+  non-state reference other active        11111  42,162.00         2.19      22  105.73        0     1.95  -1.28   2.08     1.28       0.29
+  non-state reference  none recent         3339  18,315.00         1.21      16   21.78        0     0.39  -2.14   2.20     1.17       0.44
+  non-state     P_m_s   10 largest          983  52,633.00         1.17     124  150.34        0     3.59   3.08   1.39     3.13      -1.60
+  non-state     P_m_s      next 90         5229  61,995.00         1.85      36  210.79        0     3.70   1.60   1.63     2.08      -0.60
+  non-state     P_m_s other active        11111  42,162.00         2.54      22  145.84        0     2.52   0.52   1.81     1.65      -0.16
+  non-state     P_m_s  none recent         3339  18,315.00         1.26      16   27.57        0     0.50   0.05   1.89     1.53      -0.01
+  non-state     tau_s   10 largest          983  52,633.00         1.00     124  127.23        0     2.49   2.95   1.41     3.01      -1.47
+  non-state     tau_s      next 90         5229  61,995.00         2.35      36  277.20        0     9.85   1.01   1.95     1.99      -0.27
+  non-state     tau_s other active        11111  42,162.00         2.89      22  169.00        0     5.80  -2.00   2.38     1.33       0.35
+  non-state     tau_s  none recent         3339  18,315.00         1.13      16   20.17        0     0.51  -4.20   2.57     1.08       0.63
+  non-state     tau_c   10 largest          983  52,633.00         0.92     124  117.29        0     1.46   3.00   1.31     3.03      -1.74
+  non-state     tau_c      next 90         5229  61,995.00         2.20      36  258.71        0     7.49   1.14   1.88     2.00      -0.32
+  non-state     tau_c other active        11111  42,162.00         3.03      22  179.40        0     6.85  -2.44   2.50     1.33       0.39
+  non-state     tau_c  none recent         3339  18,315.00         1.21      16   23.29        0     0.78  -5.60   2.85     1.08       0.69
+  non-state   alpha_c   10 largest          983  52,633.00        10.45     124  146.72        0    33.05  -0.62   3.41     2.51       0.05
+  non-state   alpha_c      next 90         5229  61,995.00         6.36      36  350.88        0    45.80  -1.64   2.96     1.85       0.19
+  non-state   alpha_c other active        11111  42,162.00         3.50      22  199.21        0    11.06  -3.09   2.67     1.32       0.43
+  non-state   alpha_c  none recent         3339  18,315.00         1.19      16   22.16        0     0.58  -3.94   2.55     1.10       0.60
+  non-state tau_one_s   10 largest          983  52,633.00         2.42     124  174.08        0    20.71   2.40   2.11     2.91      -0.54
+  non-state tau_one_s      next 90         5229  61,995.00         2.91      36  308.93        0    19.13   0.66   2.11     1.95      -0.15
+  non-state tau_one_s other active        11111  42,162.00         2.57      22  139.92        0     3.57  -1.16   2.11     1.33       0.26
+  non-state tau_one_s  none recent         3339  18,315.00         1.00      16   14.14        0     0.18  -2.20   2.11     1.09       0.49
+  one-sided reference   10 largest          540  15,401.00       372.89      23   68.78        1    15.17   0.23   2.82     2.33      -0.03
+  one-sided reference      next 90         2864  90,086.00         0.74      33   86.97        1     6.93  -2.39   2.66     1.45       0.34
+  one-sided reference other active         7247  33,522.00         1.40      32   47.92        2     1.37  -4.17   2.55     1.07       0.64
+  one-sided reference  none recent         4778  38,868.00         0.59      37   17.44        2     0.33  -4.69   2.52     0.98       0.74
+  one-sided     P_m_s   10 largest          540  15,401.00         2.18      23   51.58        1     4.10   2.17   1.75     2.53      -0.70
+  one-sided     P_m_s      next 90         2864  90,086.00         0.48      33   70.64        1     1.76   0.93   1.78     1.81      -0.30
+  one-sided     P_m_s other active         7247  33,522.00         1.38      32   48.24        2     0.62   0.09   1.79     1.46      -0.03
+  one-sided     P_m_s  none recent         4778  38,868.00         0.60      37   19.57        2     0.20  -0.15   1.80     1.38       0.05
+  one-sided     tau_s   10 largest          540  15,401.00         2.91      23   60.22        1     6.90   1.09   2.38     2.36      -0.19
+  one-sided     tau_s      next 90         2864  90,086.00         0.76      33   99.85        1     7.29  -1.99   2.66     1.54       0.28
+  one-sided     tau_s other active         7247  33,522.00         1.54      32   56.61        2     2.13  -5.67   2.85     1.06       0.70
+  one-sided     tau_s  none recent         4778  38,868.00         0.58      37   17.66        2     0.44  -7.16   2.90     0.95       0.85
+  one-sided     tau_c   10 largest          540  15,401.00         2.50      23   58.25        1     5.78   1.27   2.27     2.36      -0.25
+  one-sided     tau_c      next 90         2864  90,086.00         0.74      33   99.02        1     6.93  -2.00   2.66     1.54       0.28
+  one-sided     tau_c other active         7247  33,522.00         1.58      32   59.26        2     2.40  -6.34   2.97     1.06       0.72
+  one-sided     tau_c  none recent         4778  38,868.00         0.60      37   19.00        2     0.54  -8.20   3.07     0.94       0.87
+  one-sided   alpha_c   10 largest          540  15,401.00        21.76      23   63.02        1    13.23  -1.90   3.58     2.27       0.15
+  one-sided   alpha_c      next 90         2864  90,086.00         1.66      33  120.85        1    15.13  -4.66   3.36     1.53       0.41
+  one-sided   alpha_c other active         7247  33,522.00         1.75      32   65.28        2     3.38  -7.84   3.22     1.06       0.76
+  one-sided   alpha_c  none recent         4778  38,868.00         0.61      37   19.94        2     0.61  -8.95   3.18     0.95       0.88
+  one-sided tau_one_s   10 largest          540  15,401.00         6.14      23   63.86        1    10.06   0.61   2.65     2.35      -0.09
+  one-sided tau_one_s      next 90         2864  90,086.00         0.83      33  101.54        1     8.14  -1.97   2.65     1.54       0.28
+  one-sided tau_one_s other active         7247  33,522.00         1.46      32   51.96        2     1.71  -4.67   2.65     1.07       0.67
+  one-sided tau_one_s  none recent         4778  38,868.00         0.55      37   15.36        2     0.30  -5.69   2.65     0.95       0.81
