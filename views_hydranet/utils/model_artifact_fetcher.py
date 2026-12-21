@@ -177,6 +177,17 @@ class ModelArtifactFetcher:
         config_sidecar = path_model_artifact.with_suffix(".pt.config.json")
         if config_sidecar.exists():
             record = json.loads(config_sidecar.read_text())
+            # #817: a model whose BatchNorm recalibration failed carries statistics that were not
+            # recalibrated, and its record says so. A record from before #817 states nothing.
+            recal = record.get("bn_recalibration") or {}
+            if recal.get("status") == "failed":
+                err_msg = (
+                    f"Retriever: {path_model_artifact.name} is refused: its BatchNorm "
+                    f"recalibration after training failed ({recal.get('error')}). Train it again "
+                    "or recalibrate it (bn_recal_from) before use (#817)."
+                )
+                logger.error(err_msg)
+                raise ValueError(err_msg)
             arch_config = body_record_from_old_sidecar(record, path_model_artifact.name)
             factory = self._model_factory or self._default_model_factory()
             model = factory(arch_config, torch.device("cpu"))

@@ -613,6 +613,9 @@ class HydraNetConfig(BaseModel):
     # set it; a typo would have silently reverted to True with nothing raised. Promoted to a field
     # so the schema owns the default and the near-miss guard below can catch a misspelling.
     bn_recalibrate: bool = Field(default=True)
+    # How many windows the recalibration reads; unset = 10 x windows_per_lesson. Read by
+    # `_recalibrate_bn` and until #817 accepted only through extra="allow".
+    bn_recal_windows: int | None = Field(default=None, ge=1)
     # #377 (2026-09-16): a fresh install resolved a torch whose CUDA build the driver could not
     # run, torch fell back to CPU, and a roster model trained for 6 h 46 m under a banner that
     # blamed the hardware. Default False keeps every existing config byte-identical (the banner

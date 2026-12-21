@@ -72,7 +72,10 @@ types (module docstring `training_engine.py:1`).
   (`config.get("bn_recalibrate", True)`, `training_engine.py:1083`). It resets every BatchNorm's
   running stats and sets `momentum=None` (`_reset_bn_stats`, `:765`), then re-accumulates them
   forward-only over real curriculum windows (`:794-800`) — fixing the seed-bimodal eval collapse
-  (~40% of trained seeds saturate the gate at eval).
+  (~40% of trained seeds saturate the gate at eval). The number of windows is `bn_recal_windows`
+  (declared since #817; unset = 10 x `windows_per_lesson`). The summary and the saved record state
+  `bn_recalibration`: `done` with the number of windows and the range of their intensity ratios,
+  `off`, or `failed` with the error.
 - **Determinism guarantee:** `make` re-seeds immediately before construction
   (`ReproducibilityGate.lock_entropy`, `training_engine.py:85-88`, C-119) so weight init depends
   only on the seed, not on RNG consumed earlier in the pipeline; `training_loop` re-locks entropy at
@@ -168,9 +171,12 @@ types (module docstring `training_engine.py:1`).
   rather than by raises. A silent violation of the feedback-parity invariant (§3) is the sharpest
   hazard: it does not raise, it degrades the scientific validity of scheduled sampling, and is
   therefore pinned by a byte-equality test (`tests/train/test_feedback_parity.py`).
-- **BN-recal is fail-safe, not fail-loud:** a recalibration failure must never lose a completed
-  run — `training_loop` snapshots the BN buffers first and restores them on any exception, then
-  saves the model as-is (`training_engine.py:1084-1098`).
+- **A failed BN-recal keeps the weights and stops the run (#817, 2026-12-21):** `training_loop`
+  snapshots the BN buffers first and restores them on any exception, and returns
+  `bn_recalibration = {"status": "failed", "error": ...}`. `train_model_artifact` saves the weights
+  and the sidecar with that record, then raises; `ModelArtifactFetcher` refuses a model whose record
+  says `failed`. A finished training run is never lost, and never used unnoticed. Until 2026-12-21
+  the model was saved as if nothing had happened ("fail-safe, not fail-loud"; C-378).
 - **Missing wandb run is warned, not fatal:** logged at `WARNING` so a missing train run is visible
   rather than an empty dashboard (`training_engine.py:828-833`, C-134).
 - **Diagnostic biopsy is defensive:** a failed time-index extraction is logged and the biopsy is

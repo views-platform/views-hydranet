@@ -47,10 +47,14 @@ def test_recalibrate_bn_resets_recomputes_and_evals(monkeypatch):
     monkeypatch.setattr(te, "train", lambda ctx, sh, pbar, stage_label="", **kw: model(x, h0))
     ctx = SimpleNamespace(model=model)
     sampler = SimpleNamespace(get_batch=lambda t, th, batch_size=1: ([None], None))
-    planner = SimpleNamespace(get_lesson=lambda w: ("lr_sb_best", 0))
+    # #817: the recalibration also records the intensity ratios of the windows it read.
+    planner = SimpleNamespace(
+        get_lesson=lambda w: ("lr_sb_best", 0), get_intensity_ratio=lambda w: 0.5
+    )
     config = {"windows_per_lesson": 1, "bn_recal_windows": 3}
 
-    te._recalibrate_bn(ctx, sampler, planner, config)
+    record = te._recalibrate_bn(ctx, sampler, planner, config)
+    assert record == {"status": "done", "windows": 3, "intensity_ratios": [0.5, 0.5]}
 
     bns = [m for m in model.modules() if isinstance(m, nn.modules.batchnorm._BatchNorm)]
     assert bns, "model should have BatchNorm layers"

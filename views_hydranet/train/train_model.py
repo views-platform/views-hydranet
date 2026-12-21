@@ -156,6 +156,11 @@ def train_model_artifact(
                 # The truncated NB's likelihood is normalised differently per value of this
                 # setting.
                 config_snapshot["body_nll_denominator"] = config.get("body_nll_denominator")
+        # #817: whether the BatchNorm statistics saved in the model were recalibrated after
+        # training (`status` done, off or failed). The loader refuses a model whose
+        # recalibration failed.
+        if summary.get("bn_recalibration") is not None:
+            config_snapshot["bn_recalibration"] = summary["bn_recalibration"]
         artifact_path.with_suffix(".pt.config.json").write_text(
             json.dumps(config_snapshot, indent=2)
         )
@@ -167,5 +172,18 @@ def train_model_artifact(
 
     else:
         logger.info("Skipping artifact save (sweep/dry-run active).")
+
+    # #817 (C-378): a failed BatchNorm recalibration stops the run, after the weights and the
+    # record are saved, so a finished training run is not lost and cannot be used unnoticed.
+    recal = summary.get("bn_recalibration") or {}
+    if recal.get("status") == "failed":
+        where = f" The weights are saved as {artifact_path.name}." if save_artifact else ""
+        err_msg = (
+            "The BatchNorm recalibration after training failed: "
+            f"{recal.get('error')}.{where} Its record says so, and the loader refuses it. "
+            "Nothing was bounded or replaced (#817)."
+        )
+        logger.error(err_msg)
+        raise RuntimeError(err_msg)
 
     return model, summary
