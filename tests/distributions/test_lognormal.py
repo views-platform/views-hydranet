@@ -4,8 +4,7 @@
 `P(y) = Phi(u(y)) - Phi(u(y - 1))` with `u(x) = (ln x - m) / s` and `u(0) = -inf`. A draw is `Z`
 rounded up. A cell with no death is the gate's: the body never puts probability on 0.
 
-The two activated outputs are `q = softplus(raw_0) = log(1 + e^m)` and `s = softplus(raw_1)`;
-`m = log(expm1(q))`, which equals `raw_0` (ADR-079 Rule 1: every output through softplus).
+The two activated outputs are the centre `m = raw_0` as it comes and `s = softplus(raw_1)`.
 
 References are computed with mpmath at 50 digits, never with the code under test.
 """
@@ -119,17 +118,31 @@ def test_the_gradients_equal_the_formulas(y, m, s):
     assert abs(float(ss.grad) - d_s) <= 1e-7 * max(1.0, abs(d_s)), (float(ss.grad), d_s)
 
 
-def test_the_output_step_is_softplus_on_both_and_gives_back_the_centre():
-    raw = torch.tensor([[-30.0, -2.0], [-1.0, 0.5], [0.0, 3.0], [5.0, 1.0], [40.0, -5.0]])
+def test_the_output_step_takes_the_centre_as_it_comes_and_softplus_on_the_spread():
+    raw = torch.tensor([[-90.0, -2.0], [-1.0, 0.5], [0.0, 3.0], [5.0, 1.0], [40.0, -5.0]])
     out = _family().activate(raw)
-    assert torch.equal(out, torch.nn.functional.softplus(raw))
-    m = LognormalFamily.centre(out[..., 0].double())
-    assert torch.allclose(m, raw[:, 0].double(), rtol=1e-6, atol=1e-6)
+    assert torch.equal(out[..., 0], raw[..., 0])
+    assert torch.equal(out[..., 1], torch.nn.functional.softplus(raw[..., 1]))
+
+
+def test_the_gradient_is_finite_far_below_zero():
+    # Code review of #826: rebuilding m from softplus(raw_0) gave -inf at raw_0 = -90 in float32.
+    raw = torch.tensor([[-90.0, 0.5], [-110.0, 0.5]], requires_grad=True)
+    loss = _family().nll(_family().activate(raw), torch.log1p(torch.tensor([5.0, 1.0])))
+    loss.backward()
+    assert torch.isfinite(loss) and torch.isfinite(raw.grad).all()
+
+
+def test_a_bad_target_is_refused_as_for_every_family():
+    params = _params(0.0, 2.0, shape=(2,))
+    for bad in (torch.tensor([float("nan"), 1.0]), torch.tensor([-1.0, 1.0])):
+        with pytest.raises(ValueError):
+            _family().nll(params, bad)
 
 
 def _params(m: float, s: float, shape=(4, 5), dtype=torch.float32):
-    q = torch.nn.functional.softplus(torch.full(shape, m, dtype=torch.float64))
-    return torch.stack([q, torch.full(shape, s, dtype=torch.float64)], dim=-1).to(dtype)
+    full = torch.full(shape, 0.0, dtype=torch.float64)
+    return torch.stack([full + m, full + s], dim=-1).to(dtype)
 
 
 def test_draws_follow_the_probabilities():
@@ -177,7 +190,7 @@ def test_the_body_never_says_no_death():
 def test_a_cell_without_a_death_does_not_enter_the_loss_or_its_gradient():
     # Cells with no death carry numbers that would give NaN or inf in the formula.
     raw = torch.tensor([[0.0, 0.5], [80.0, -60.0], [-90.0, 90.0]], requires_grad=True)
-    params = torch.nn.functional.softplus(raw)
+    params = _family().activate(raw)
     target = torch.log1p(torch.tensor([3.0, 0.0, 0.0]))
     loss = _family().nll(params, target)
     loss.backward()
@@ -231,14 +244,14 @@ def test_draws_are_made_in_float64():
     params = _params(m, s, shape=(500,), dtype=torch.float64)
     got = _family().sample(params, 2, torch.Generator().manual_seed(11))
     e = torch.randn((500, 2), generator=torch.Generator().manual_seed(11), dtype=torch.float64)
-    log_z = LognormalFamily.centre(params[..., 0]).unsqueeze(-1) + s * e
+    log_z = params[..., 0].unsqueeze(-1) + s * e
     want = torch.where(log_z <= 0, torch.ones_like(log_z), torch.ceil(torch.exp(log_z)))
     assert torch.equal(got, want)
 
 
 def test_no_death_anywhere_gives_a_zero_loss_connected_to_the_graph():
     raw = torch.zeros(3, 2, requires_grad=True)
-    loss = _family().nll(torch.nn.functional.softplus(raw), torch.zeros(3))
+    loss = _family().nll(_family().activate(raw), torch.zeros(3))
     loss.backward()
     assert float(loss) == 0.0 and raw.grad is not None
 
@@ -246,7 +259,7 @@ def test_no_death_anywhere_gives_a_zero_loss_connected_to_the_graph():
 def test_the_start_is_centre_zero_and_spread_two():
     bias = _family().initial_raw_bias()
     out = _family().activate(bias.unsqueeze(0))[0].double()
-    assert abs(float(LognormalFamily.centre(out[0:1]))) < 1e-6
+    assert abs(float(out[0])) < 1e-6
     assert abs(float(out[1]) - 2.0) < 1e-6
 
 

@@ -13,7 +13,7 @@ In the largest cells the negative binomial bodies return about a tenth of the re
 One new `body` value, `nll_softplus_lognormal`, distribution family `lognormal`:
 
 - `ln Z ~ Normal(m, s^2)` per cell and kind of violence. A recorded count `y >= 1` is the interval `y - 1 < Z <= y`, so `P(y) = Phi(u(y)) - Phi(u(y - 1))` with `u(x) = (ln x - m) / s`. A cell with no death is the gate's: the body never puts probability on 0, so `forecast_composition` must be a gate.
-- **Outputs:** `q = softplus(raw_0) = log(1 + e^m)` and `s = softplus(raw_1)`. Every output goes through softplus (ADR-079 Rule 1); the centre `m = log(expm1(q))` equals the raw output, so it can be negative.
+- **Outputs:** the centre `m = raw_0` as it comes, and `s = softplus(raw_1)`. ADR-079 Rule 1 holds: taking `m` as it comes is the same function as softplus on the positive number `log(1 + e^m)`. The centre is not rebuilt from that positive number, because in float32 the round trip gives infinite gradients far below zero (code review of #826).
 - **Loss:** `-log P(y)` summed over cells with a death, divided by the number of all (weighted) cells, the same count the gate's loss uses. The count is read back from the log1p target in float64 and rounded.
 - **Draw:** `Z` rounded up, a whole number of at least 1, drawn in float64. It is what is delivered and what is fed back (ADR-070).
 - **Start:** `m = 0`, `s = 2` for all three kinds of violence.
@@ -34,4 +34,6 @@ One new `body` value, `nll_softplus_lognormal`, distribution family `lognormal`:
 - To watch in evaluation: every lognormal fitted to recorded data overshoots the 10 largest cells out of sample (about 1.9 times in state-based), and the conflict literature finds a power law fits the very largest sizes better (Spagat, Johnson & van Weezel 2018; Cirillo & Taleb 2016). The mean of the draws converges slowly for a wide body; levels are judged from the distribution's mean and from counts above thresholds.
 - The size limit of ADR-082 applies; for this body the chance of a stop from quiet cells is below 1 in 10 million per forecast.
 - Nothing was restored from the `hurdle_lognormal` body removed in #628; the family is new code.
-- Training forensics label the two channels with the NB's names (`mu_bar`, `theta_cov`); for this body they are `q` and `s`. Diagnostics only.
+- Training forensics label the two channels with the NB's names (`mu_bar`, `theta_cov`); for this body they are `m` and `s`. Diagnostics only.
+- `mean()` is off by up to 1e-3 relative for a very narrow body with a median above 100 (#827). The forecast delivers draws; the mean is read by diagnostics and by two training terms that are off by default.
+- A spread that underflows to 0 makes the loss not finite, and training stops on it: a collapsing spread is a broken model, not one to bound.

@@ -87,8 +87,8 @@ class HydraBNUNet06_LSTM4(nn.Module):
             dropout_rate (float): Probability of dropout for regularization.
             output_distribution (str): the body the regression heads are built for:
                 "standard" (one channel per target, default) or a distribution family
-                (nb, truncated_nb, mixture_nb), which selects the ADR-067 family activation
-                and head parameter count.
+                (nb, truncated_nb, mixture_nb, lognormal), which selects the ADR-067 family
+                activation and head parameter count.
             reg_activation (str | None): the activation of a "standard" head. Only "softplus"
                 is implemented (ADR-079 Rule 1, issue #632); None means not stated and gives
                 softplus. Any other value is refused.
@@ -99,8 +99,8 @@ class HydraBNUNet06_LSTM4(nn.Module):
         # to pre-#100.
         self.output_distribution = output_distribution
         # ADR-067 strangler-fig: if output_distribution names a registered distribution family
-        # (nb, truncated_nb, mixture_nb), the head sizes reg channels to family.n_params and the
-        # FAMILY owns activation.
+        # (nb, truncated_nb, mixture_nb, lognormal), the head sizes reg channels to
+        # family.n_params and the FAMILY owns activation.
         # resolve_family returns None for every legacy value, so those fall through to the
         # untouched legacy path below (byte-identical). New families add zero new branches here.
         self._family = resolve_family(output_distribution)

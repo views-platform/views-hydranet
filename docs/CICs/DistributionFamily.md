@@ -45,8 +45,8 @@ contract that registry returns.
 
 - `n_params: int` (property) — parameters the head emits per cell, per target (`nb` = 2 `[mu, theta]`;
   `mixture_nb` = 5 `[w, mu1, theta1, mu2, theta2]`; `truncated_nb` = 2 `[mu, theta]`,
-  the zero-truncated body — #258; `lognormal` = 2 `[q, s]`, the size of an event read as whole
-  deaths, `q = log(1 + e^m)` — #802, ADR-083).
+  the zero-truncated body — #258; `lognormal` = 2 `[m, s]`, the size of an event read as whole
+  deaths — #802, ADR-083).
 - `activate(raw[..., n_params]) -> params[..., n_params]` — map raw head channels to constrained
   parameters via link functions (softplus/sigmoid), same shape.
 - `nll(params, target, *, weight=None) -> scalar` — mean negative log-likelihood; `params` are the

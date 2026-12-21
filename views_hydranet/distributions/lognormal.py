@@ -16,22 +16,27 @@ The density at ``y`` is not used: fitted to whole numbers it misses the mean by 
 1.36 on data drawn from a known lognormal, and a cell that is always 1 drives ``s`` to 0 and the
 loss to minus infinity (tested 2026-12-21, #801). The interval has neither fault.
 
-**Outputs.** Two numbers per cell, both through softplus (ADR-079 Rule 1):
-``q = softplus(raw_0) = log(1 + e^m)`` and ``s = softplus(raw_1)``. The centre is
-``m = log(expm1(q))``, which equals ``raw_0``: the network's first output is the centre as it
-comes, as in Wang, Liu & Miao (2019), and ``m`` may be negative, which the recorded data need
-(about half of the events in quiet cells are one death, ``P(y = 1) = Phi(-m / s)``).
+**Outputs.** Two numbers per cell: the centre ``m = raw_0`` as it comes, and the spread
+``s = softplus(raw_1)``, as in Wang, Liu & Miao (2019). ``m`` may be negative, which the recorded
+data need (about half of the events in quiet cells are one death, ``P(y = 1) = Phi(-m / s)``).
+ADR-079 Rule 1 holds: taking ``m`` as it comes is the same function as softplus applied to the
+positive number ``log(1 + e^m)`` (``log(expm1(softplus(r))) = r``). The centre is not rebuilt
+from that positive number, because in float32 the round trip gives infinite gradients far below
+zero (code review of #826: at ``raw_0 = -90``).
 
 **Numerics.** Everything is computed in float64 inside the family and returned in the caller's
 type. The interval is evaluated on the side of the smaller tail, with a series for narrow
 intervals; this form was checked against 80-digit references by an independent reviewer
 (math page, section 3). Cells without a death never reach the formula, so their numbers cannot
-put NaN into the gradient. Nothing is bounded or clamped.
+put NaN into the gradient. Nothing is bounded or clamped. A spread that underflows to 0 gives a
+loss that is not finite, and training stops on it (``training_loop``): a model whose spread
+collapses is a broken model, not one to be bounded.
 
 **The loss** is the sum of ``-log P(y)`` over cells with a death, divided by the number of all
 (weighted) cells: the size term of the one hurdle likelihood (Mullahy 1986), on the same count of
 cells as the gate's loss. The recorded count is read back from the log1p target in float64 and
-rounded (#764): float32 reads 25 as 24.999998 (#730).
+rounded (#764): float32 reads 25 as 24.999998 (#730). The target is first checked by the shared
+``to_raw_counts`` (no NaN, no negative count), as for every family.
 """
 
 from __future__ import annotations
@@ -42,7 +47,12 @@ import math
 import torch
 
 from views_hydranet.distributions.base import DistributionFamily
-from views_hydranet.distributions.nb_core import check_param_target_shape, inverse_softplus
+from views_hydranet.distributions.nb_core import (
+    check_param_target_shape,
+    inverse_softplus,
+    weighted_nll_mean,
+)
+from views_hydranet.utils.count_target_bridge import to_raw_counts
 
 logger = logging.getLogger(__name__)
 
@@ -122,35 +132,21 @@ def _log_interval(ua: torch.Tensor, h: torch.Tensor) -> torch.Tensor:
 
 
 class LognormalFamily(DistributionFamily):
-    """Per-cell lognormal size, read as whole deaths: params ``[..., 2]`` = ``(q, s)``."""
+    """Per-cell lognormal size, read as whole deaths: params ``[..., 2]`` = ``(m, s)``."""
 
     @property
     def n_params(self) -> int:
         return 2
 
     def activate(self, raw: "torch.Tensor") -> "torch.Tensor":
-        """softplus on both channels: ``q = log(1 + e^m)`` and ``s`` (ADR-079 Rule 1)."""
+        """``m = raw_0`` as it comes, ``s = softplus(raw_1)``; same shape."""
         if raw.shape[-1] != self.n_params:
             err_msg = (
                 f"activate expects {self.n_params} channels in the last dim, got {raw.shape[-1]}."
             )
             logger.error(err_msg)
             raise ValueError(err_msg)
-        return torch.nn.functional.softplus(raw)
-
-    @staticmethod
-    def centre(q: torch.Tensor) -> torch.Tensor:
-        """``m = log(expm1(q))``, the inverse of ``q = log(1 + e^m)``; equal to the raw output.
-
-        Two forms, each where it is exact: ``log(expm1(q))`` for small ``q`` (``expm1`` keeps the
-        digits there) and ``q + log1p(-exp(-q))`` above 1 (no overflow).
-        """
-        big = q > 1.0
-        q_big = torch.where(big, q, torch.full_like(q, 2.0))
-        q_small = torch.where(big, torch.ones_like(q), q)
-        return torch.where(
-            big, q_big + torch.log1p(-torch.exp(-q_big)), torch.log(torch.expm1(q_small))
-        )
+        return torch.stack([raw[..., 0], torch.nn.functional.softplus(raw[..., 1])], dim=-1)
 
     @staticmethod
     def log_prob_counts(m: torch.Tensor, s: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
@@ -172,6 +168,7 @@ class LognormalFamily(DistributionFamily):
         return torch.where(first, one, more)
 
     def _split(self, params: "torch.Tensor") -> tuple["torch.Tensor", "torch.Tensor"]:
+        """``(m, s)``."""
         return params[..., 0], params[..., 1]
 
     def nll(
@@ -187,9 +184,10 @@ class LognormalFamily(DistributionFamily):
         never passed to the formula. With no death anywhere the loss is a zero still connected to
         the graph.
         """
-        q, s = self._split(params)
+        m, s = self._split(params)
+        to_raw_counts(target)  # the shared check: no NaN or inf, no negative count (C-140)
         counts = torch.round(torch.expm1(target.detach().to(torch.float64)))
-        check_param_target_shape(counts, q)
+        check_param_target_shape(counts, m)
         if weight is None:
             w = torch.ones_like(counts)
         else:
@@ -198,10 +196,11 @@ class LognormalFamily(DistributionFamily):
         if not bool(positive.any()):
             return params.sum() * 0.0
         where = positive.nonzero(as_tuple=True)
-        q_pos, s_pos = q[where].to(torch.float64), s[where].to(torch.float64)
-        log_p = self.log_prob_counts(self.centre(q_pos), s_pos, counts[where])
-        total = -(log_p * w[where]).sum()
-        return (total / w.sum()).to(params.dtype)
+        log_p = self.log_prob_counts(
+            m[where].to(torch.float64), s[where].to(torch.float64), counts[where]
+        )
+        per_cell = torch.zeros_like(counts).index_put(where, -log_p)
+        return weighted_nll_mean(per_cell, w).to(params.dtype)
 
     def sample(
         self,
@@ -216,8 +215,8 @@ class LognormalFamily(DistributionFamily):
         small for float64 still gives 1, never 0. A ``Z`` too large for the caller's number type
         comes back as ``inf``, and the forecast stops on it (ADR-082); nothing is bounded.
         """
-        q, s = self._split(params)
-        m = self.centre(q.detach().to(torch.float64))
+        m, s = self._split(params)
+        m = m.detach().to(torch.float64)
         e = torch.randn(
             (*m.shape, k), generator=generator, dtype=torch.float64, device=params.device
         )
@@ -226,16 +225,23 @@ class LognormalFamily(DistributionFamily):
         return draws.to(params.dtype)
 
     def mean(self, params: "torch.Tensor") -> "torch.Tensor":
-        """``E[draw] = 1 + sum_{k >= 1} P(Z > k)``, exact to about 1e-9 relative.
+        """``E[draw] = 1 + sum_{k >= 1} P(Z > k)``.
+
+        Exact to about 1e-9 relative when ``P(Z > x)`` changes slowly over one whole number beyond
+        the 100th (``s`` above about 0.01, or a median below about 100). For a very narrow body
+        with a median above 100 the error reaches about 1e-3 relative (code review of #826,
+        tracked on #827). The forecast delivers draws; this mean is read by diagnostics and by
+        training terms that are off by default (the straight-through surrogate, the structure
+        penalty), where an ``inf`` from a body too wide for float64 would make the loss not finite
+        and stop training.
 
         The first 100 terms are summed; the rest by Euler-Maclaurin:
         ``sum_{k > K} S(k) = int_K^inf S(x) dx - S(K)/2 + phi(u_K) / (12 K s)``, with
         ``int_K^inf S = exp(m + s^2/2) Phi((m + s^2 - ln K)/s) - K S(K)``. Computed in float64;
         a distribution too wide for that gives ``inf``, which is its mean in any finite type.
         """
-        q, s = self._split(params)
-        m = self.centre(q.to(torch.float64))
-        s = s.to(torch.float64)
+        m, s = self._split(params)
+        m, s = m.to(torch.float64), s.to(torch.float64)
         total = torch.ones_like(m)
         for k in range(1, _MEAN_TERMS + 1):
             total = total + torch.exp(_log_sf((math.log(k) - m) / s))
@@ -252,8 +258,8 @@ class LognormalFamily(DistributionFamily):
 
     def prob_positive(self, params: "torch.Tensor") -> "torch.Tensor":
         """``P(Y > 0) = 1``: the body never says "no death"; the gate does."""
-        q, _ = self._split(params)
-        return torch.ones_like(q)
+        m, _ = self._split(params)
+        return torch.ones_like(m)
 
     def initial_raw_bias(self, *, priors: "dict[str, float] | None" = None) -> "torch.Tensor":
         """Raw head bias ``[m, inverse_softplus(s)]``; by default ``m = 0``, ``s = 2``.

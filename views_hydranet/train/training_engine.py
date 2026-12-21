@@ -968,7 +968,7 @@ def _process_sequence(
                 if not isinstance(criterion_reg, FamilyLoss):
                     err_msg = (
                         f"struct_penalty_weight={struct_penalty_weight} requires a distribution "
-                        f"family (nb/truncated_nb/mixture_nb); target {idx.reg_names[j]} uses "
+                        f"family (a distribution body); target {idx.reg_names[j]} uses "
                         f"{type(criterion_reg).__name__}, which emits no mu channel"
                     )
                     logger.error(err_msg)
