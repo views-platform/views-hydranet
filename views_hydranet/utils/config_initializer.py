@@ -458,10 +458,12 @@ class HydraNetConfig(BaseModel):
     # 11. Scheduled Sampling (ADR-056): close train/inference gap.
     ss_schedule: str | None = Field(default=None)
     ss_epsilon_max: float = Field(default=1.0, ge=0.0, le=1.0)
-    # EXP-4 (GTF, bloom dossier): what scheduled sampling feeds back for a FAMILY head. 'mean'
-    # (default) = log1p(E[y]); 'sample' = a composition-aware family DRAW (train exposure == deploy
-    # exposure — the load-bearing GTF change). Legacy point heads ignore this (raw pred fed back).
-    ss_feedback: str = Field(default="mean")
+    # What training feeds back when it feeds back its own output (scheduled sampling, and the
+    # pushforward loss). Unset = follows the body: 'sample' (a draw, composed with the gate as the
+    # forecast does) for a distribution body, 'mean' for a point body, whose prediction is fed back
+    # as it is. 'mean' is refused for a distribution body: it feeds back a draw, never its mean
+    # (ADR-070). Until 2026-12-21 the default was 'mean' for every body (#762, story #815).
+    ss_feedback: str | None = Field(default=None)
     ss_warmup_lessons: int | None = Field(default=None, ge=1)
     ss_k: float | None = Field(default=None, gt=0.0)
     # #287 (Teutsch et al. 2022): INCREASING teacher forcing. False (default) is the ADR-056
@@ -1877,8 +1879,23 @@ class HydraNetConfig(BaseModel):
 
     @model_validator(mode="after")
     def validate_scheduled_sampling_params(self) -> "HydraNetConfig":
+        from views_hydranet.distributions import family_names
+
+        draws = self.body_distribution in family_names()
+        if self.ss_feedback is None:
+            # Stated here, once, so the config says what training will feed back (#815).
+            self.ss_feedback = "sample" if draws else "mean"
         if self.ss_feedback not in ("mean", "sample"):
             err_msg = f"ss_feedback must be 'mean' or 'sample'; got {self.ss_feedback!r}."
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        if draws and self.ss_feedback == "mean":
+            err_msg = (
+                f"ss_feedback='mean' is not accepted for body={self.body!r}. A distribution body "
+                "feeds back a draw from the distribution, in training as in the forecast "
+                "(ADR-070): set ss_feedback to 'sample', or leave it unset (it then resolves to "
+                "'sample' for this body)."
+            )
             logger.error(err_msg)
             raise ValueError(err_msg)
         # ADR-070: rollout_feedback None = AUTO (resolved to sample/mean at inference by family).

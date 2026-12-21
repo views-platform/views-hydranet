@@ -105,8 +105,21 @@ fed-back object is now built by `_family_feedback_log1p(...)` (`train/training_e
 point heads keep the `output.reg` path unchanged. **Coupling (C-259/C-260/C-261):** when
 `ss_epsilon_max > 0`, `validate_scheduled_sampling_params` requires `ss_feedback` to equal the resolved
 `rollout_feedback`, rejects a gated `ss_feedback='mean'`, and requires `features == regression_targets`
-in ORDER (the AR substitution is positional); the family feedback draw is seeded for reproducibility.
-See CIC `HydraNetConfig.md` §6 and register C-259/C-260/C-261.
+in ORDER (the AR substitution is positional). See CIC `HydraNetConfig.md` §6 and register
+C-259/C-260/C-261.
+
+### Update (2026-12-21, story #815; views-hydranet#762)
+- `ss_feedback` follows the body when unset: `sample` for a distribution body, `mean` for a point
+  body. `mean` is refused for a distribution body at any epsilon (ADR-070), because the pushforward
+  loss reads the same setting without setting `ss_epsilon_max`.
+- A correction: the 2026-08 update said the family feedback draw "is seeded for reproducibility".
+  The production call passes no generator, so the draw comes from torch's global stream. That
+  stream is fixed by `ReproducibilityGate.lock_entropy`, so training is reproducible from its seed
+  (`tests/train/test_training_feedback_reproducible.py`), but the draw has no named stream of its
+  own as the forecast's has.
+- The per-batch-element decision (point 4) is now taken at the end of a step, before the draw, and
+  a draw is made only when at least one element will take it. The decision itself is unchanged:
+  `torch.rand(B, 1, 1, 1) < epsilon`.
 
 ## Experimental Validation
 

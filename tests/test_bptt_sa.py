@@ -712,9 +712,10 @@ def test_C259_makes_the_mean_plus_sampling_configuration_unreachable(valid_confi
     cannot be caught by a forward-value test, because straight-through preserves the forward value
     by construction; it changes only which gradient flows.
 
-    It is left uncaught deliberately: C-259 REJECTS ss_feedback='mean' with ss_epsilon_max>0 at
-    config validation for a family head, so the mutated branch is unreachable in anything that can
-    train. This test pins that reachability claim, so if C-259 is ever relaxed the justification
+    It is left uncaught deliberately: the config REJECTS ss_feedback='mean' for a family head
+    (since #815 at any epsilon, by ADR-070; before that by C-259 when ss_epsilon_max>0), so the
+    mutated branch is unreachable in anything that can train. This test pins that reachability
+    claim, so if that refusal is ever relaxed the justification
     fails here instead of the mutant quietly becoming live.
 
     ⚠️ It is built from THIS repo's `valid_config_dict`. Until S9/#362 it instead read
@@ -742,7 +743,7 @@ def test_C259_makes_the_mean_plus_sampling_configuration_unreachable(valid_confi
         ss_epsilon_max=0.5,
         ss_feedback="mean",
     )
-    with pytest.raises(Exception, match="C-259"):
+    with pytest.raises(Exception, match="ADR-070"):
         HydraNetConfig(**raw)
 
 

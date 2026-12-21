@@ -105,9 +105,11 @@ types (module docstring `training_engine.py:1`).
   ground truth (complement of Bengio et al.; see ScheduledSamplingMixer CIC). Assumed in `[0, 1]`;
   the guard `ss_epsilon > 0.0` gates the whole feedback branch (`:337`, `:353`), so `ss_epsilon=0`
   is byte-identical to pure teacher forcing.
-- **`ss_feedback ∈ {mean, sample}`** (`training_engine.py:277`): `"mean"` feeds
-  `log1p(E[y])`; `"sample"` feeds one composition-aware family draw per target
-  (`:230-250`). Assumes it matches inference's feedback mode (parity invariant, §3).
+- **`ss_feedback ∈ {mean, sample}`**: `"sample"` feeds one composition-aware family draw per
+  target; `"mean"` feeds `log1p(E[y])` and is refused by the config for a distribution body
+  (ADR-070, #815), so in a run it is reached only by a point body, whose prediction is fed back as
+  it is. Unset, the config resolves it from the body. A draw is made only when the next step will
+  take it (the per-element decision comes first, #815).
 
 ---
 
