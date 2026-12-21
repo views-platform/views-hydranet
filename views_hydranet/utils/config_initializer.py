@@ -265,7 +265,16 @@ class HydraNetConfig(BaseModel):
     window_dim: int = Field(...)
     total_hidden_channels: int = Field(...)
     dropout_rate: float = Field(..., ge=0.0, le=1.0)
-    weight_init: str = Field(...)
+    weight_init: str = Field(
+        ...,
+        description=(
+            "'xavier_norm', 'xavier_uni' or 'kaiming_uni': the scheme for every convolution "
+            "weight "
+            "(Conv2d and ConvTranspose2d) and every Linear weight. Biases keep torch's default "
+            "(the forget gates start near 1, #774); BatchNorm keeps weight 1 and bias 0. Until "
+            "2026-12-21 the twelve upsampling layers were left at torch's default (#761)."
+        ),
+    )
 
     # 5. Optimization
     learning_rate: float = Field(

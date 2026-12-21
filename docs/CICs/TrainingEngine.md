@@ -116,7 +116,8 @@ types (module docstring `training_engine.py:1`).
 ## 5. Outputs and Side Effects
 
 - **`make`** returns `(model, criterion, optimizer, scheduler)` (`training_engine.py:136`); mutates
-  the model in place via `init_weights` and optional onset-bias init (`:91-96`).
+  the model in place via `init_weights` (every convolution and linear weight by `weight_init`,
+  including `nn.ConvTranspose2d` since #816; no bias) and optional onset-bias init.
 - **`train`** returns `{"total", "reg", "cls", "per_task", "task_names"}` — the three loss tensors plus the per-task split. ⚠️ `per_task`/`task_names` were added 2026-10-16 and the **forwarding is the contract**: `training_loop` calls `train`, not `_process_sequence`, so a hand-built return dict here silently drops anything `_process_sequence` adds and the feature that depends on it ships inert (**C-324**; this is exactly how the per-task trajectory columns shipped dead on PR #398 before review). Pinned structurally by `tests/test_per_task_loss_instrumentation.py::test_train_returns_every_key_the_training_loop_reads_from_it`, an AST check that every key `training_loop` reads is a key `train` produces. The
   `"total"` retains the graph for `.backward()` in `training_loop` (`:964`). Side effects: sets
   `model.train()` / `multitaskloss.train()` (`:596-597`), optional random flips

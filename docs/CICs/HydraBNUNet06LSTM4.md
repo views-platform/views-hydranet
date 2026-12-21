@@ -223,7 +223,8 @@ for _ in range(n_posterior):
   vectors of each of the four forget gates (`Wxf_k`, `Whf_k`) to 1 and 0, so their sum is 1 and the
   gate rests at sigmoid(1) = 0.73 instead of about 0.5 (Jozefowicz et al. 2015, section 2.2). Fixed
   in the code for every newly built model; no setting. A saved model keeps its own biases, because
-  loading weights overwrites them. `init_weights` changes weights only. No other starting value
+  loading weights overwrites them. `init_weights` changes weights only (every convolution weight,
+  the upsampling layers included since #816). No other starting value
   moves. Tests: `tests/test_forget_gate_starts_near_one.py`. See the note of 2026-12-19 in ADR-028.
 - **Stable:** the single-timestep forward contract (`(x, h) -> ModelOutput`), the 3-reg/3-cls head
   topology, the AR-feedback width invariant, and named `ModelOutput` access.

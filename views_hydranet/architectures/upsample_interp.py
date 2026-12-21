@@ -88,7 +88,6 @@ These classes avoid the question entirely by reading the widths off the modules 
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
 
 import torch
 import torch.nn as nn
@@ -152,33 +151,11 @@ class NearestConvUp(nn.Module):
             padding=1 if kernel_size == 2 else 0,
             padding_mode="replicate" if kernel_size == 2 else "zeros",
         )
-
-    def apply(self, fn: Callable[[nn.Module], None]) -> NearestConvUp:
-        """⛔⛔ Do NOT recurse into ``self.conv``. This is the single-variable fix, not a quirk.
-
-        ``utils.init_weights`` dispatches on ``isinstance(m, nn.Conv2d)`` and
-        ``nn.ConvTranspose2d`` is **not** a subclass of ``nn.Conv2d``. So the incumbent's twelve
-        upsample stages are the only weights in the whole network that the production init pass
-        (``training_engine.py:94-95``, ``model.apply(partial(init_weights, config=config))``)
-        never touches — they keep torch's default. The moment they become ``nn.Conv2d``, they are
-        xavier-initialised.
-
-        Measured at base=32 with the production ``weight_init: 'xavier_norm'``, before this
-        override: ``upsample0_head1_reg`` weight std **0.03612** (incumbent) against **0.05131**
-        (``UpsampleConv2``) and **0.10234** (``UpsampleConv1``) — i.e. the arm differed from its
-        control in INITIALISATION SCHEME as well as mechanism, on 246,336 parameters, 27% of the
-        model, and precisely the ones the experiment is about. That is a second uncontrolled
-        variable in an experiment whose protocol is that ``model`` is the only key that differs.
-
-        ``Module.apply`` recurses through ``children()`` and is distinct from ``_apply``, which is
-        what ``.to(device)`` and dtype casts use — so skipping the subtree here changes
-        initialisation only, and device moves are unaffected. ``fn(self)`` is still called, so any
-        visitor that legitimately wants this module still sees it.
-
-        ⇒ The conv keeps torch's default init, exactly like the ``ConvTranspose2d`` it replaces.
-        """
-        fn(self)
-        return self
+        # Until 2026-12-21 this class overrode `apply` so that `init_weights` did not reach
+        # `self.conv`: the incumbent's `nn.ConvTranspose2d` was skipped by `init_weights`, and the
+        # arm had to keep torch's default too, to differ from its control in one thing only. Now
+        # `init_weights` covers `nn.ConvTranspose2d` (#761), so both are initialised by the named
+        # scheme and the override is gone.
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         if x.shape[1] != self.in_ch:
