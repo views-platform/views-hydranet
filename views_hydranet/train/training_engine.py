@@ -535,8 +535,9 @@ def _family_feedback_log1p(
 
     'mean' => log1p(composed E[y]) (fixes the legacy ss path, which fed raw n_params
     channels — shape-mismatched to the n_reg dynamic inputs; and S2/#355, which fed it UNGATED).
-    'sample' => one composition-aware family DRAW per target (mirrors inference
-    `_draw_month`), so training exposure == deployment exposure.
+    'sample' => one composition-aware family DRAW per target, through the same functions as the
+    forecast's `_draw_month` (`distributions.sampling`, #814), so training exposure == deployment
+    exposure.
     Returns ``[B, n_reg, H, W]`` in log1p space, matching the dynamic input channels.
 
     ``generator`` (C-261): seeds the family draw + composition Bernoulli so a parity test can
@@ -562,26 +563,14 @@ def _family_feedback_log1p(
         # detached, so this is an exposure question, not a gradient one. Unreachable today —
         # `pushforward_weight` defaults to 0.0 and no roster config sets it.
         return _family_composed_mean_log1p(reg, family, gate, composition, threshold)
-    npar = family.n_params
-    n_reg = reg.shape[1] // npar
-    draws = torch.stack(
-        [
-            family.sample(
-                reg[:, j * npar : (j + 1) * npar].permute(0, 2, 3, 1), 1, generator
-            ).squeeze(-1)
-            for j in range(n_reg)
-        ],
-        dim=1,
-    )  # [B, n_reg, H, W] count space
-    if composition != "self_zeroed":
-        from views_hydranet.distributions.composition import compose_samples
+    from views_hydranet.distributions.sampling import (
+        apply_gate_to_draws,
+        draw_per_target,
+        log1p_of_fed_back_draws,
+    )
 
-        cube = draws.permute(0, 2, 3, 1).unsqueeze(-1)  # [B,H,W,n_reg,1]
-        g = gate[:, :n_reg].permute(0, 2, 3, 1)  # [B,H,W,n_reg]
-        cube = compose_samples(cube, g, composition, threshold, generator)
-        draws = cube.squeeze(-1).permute(0, 3, 1, 2)  # -> [B, n_reg, H, W]
-    from views_hydranet.distributions.sampling import log1p_of_fed_back_draws
-
+    draws = draw_per_target(reg, family, generator)  # [B, n_reg, H, W] deaths
+    draws = apply_gate_to_draws(draws, gate, composition, threshold, generator)
     return log1p_of_fed_back_draws(draws, context=context)
 
 

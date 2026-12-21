@@ -143,8 +143,8 @@ Every failure is logged, then raised (ADR-008):
 - **Called by** `InferenceOrchestrator`, which builds it with the largest training values, checks
   that `values_in_target_units` is what the config's `body` declares, and does not invert a
   distribution body's values.
-- **Calls** the network, `family.sample`, `compose_samples`, `log1p_of_fed_back_draws`
-  (`distributions/sampling.py`), `refuse_draw_beyond` (`utils/training_support.py`),
+- **Calls** the network, `draw_per_target`, `apply_gate_to_draws` and `log1p_of_fed_back_draws`
+  (`distributions/sampling.py`; training draws through the same three, #814), `refuse_draw_beyond` (`utils/training_support.py`),
   `stream` (`utils/random_streams.py`), `reset_locked_dropout(generator)` on the network.
 - **Training** makes its fed-back draw with the same family call and the same composition
   (`train/training_engine.py`); `tests/train/test_feedback_parity.py` holds the two together.

@@ -1,8 +1,16 @@
-"""The step from a drawn value to the next month's input.
+"""Drawing the value that is fed back as the next month's input, for training and forecast alike.
 
-A distribution draws in the target's own units (deaths). The network reads ``log1p`` of deaths.
-``log1p_of_fed_back_draws`` is that one step, for the forecast and for training alike, and it
-refuses a value that is not a count.
+Three steps, each one function, called in this order by training (``_family_feedback_log1p``)
+and by the forecast (``HydraNetInference._draw_month``):
+
+1. ``draw_per_target``: one draw per cell and target from the body's numbers, in deaths.
+2. ``apply_gate_to_draws``: the gate applied as ``forecast_composition`` says (ADR-069).
+3. ``log1p_of_fed_back_draws``: the step to the network's input, ``log1p`` of deaths. It refuses a
+   value that is not a count.
+
+Until 2026-12-21 steps 1 and 2 were written out in both callers and a parity test kept the two
+copies equal (views-hydranet#762, story #814). Each caller still chooses its own random stream and
+device, and the forecast alone applies the size limit of ADR-082.
 
 Until 2026-12-19 this module also held ``to_cube_samples``, which drew the delivered values a
 second time from each month's numbers, after the fed-back draws had been thrown away. A forecast
@@ -17,6 +25,46 @@ import logging
 import torch
 
 logger = logging.getLogger(__name__)
+
+
+def draw_per_target(params: torch.Tensor, family, generator) -> torch.Tensor:
+    """One draw per cell and target: ``params [B, n_reg * n_params, H, W]`` -> deaths ``[B, n_reg,
+    H, W]``.
+
+    The targets are drawn one after the other from ``generator``, in the order of
+    ``regression_targets``; that order is part of the random stream.
+    """
+    npar = family.n_params
+    n_reg = params.shape[1] // npar
+    return torch.stack(
+        [
+            family.sample(
+                params[:, j * npar : (j + 1) * npar].permute(0, 2, 3, 1), 1, generator
+            ).squeeze(-1)
+            for j in range(n_reg)
+        ],
+        dim=1,
+    )
+
+
+def apply_gate_to_draws(
+    draws: torch.Tensor, gate: torch.Tensor, composition: str, threshold, generator
+) -> torch.Tensor:
+    """The gate applied to drawn deaths ``[B, n_reg, H, W]`` as ``composition`` says (ADR-069).
+
+    ``gate`` is the classifier's probability of any death, ``[B, >= n_reg, H, W]``; gate ``j``
+    goes with target ``j``. ``self_zeroed`` returns the draws unchanged.
+    """
+    if composition == "self_zeroed":
+        return draws
+    from views_hydranet.distributions.composition import compose_samples
+
+    n_reg = draws.shape[1]
+    cube = draws.permute(0, 2, 3, 1).unsqueeze(-1)  # [B, H, W, n_reg, 1]
+    g = gate[:, :n_reg].permute(0, 2, 3, 1)  # [B, H, W, n_reg]
+    return (
+        compose_samples(cube, g, composition, threshold, generator).squeeze(-1).permute(0, 3, 1, 2)
+    )
 
 
 def log1p_of_fed_back_draws(draws: torch.Tensor, *, context: str = "") -> torch.Tensor:
