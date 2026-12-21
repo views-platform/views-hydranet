@@ -639,7 +639,7 @@ def _process_sequence(
     cessation_lag: int = 0,
     event_threshold: float = 0.0,
     family=None,
-    ss_feedback: str = "mean",
+    ss_feedback: str = "sample",
     forecast_composition: str = "self_zeroed",
     gate_threshold: float | None = None,
     pushforward_weight: float = 0.0,
@@ -713,6 +713,7 @@ def _process_sequence(
         decay_active = _active_window_mask(train_tensor[:, 1:, idx.reg, :, :], 0.0)
 
     prev_pred: torch.Tensor | None = None
+    use_fed: torch.Tensor | None = None  # [B,1,1,1] bool: who takes `prev_pred` at the next step
     _noise_keep: torch.Tensor | None = None  # accumulating keep-mask, reset per segment
     # No usable default for the segment: a literal would be a shadow default (C-85) and would
     # silently differ from the caller's `time_steps`. Demanded only when the noise is on.
@@ -746,10 +747,11 @@ def _process_sequence(
         # Forward pass: Feed ONLY the input features (Zero Magic)
         t0_gt = t0[:, idx.feat, :, :]
 
-        # ADR-056: scheduled sampling may replace the ground-truth DYNAMIC features with prediction
-        if ss_epsilon > 0.0 and prev_pred is not None:
-            mask = torch.rand(t0_gt.shape[0], 1, 1, 1, device=device) < ss_epsilon
-            dyn_input = torch.where(mask, prev_pred, t0_gt)
+        # ADR-056: scheduled sampling may replace the ground-truth DYNAMIC features with a
+        # prediction. Which batch elements take it was decided at the end of the step before,
+        # before the draw was made (#815): `prev_pred` exists only if at least one of them does.
+        if prev_pred is not None:
+            dyn_input = torch.where(use_fed, prev_pred, t0_gt)
         else:
             dyn_input = t0_gt
 
@@ -806,7 +808,15 @@ def _process_sequence(
         # the raw `t1_pred` is shape-mismatched to the n_reg dynamic inputs — collapse it to the
         # per-target log1p mean ('mean', fixes the legacy family path) or a composition-aware DRAW
         # ('sample', EXP-4: train exposure == deploy exposure). Legacy point head: raw pred.
-        if ss_epsilon > 0.0:
+        # #815: decide first which batch elements will take this step's output as the next step's
+        # input, and draw only if one does. Until 2026-12-21 a draw was made at every step, also
+        # at the last one, whose output is never fed back, and the choice came after the draw.
+        prev_pred = None
+        if ss_epsilon > 0.0 and i + 1 < seq_len - 1:
+            use_fed = torch.rand(t0_gt.shape[0], 1, 1, 1, device=device) < ss_epsilon
+        else:
+            use_fed = None
+        if use_fed is not None and bool(use_fed.any()):
             # BPTT-SA (#308, Vlachas2023). The `.detach()` below is the ONLY cut in the training
             # graph's feedback path: the recurrent state `h` already flows across steps undetached
             # (~383-step graph, one backward() -- 2026-08-26 audit), so with it the model is told
@@ -1293,6 +1303,10 @@ def train(
     # control's for a reason that is not the hypothesis, and the run would look clean. Same defect
     # class as #289's, where the pushforward's extra forward wrote BN stats.
     _input_noise = config.get("input_noise_dropout") if training_augmentation else None
+    _family = resolve_family(body_name(config).distribution)
+    # The config states what is fed back (HydraNetConfig resolves an unset value from the body,
+    # #815). A plain dict without it follows the body the same way.
+    _ss_feedback = config.get("ss_feedback") or ("sample" if _family is not None else "mean")
     result = _process_sequence(
         train_tensor,
         model,
@@ -1319,8 +1333,8 @@ def train(
         cessation_lag=config.get("cessation_lag", 0),
         event_threshold=event_threshold_from_config(config),
         # EXP-4 (GTF): family + composition drive the scheduled-sampling feedback (only when ε>0).
-        family=resolve_family(body_name(config).distribution),
-        ss_feedback=config.get("ss_feedback", "mean"),
+        family=_family,
+        ss_feedback=_ss_feedback,
         forecast_composition=config.get("forecast_composition", "self_zeroed"),
         gate_threshold=config.get("gate_threshold"),
         pushforward_weight=config.get("pushforward_weight", 0.0),

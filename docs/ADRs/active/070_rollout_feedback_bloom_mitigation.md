@@ -6,7 +6,7 @@
 **Date:** 2026-07-27 (accepted 2026-07-27)
 **Deciders:** Simon Polichinel von der Maase
 **Informed:** HydraNet maintainers
-**Epic:** #193 · **Builds on:** ADR-067 (family subsystem), ADR-069 (composition axis) · **Mitigates:** C-113 (autoregressive runaway) · **Relates to:** C-121 (regression guard), `feedback_clamp_log1p` (safety rail), ADR-056/GTF (training-time, separate & parked)
+**Epic:** #193 · **Builds on:** ADR-067 (family subsystem), ADR-069 (composition axis) · **Mitigates:** C-113 (autoregressive runaway) · **Relates to:** C-121 (regression guard), ADR-056 (training-time feedback; since 2026-12-21 it draws through the same functions and never feeds back the mean for a distribution body, #814, #815). `feedback_clamp_log1p` was removed on 2026-12-18 (#782) and is refused by name.
 
 ## Amendment 2026-12-19 (story #787; views-hydranet#723, #728)
 

@@ -243,10 +243,14 @@ class TestSSExposureParityValidation:
         assert cfg.ss_feedback == "sample" and cfg.ss_epsilon_max == 0.25
 
     def test_epsilon0_skips_coupling_checks(self):
-        # the teacher-forced arm: ss_feedback default 'mean' != rollout 'sample' is FINE at eps=0
+        # At eps=0 nothing is fed back, so the coupling checks (here C-260, feature order) do not
+        # apply. Until #815 this used ss_feedback='mean', which is now refused for a distribution
+        # body at any epsilon (ADR-070).
         from views_hydranet.utils.config_initializer import HydraNetConfig
 
-        cfg = HydraNetConfig(**self._ss_base(ss_epsilon_max=0.0, ss_feedback="mean"))
+        cfg = HydraNetConfig(
+            **self._ss_base(ss_epsilon_max=0.0, features=["lr_ns", "lr_sb", "lr_os"])
+        )
         assert cfg.ss_epsilon_max == 0.0
 
     def test_feedback_neq_rollout_feedback_raises(self):
@@ -256,9 +260,11 @@ class TestSSExposureParityValidation:
             HydraNetConfig(**self._ss_base(ss_feedback="sample", rollout_feedback="mean"))
 
     def test_mean_feedback_under_gate_raises(self):
+        # Since #815 refused before the coupling check, by the rule that a distribution body
+        # feeds back a draw (ADR-070).
         from views_hydranet.utils.config_initializer import HydraNetConfig
 
-        with pytest.raises(ValueError, match="C-259"):
+        with pytest.raises(ValueError, match="ADR-070"):
             HydraNetConfig(**self._ss_base(ss_feedback="mean", rollout_feedback="mean"))
 
     def test_feature_order_mismatch_raises(self):
