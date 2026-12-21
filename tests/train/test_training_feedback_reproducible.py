@@ -58,3 +58,22 @@ def test_training_with_fed_back_draws_is_reproducible_from_the_seed(monkeypatch)
     assert first.keys() == second.keys()
     differ = [k for k in first if not torch.equal(first[k], second[k])]
     assert not differ, f"weights differ between two runs from the same seed: {differ[:5]}"
+
+
+def test_the_training_draw_follows_the_global_stream_the_seed_sets():
+    """Production passes no generator, so the draw must come from the global stream that
+    ``lock_entropy`` seeds: same global seed, same draw; another seed, another draw. A generator
+    fixed inside the code would pass the test above and ignore ``torch_seed``."""
+    from tests.train.test_feedback_parity import _reg_and_gate
+    from views_hydranet.distributions import resolve_family
+    from views_hydranet.train.training_engine import _family_feedback_log1p
+
+    fam = resolve_family("nb")
+    reg, prob = _reg_and_gate(fam)
+
+    def draw_after(seed):
+        torch.manual_seed(seed)
+        return _family_feedback_log1p(reg, fam, "sample", prob, "soft_gate", None, None)
+
+    assert torch.equal(draw_after(1), draw_after(1))
+    assert not torch.equal(draw_after(1), draw_after(2)), "the draw ignores the global seed"
