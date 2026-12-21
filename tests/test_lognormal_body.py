@@ -55,8 +55,11 @@ def test_the_body_needs_a_gate():
 def test_no_nb_body_is_emitted_as_a_lognormal_and_the_nb_pair_still_is():
     with pytest.raises(ValueError, match="ADR-073"):
         _config(body="nll_softplus_nb", emit_distribution="lognormal")
-    cfg = _config(body="nll_softplus_nb", emit_distribution="truncated_nb")
-    assert cfg.emit_distribution == "truncated_nb"
+    for emitted in ("nb", "truncated_nb"):
+        with pytest.raises(ValueError, match="ADR-073"):
+            _config(body=BODY, emit_distribution=emitted)
+    assert _config(body="nll_softplus_nb", emit_distribution="truncated_nb").emit_distribution
+    assert _config(body="nll_softplus_truncated_nb", emit_distribution="nb").emit_distribution
 
 
 def test_the_body_is_a_distribution_body_without_its_own_zeros():

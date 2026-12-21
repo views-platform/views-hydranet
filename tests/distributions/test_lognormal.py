@@ -70,6 +70,8 @@ CASES = [
     (7, -1.3, 1.7),
     (1000, 2.0, 1.0),
     (3, 8.0, 0.2),  # far below the centre
+    (3, 8.0, 0.15),  # so far below that only the side of the smaller tail resolves it
+    (2, 10.0, 0.2),
     (50_000, 0.5, 0.4),  # far above the centre
     (2, 0.0, 0.01),  # a very narrow distribution
     (1_000_000, 0.0, 6.0),  # a very wide one
@@ -196,20 +198,42 @@ def test_the_loss_is_divided_by_all_cells():
 def test_the_loss_honours_a_weight():
     params = _params(0.0, 2.0, shape=(4,))
     counts = torch.tensor([1.0, 2.0, 0.0, 5.0])
-    weight = torch.tensor([1.0, 0.0, 1.0, 1.0])
+    weight = torch.tensor([2.0, 0.0, 1.0, 0.5])
     loss = _family().nll(params, torch.log1p(counts), weight=weight)
     y = torch.tensor([1.0, 5.0], dtype=torch.float64)
-    by_hand = -LognormalFamily.log_prob_counts(torch.zeros_like(y), torch.full_like(y, 2.0), y)
-    assert abs(float(loss) - float(by_hand.sum()) / 3) < 1e-6
+    terms = -LognormalFamily.log_prob_counts(torch.zeros_like(y), torch.full_like(y, 2.0), y)
+    by_hand = (2.0 * terms[0] + 0.5 * terms[1]) / 3.5
+    assert abs(float(loss) - float(by_hand)) < 1e-6
 
 
 def test_a_count_is_read_as_the_whole_number_it_is():
     # float32 log1p(25) read back with float32 expm1 is 24.999998 (#730); the loss must see 25.
-    params = _params(1.0, 1.5, shape=(1,))
-    target = torch.log1p(torch.tensor([25.0]))
+    # Compared in float64 at 1e-12: reading 24.999998 moves -log P by about 1e-7.
+    params = _params(1.0, 1.5, shape=(1,), dtype=torch.float64)
+    target = torch.log1p(torch.tensor([25.0]))  # float32, as the training data are
     got = float(_family().nll(params, target))
     want = -float(_ref_log_prob(25, 1.0, 1.5))
-    assert abs(got - want) < 1e-5
+    assert abs(got - want) < 1e-12 * abs(want)
+
+
+@pytest.mark.parametrize("y,m,s", [(50_000, 0.5, 0.4), (1_000_000, 0.0, 6.0), (3, 8.0, 0.2)])
+def test_the_loss_is_computed_in_float64_inside(y, m, s):
+    params = _params(m, s, shape=(1,), dtype=torch.float64)
+    target = torch.log1p(torch.tensor([float(y)], dtype=torch.float64))
+    got = float(_family().nll(params, target))
+    want = -float(_ref_log_prob(y, m, s))
+    assert abs(got - want) <= 1e-9 * max(1.0, abs(want)), (got, want)
+
+
+def test_draws_are_made_in_float64():
+    # float32 normal draws stop at about 5.8 standard deviations; the family draws in float64.
+    m, s = 0.3, 1.7
+    params = _params(m, s, shape=(500,), dtype=torch.float64)
+    got = _family().sample(params, 2, torch.Generator().manual_seed(11))
+    e = torch.randn((500, 2), generator=torch.Generator().manual_seed(11), dtype=torch.float64)
+    log_z = LognormalFamily.centre(params[..., 0]).unsqueeze(-1) + s * e
+    want = torch.where(log_z <= 0, torch.ones_like(log_z), torch.ceil(torch.exp(log_z)))
+    assert torch.equal(got, want)
 
 
 def test_no_death_anywhere_gives_a_zero_loss_connected_to_the_graph():
