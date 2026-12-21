@@ -1726,18 +1726,19 @@ class HydraNetConfig(BaseModel):
     def validate_emit_distribution(self) -> "HydraNetConfig":
         """ADR-073: the emitted family must be able to read the head the TRAINED family wrote.
 
-        Three rules, each raising at config time rather than at emit:
+        Four rules, each raising at config time rather than at emit:
 
         1. it must be a registered family;
         2. ⛔ it must declare the same ``n_params``. The head's channels were trained to mean the
            trained family's parameters, so emitting from a family with a different layout would
            reinterpret them as something they were never trained to be. This is also what keeps
            ADR-073's surface narrow STRUCTURALLY — measured 2026-10-21, nb 2 / truncated_nb 2 /
-           mixture_nb 5, so ``nb <-> truncated_nb`` is the only admissible pair today and
-           it cannot widen by accident;
+           mixture_nb 5. Since #802 a lognormal has 2 as well, so the count alone no longer
+           keeps the surface narrow;
         3. ⛔ it must DIFFER from the trained body's distribution. An equal value reads as an
            intervention and is none — C-324's inert-knob signature, the same reason
-           ``reject_inert_struct_penalty`` exists.
+           ``reject_inert_struct_penalty`` exists;
+        4. the pair must be one of ``EMIT_PAIRS`` (``nb`` and ``truncated_nb``), stated (#802).
 
         Torch-free: reads the registry's mirrors, never instantiating a family (CRP).
         """
@@ -1771,17 +1772,6 @@ class HydraNetConfig(BaseModel):
             )
             logger.error(err_msg)
             raise ValueError(err_msg)
-        # The pairs that may be emitted one from the other, stated rather than derived from the
-        # number of parameters: the lognormal (#802) also has two, but its channels are not an
-        # NB's (#802, ADR-073).
-        if (self.body_distribution, self.emit_distribution) not in EMIT_PAIRS:
-            err_msg = (
-                f"emit_distribution={self.emit_distribution!r} is not allowed with "
-                f"body={self.body!r}. The pairs that may be emitted one from the other are "
-                f"{sorted(EMIT_PAIRS)} (ADR-073)."
-            )
-            logger.error(err_msg)
-            raise ValueError(err_msg)
         emit_n = FAMILY_N_PARAMS[self.emit_distribution]
         if emit_n != trained_n:
             err_msg = (
@@ -1790,6 +1780,17 @@ class HydraNetConfig(BaseModel):
                 "The channels mean what "
                 "the trained family says they mean, so they cannot be read by a family with a "
                 "different layout (ADR-073)."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        # 4. Then the pairs that may be emitted one from the other, stated rather than derived
+        # from the number of parameters: the lognormal (#802) also has two, but its channels are
+        # not an NB's (ADR-073).
+        if (self.body_distribution, self.emit_distribution) not in EMIT_PAIRS:
+            err_msg = (
+                f"emit_distribution={self.emit_distribution!r} is not allowed with "
+                f"body={self.body!r}. The pairs that may be emitted one from the other are "
+                f"{sorted(EMIT_PAIRS)} (ADR-073)."
             )
             logger.error(err_msg)
             raise ValueError(err_msg)

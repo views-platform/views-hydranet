@@ -25,6 +25,8 @@ EXPECTED = {
     "nll_softplus_nb": ("nb", None),
     "nll_softplus_truncated_nb": ("truncated_nb", None),
     "nll_softplus_mixture_nb": ("mixture_nb", None),
+    # Added 2026-12-21 (owner, #800 and #801): the size of an event as a lognormal (#802).
+    "nll_softplus_lognormal": ("lognormal", None),
 }
 
 # The five combinations the 37 views-models configs wrote before #633 (ADR-081 §2 rename table).
@@ -37,7 +39,7 @@ OLD_SPELLING = [
 ]
 
 
-def test_the_vocabulary_is_exactly_the_six_values_of_adr_081():
+def test_the_vocabulary_is_exactly_the_declared_values():
     assert {v: (r.distribution, r.loss_name) for v, r in BODY_NAMES.items()} == EXPECTED
 
 
