@@ -1,4 +1,6 @@
-"""S1 (#617, epic #616): the numbers the five live bodies produce in one training step, pinned.
+"""S1 (#617, epic #616): the numbers the live bodies produce in one training step, pinned.
+
+Six live bodies since 2026-12-21: the lognormal (#802) was added with a case of its own.
 
 Epic #616 changes what the training loss reads: the outputs from before the activation instead of
 after it (ADR-079 rule 2). It claims that no number changes. Before this file that claim could not
@@ -77,7 +79,7 @@ BASE = {
     "loss_class_alpha": 0.75,
 }
 
-#: The five live bodies, by the config values that select them today (ADR-079 §2).
+#: The six live bodies, by the config values that select them today (ADR-079 §2; lognormal #802).
 BODIES = {
     "mse": {"body": "mse_softplus_point"},
     "ranking": {
@@ -87,6 +89,7 @@ BODIES = {
     "nb": {"body": "nll_softplus_nb"},
     "truncated_nb": {"body": "nll_softplus_truncated_nb"},
     "mixture_nb": {"body": "nll_softplus_mixture_nb"},
+    "lognormal": {"body": "nll_softplus_lognormal"},  # #802
 }
 
 #: case name -> (body, extra keyword arguments for `_process_sequence`)
@@ -96,6 +99,7 @@ CASES = {
     "nb/all": ("nb", {"forecast_composition": "soft_gate"}),
     "truncated_nb/all": ("truncated_nb", {"forecast_composition": "soft_gate"}),
     "mixture_nb/all": ("mixture_nb", {"forecast_composition": "soft_gate"}),
+    "lognormal/all": ("lognormal", {"forecast_composition": "soft_gate"}),  # #802
     "mse/active": ("mse", {"body_supervision": "active"}),
     "nb/active": ("nb", {"body_supervision": "active", "forecast_composition": "soft_gate"}),
     "mse/active+qs99": (
@@ -281,11 +285,11 @@ def test_the_ranking_body_is_trained_on_all_cells_even_under_active_supervision(
         )
 
 
-def test_the_golden_covers_all_five_live_bodies():
+def test_the_golden_covers_all_six_live_bodies():
     golden = json.loads(GOLDEN.read_text())
     assert set(golden["cases"]) == set(CASES)
     assert {CASES[c][0] for c in CASES} == set(BODIES)
-    assert len(BODIES) == 5
+    assert len(BODIES) == 6
 
 
 def test_the_comparison_can_fail():

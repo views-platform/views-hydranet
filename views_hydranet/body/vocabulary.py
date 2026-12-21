@@ -106,6 +106,15 @@ BODY_NAMES: dict[str, BodyName] = {
             output_estimates_target=True,
             forecast_in_target_units=True,
         ),
+        # Added 2026-12-21 (owner, views-hydranet#800 and #801): the size of an event as a
+        # lognormal, read as whole deaths; the gate says whether there is one. ADR-083.
+        BodyName(
+            "nll_softplus_lognormal",
+            "lognormal",
+            None,
+            output_estimates_target=True,
+            forecast_in_target_units=True,
+        ),
     )
 }
 

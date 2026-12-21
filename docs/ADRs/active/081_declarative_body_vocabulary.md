@@ -18,7 +18,7 @@ hands over the body's values in the target's own units (deaths).
 |---|---|---|
 | `mse_softplus_point` | yes | no: the model's space, inverted to counts afterwards |
 | `listwise_softplus_point`, `listwise_loggain_softplus_point` | no | no: a score, delivered as it is |
-| `nll_softplus_nb`, `nll_softplus_truncated_nb`, `nll_softplus_mixture_nb` | yes | yes: deaths, the values that were drawn and fed back; not inverted |
+| `nll_softplus_nb`, `nll_softplus_truncated_nb`, `nll_softplus_mixture_nb`, `nll_softplus_lognormal` | yes | yes: deaths, the values that were drawn and fed back; not inverted |
 
 Why a declared property and not a rule derived from "has a distribution": a new row has to state
 it, as it has to state `output_estimates_target`. The orchestrator compares the declaration with
@@ -187,6 +187,7 @@ losses with no row.
 | `nll_softplus_nb` | 2 | softplus | NB likelihood | NB draws | yes |
 | `nll_softplus_truncated_nb` | 2 | softplus | truncated-NB likelihood | truncated-NB draws | yes |
 | `nll_softplus_mixture_nb` | 5 | softplus | mixture-NB likelihood | mixture draws | yes |
+| `nll_softplus_lognormal` | 2 | softplus on the spread; the centre as it comes (the same function) | lognormal interval likelihood (cells with a death) | the draw rounded up | yes |
 
 **Adding a row is a deliberate act with an owner and a stated reason. It is not a config edit.**
 

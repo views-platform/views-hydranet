@@ -57,11 +57,13 @@ logger = logging.getLogger(__name__)
 
 #: The distribution bodies in use, and whether each can itself say "no fatalities" (ADR-079 §2,
 #: "own zeros"). A negative binomial puts probability on zero; the zero-truncated one puts none
-#: there by construction, which is why it always needs the gate (Mullahy 1986).
+#: there by construction, which is why it always needs the gate (Mullahy 1986). The lognormal
+#: (#802) is the size of an event, at least one death, so it needs the gate too.
 _LIVE_DISTRIBUTIONS: dict[str, bool] = {
     "nb": True,
     "mixture_nb": True,
     "truncated_nb": False,
+    "lognormal": False,
 }
 
 

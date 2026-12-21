@@ -42,6 +42,7 @@ DISTRIBUTION_REGISTRY: dict[str, Callable[..., "DistributionFamily"]] = {
     "truncated_nb": _lazy(
         "truncated_negative_binomial", "TruncatedNBFamily"
     ),  # #258 double-zero fix
+    "lognormal": _lazy("lognormal", "LognormalFamily"),  # #802, the size of an event
 }
 
 
@@ -51,14 +52,15 @@ DISTRIBUTION_REGISTRY: dict[str, Callable[..., "DistributionFamily"]] = {
 #: without importing a family. A parity test (``test_registry``) asserts this equals
 #: ``{n: get_family(n).n_params for n in family_names()}`` so they cannot drift.
 #:
-#: ⛔ This is what keeps ADR-073's surface narrow STRUCTURALLY rather than by convention: a model
-#: trained on one family can only be emitted from another laying its parameters out the same way.
-#: Measured 2026-10-21 — nb 2, truncated_nb 2, mixture_nb 5 — so the only admissible pair
-#: today is ``nb <-> truncated_nb``, and it cannot widen by accident.
+#: A model trained on one family can only be emitted from another laying its parameters out the
+#: same way (ADR-073). Since #802 the count alone no longer keeps that narrow: the lognormal has 2
+#: parameters like the NB, but they are not an NB's. The admissible pairs are therefore a stated
+#: list, ``config_initializer.EMIT_PAIRS`` (``nb`` and ``truncated_nb``).
 FAMILY_N_PARAMS: dict[str, int] = {
     "nb": 2,
     "mixture_nb": 5,
     "truncated_nb": 2,
+    "lognormal": 2,
 }
 
 

@@ -45,7 +45,8 @@ contract that registry returns.
 
 - `n_params: int` (property) — parameters the head emits per cell, per target (`nb` = 2 `[mu, theta]`;
   `mixture_nb` = 5 `[w, mu1, theta1, mu2, theta2]`; `truncated_nb` = 2 `[mu, theta]`,
-  the zero-truncated body — #258).
+  the zero-truncated body — #258; `lognormal` = 2 `[m, s]`, the size of an event read as whole
+  deaths — #802, ADR-083).
 - `activate(raw[..., n_params]) -> params[..., n_params]` — map raw head channels to constrained
   parameters via link functions (softplus/sigmoid), same shape.
 - `nll(params, target, *, weight=None) -> scalar` — mean negative log-likelihood; `params` are the
@@ -165,6 +166,11 @@ if fam is not None:
   `nb` (`tests/distributions/test_negative_binomial.py`, A-S3) and `zinb`
   (`tests/distributions/test_zero_inflated_negative_binomial.py`, A-S4, incl. the ZINB→NB π=0
   reduction and the family-agnostic `initial_raw_bias` contract, C-203).
+- **Lognormal (#802):** `tests/distributions/test_lognormal.py` (probabilities and gradients against
+  120-digit references, draws against the probabilities, the mean against a direct sum, the output
+  step, zero cells kept out of the loss and its gradient, the all-cells denominator, whole-number
+  counts) and `tests/test_lognormal_body.py` (config, body, training, forecast feedback, size
+  limit, reload).
 - **Supporting:** `tests/distributions/test_nb_core.py` (the shared count core `NBCore` — `log_prob`
   vs torch reference, `prob_zero` closed form, sample shape/mean/determinism/boundary-clamp).
 - Regression to protect: the torch-free import chain (asserted in `test_registry.py`) — adding a
