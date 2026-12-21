@@ -122,3 +122,47 @@ def test_bn_recal_windows_is_a_declared_setting():
     from views_hydranet.utils.config_initializer import HydraNetConfig
 
     assert "bn_recal_windows" in HydraNetConfig.model_fields
+
+
+def test_an_unset_window_count_from_the_config_class_means_ten_per_lesson():
+    """A config built through HydraNetConfig carries `bn_recal_windows: None`; that must mean the
+    default, not stop every run."""
+    cfg = _cfg(bn_recal_windows=None)
+    record = _loop(cfg)["bn_recalibration"]
+    assert record["status"] == "done"
+    assert record["windows"] == 10 * cfg["windows_per_lesson"]
+
+
+def test_a_failed_recalibration_leaves_the_statistics_from_before_it(monkeypatch):
+    """The failure here happens after the statistics were damaged; what is kept must be the
+    statistics from before the recalibration started."""
+    seen = {}
+
+    def damage_then_fail(ctx, *a, **k):
+        state = ctx.model.state_dict()
+        seen.update({k: v.clone() for k, v in state.items() if "running_" in k})
+        for key in seen:
+            state[key].fill_(float("nan"))
+        raise RuntimeError("planted failure after damage")
+
+    monkeypatch.setattr(training_engine, "_recalibrate_bn", damage_then_fail)
+    cfg = _cfg()
+    ReproducibilityGate.lock_entropy(np_seed=42, torch_seed=42)
+    model, criterion, optimizer, scheduler = training_engine.make(cfg, CPU)
+    record = training_engine.training_loop(
+        cfg, model, criterion, optimizer, scheduler, loop_handler(cfg), CPU
+    )["bn_recalibration"]
+    assert record["status"] == "failed"
+    after = model.state_dict()
+    assert seen
+    for key, value in seen.items():
+        assert torch.equal(after[key], value), f"{key} is not the statistics from before"
+
+
+def test_the_loader_takes_a_model_whose_recalibration_was_switched_off(tmp_path):
+    cfg = _cfg(bn_recalibrate=False)
+    _train(tmp_path, cfg)
+    pt, record = _only_artifact(tmp_path)
+    assert record["bn_recalibration"] == {"status": "off"}
+    model, _ = _load(tmp_path, cfg, pt)
+    assert model is not None
