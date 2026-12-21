@@ -42,6 +42,7 @@ DISTRIBUTION_REGISTRY: dict[str, Callable[..., "DistributionFamily"]] = {
     "truncated_nb": _lazy(
         "truncated_negative_binomial", "TruncatedNBFamily"
     ),  # #258 double-zero fix
+    "lognormal": _lazy("lognormal", "LognormalFamily"),  # #802, the size of an event
 }
 
 
@@ -59,6 +60,7 @@ FAMILY_N_PARAMS: dict[str, int] = {
     "nb": 2,
     "mixture_nb": 5,
     "truncated_nb": 2,
+    "lognormal": 2,
 }
 
 

@@ -157,6 +157,12 @@ REMOVED_LOSS_SETTINGS: tuple[str, ...] = (
 # = per-draw Bernoulli(gate) × body; threshold_gate = full body where gate ≥ τ else 0 (τ =
 # gate_threshold).
 FORECAST_COMPOSITIONS: tuple[str, ...] = ("self_zeroed", "soft_gate", "threshold_gate")
+
+#: ADR-073: (trained family, emitted family) pairs whose heads mean the same thing. Stated, not
+#: derived from the number of parameters (#802).
+EMIT_PAIRS: frozenset[tuple[str, str]] = frozenset(
+    {("nb", "truncated_nb"), ("truncated_nb", "nb")}
+)
 _GATE_COMPOSITIONS: tuple[str, ...] = ("soft_gate", "threshold_gate")  # use an external gate
 
 
@@ -780,7 +786,7 @@ class HydraNetConfig(BaseModel):
         if self.struct_penalty_weight > 0 and resolve_family(self.body_distribution) is None:
             err_msg = (
                 f"struct_penalty_weight={self.struct_penalty_weight} requires a distribution "
-                f"body (nll_softplus_nb, nll_softplus_truncated_nb, nll_softplus_mixture_nb); "
+                f"body ({', '.join(v for v, row in BODY_NAMES.items() if row.has_distribution)}); "
                 f"got body={self.body!r}, which emits no mu channel"
             )
             logger.error(err_msg)
@@ -1762,6 +1768,17 @@ class HydraNetConfig(BaseModel):
                 f"emit_distribution={self.emit_distribution!r} needs a registered family to be "
                 f"trained on; body={self.body!r} has none, so "
                 "there is no parameter layout to match."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+        # The pairs that may be emitted one from the other, stated rather than derived from the
+        # number of parameters: the lognormal (#802) also has two, but its channels are not an
+        # NB's (#802, ADR-073).
+        if (self.body_distribution, self.emit_distribution) not in EMIT_PAIRS:
+            err_msg = (
+                f"emit_distribution={self.emit_distribution!r} is not allowed with "
+                f"body={self.body!r}. The pairs that may be emitted one from the other are "
+                f"{sorted(EMIT_PAIRS)} (ADR-073)."
             )
             logger.error(err_msg)
             raise ValueError(err_msg)

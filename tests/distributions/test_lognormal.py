@@ -22,26 +22,34 @@ mpmath = pytest.importorskip("mpmath")
 from views_hydranet.distributions import get_family  # noqa: E402
 from views_hydranet.distributions.lognormal import LognormalFamily  # noqa: E402
 
-mpmath.mp.dps = 50
+mpmath.mp.dps = 120
 
 
 def _phi_cdf(x):
     return mpmath.ncdf(x)
 
 
+def _ref_prob(y: int, m, s):
+    """P(y) at 120 digits, from the tail on the interval's side (no cancellation near 1)."""
+    ub = (mpmath.log(y) - m) / s
+    if y == 1:
+        return _phi_cdf(ub)
+    ua = (mpmath.log(y - 1) - m) / s
+    if ub < 0:
+        return _phi_cdf(ub) - _phi_cdf(ua)
+    return _phi_cdf(-ua) - _phi_cdf(-ub)
+
+
 def _ref_log_prob(y: int, m: float, s: float):
-    """log P(y) at 50 digits."""
-    m, s = mpmath.mpf(m), mpmath.mpf(s)
-    hi = _phi_cdf((mpmath.log(y) - m) / s)
-    lo = mpmath.mpf(0) if y == 1 else _phi_cdf((mpmath.log(y - 1) - m) / s)
-    return mpmath.log(hi - lo)
+    """log P(y) at 120 digits."""
+    return mpmath.log(_ref_prob(y, mpmath.mpf(m), mpmath.mpf(s)))
 
 
 def _ref_grad(y: int, m: float, s: float):
     """d(-log P)/dm and d(-log P)/ds at 50 digits, from the formulas (not from autograd)."""
     m, s = mpmath.mpf(m), mpmath.mpf(s)
     ub = (mpmath.log(y) - m) / s
-    p = _phi_cdf(ub) - (0 if y == 1 else _phi_cdf((mpmath.log(y - 1) - m) / s))
+    p = _ref_prob(y, m, s)
     pdf_b = mpmath.npdf(ub)
     if y == 1:
         pdf_a, ua = mpmath.mpf(0), mpmath.mpf(0)
@@ -117,9 +125,9 @@ def test_the_output_step_is_softplus_on_both_and_gives_back_the_centre():
     assert torch.allclose(m, raw[:, 0].double(), rtol=1e-6, atol=1e-6)
 
 
-def _params(m: float, s: float, shape=(4, 5)):
+def _params(m: float, s: float, shape=(4, 5), dtype=torch.float32):
     q = torch.nn.functional.softplus(torch.full(shape, m, dtype=torch.float64))
-    return torch.stack([q, torch.full(shape, s, dtype=torch.float64)], dim=-1).float()
+    return torch.stack([q, torch.full(shape, s, dtype=torch.float64)], dim=-1).to(dtype)
 
 
 def test_draws_follow_the_probabilities():
@@ -146,17 +154,18 @@ def test_the_same_generator_gives_the_same_draws_and_another_does_not():
 
 @pytest.mark.parametrize("m,s", [(0.0, 2.0), (1.0, 0.8), (-2.0, 1.5), (2.5, 1.2)])
 def test_the_mean_equals_a_direct_sum(m, s):
-    # E[ceil Z] = 1 + sum_{k>=1} P(Z > k), summed to where the rest is below 1e-12.
-    ref = mpmath.mpf(1)
-    k = 1
-    while True:
-        term = 1 - _phi_cdf((mpmath.log(k) - m) / s)
-        ref += term
-        if term < mpmath.mpf("1e-14") and k > 10:
-            break
-        k += 1
-    got = float(_family().mean(_params(m, s, shape=(1,)).double())[0])
-    assert abs(got - float(ref)) <= 1e-7 * float(ref), (got, float(ref))
+    # E[ceil Z] = 1 + sum_{k>=1} P(Z > k): the first million terms summed exactly (scipy, fsum),
+    # the rest as the integral, whose correction terms are below 1e-12 that far out.
+    np = pytest.importorskip("numpy")
+    stats = pytest.importorskip("scipy.stats")
+    big_k = 1_000_000
+    k = np.arange(1, big_k + 1, dtype=float)
+    head = math.fsum(stats.norm.sf((np.log(k) - m) / s))
+    s_k = stats.norm.sf((math.log(big_k) - m) / s)
+    rest = math.exp(m + s * s / 2) * stats.norm.cdf((m + s * s - math.log(big_k)) / s)
+    ref = 1.0 + head + rest - big_k * s_k - 0.5 * s_k
+    got = float(_family().mean(_params(m, s, shape=(1,), dtype=torch.float64))[0])
+    assert abs(got - ref) <= 1e-9 * ref, (got, ref)
 
 
 def test_the_body_never_says_no_death():

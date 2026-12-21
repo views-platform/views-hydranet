@@ -246,6 +246,7 @@ keeps its own activation within this rule, and the setting must still say softpl
 | negative binomial | two: mean, dispersion | softplus on both |
 | zero-truncated negative binomial | two: mean, dispersion | softplus on both |
 | mixture of two negative binomials | five: a weight, the first mean, the first dispersion, an increment, the second dispersion | sigmoid on the weight, softplus on the other four; the second mean is the first mean plus the increment |
+| lognormal size (#802, ADR-083) | two: `q = log(1 + e^m)` and the spread `s` of `ln Z` | softplus on both; the centre `m = log(expm1(q))` equals the raw output |
 
 For the ranking body the score does not have to be positive, because only its order is used. It
 gets softplus under the same rule, and softplus does not change the order: a higher number before softplus always
@@ -275,6 +276,7 @@ of configs, out of 37.
 | negative binomial | 15 | 2 | mean and dispersion of the count | negative binomial likelihood | the distribution's mean | yes | yes | yes | no | none |
 | zero-truncated negative binomial | 7 | 2 | mean and dispersion of the count | zero-truncated negative binomial likelihood | the distribution's mean | yes | no | yes | no | none |
 | mixture of two negative binomials | 5 | 5 | a weight, two means, two dispersions; the second mean is the first mean plus an increment | mixture likelihood | the distribution's mean | yes | yes | yes | no | none |
+| lognormal size (added 2026-12-21, #802, ADR-083) | 0 | 2 | `q = log(1 + e^m)` and the spread `s` of `ln Z`; a count `y` is the interval `y - 1 < Z <= y` | the interval likelihood on cells with a death, divided by all cells | the delivered draws (`Z` rounded up) | yes | no | yes | no | none |
 
 The ranking row has two cells that are not filled. It has no count forecast yet, and whether it
 makes its own zeros is not decided. These are stated exceptions to items 4 and 5. Building that forecast is

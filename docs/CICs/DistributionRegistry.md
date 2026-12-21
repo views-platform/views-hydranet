@@ -40,7 +40,7 @@ decorator, chosen at the v1 `/expert-code-review` for fail-loud discovery and or
 
 - `DISTRIBUTION_REGISTRY: dict[str, Callable[[], DistributionFamily]]` — the map. A-S3 (#170) adds
   `"nb"`; A-S4 (#171) `"zinb"`; Epic #230 S2 (#232) `"mixture_nb"` (a 5-param 2-component NB mixture,
-  `self_zeroed=False` → gated like `nb`); #258 `"truncated_nb"` (a 2-param zero-truncated NB body,
+  `self_zeroed=False` → gated like `nb`); #258 `"truncated_nb"` (a 2-param zero-truncated NB body, `"lognormal"` (#802, ADR-083): 2 params `[q, s]`, the size of an event, gated (`own zeros` no). ADR-073 emit pairs are a stated list in `config_initializer.EMIT_PAIRS` (`nb` and `truncated_nb`), not derived from `n_params`.
   `self_zeroed=False` → gated). Four families registered.
 - `_lazy(module, cls)` returns a factory that `importlib`-imports
   `views_hydranet.distributions.<module>.<cls>` on first call — deferring the torch-heavy import.

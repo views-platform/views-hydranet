@@ -61,6 +61,7 @@ LIVE = {
     "nb": ({"body": "nll_softplus_nb"}, DistributionBody),
     "truncated_nb": ({"body": "nll_softplus_truncated_nb"}, DistributionBody),
     "mixture_nb": ({"body": "nll_softplus_mixture_nb"}, DistributionBody),
+    "lognormal": ({"body": "nll_softplus_lognormal"}, DistributionBody),  # #802
 }
 
 
