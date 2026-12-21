@@ -41,7 +41,7 @@ def _make_inference(output_distribution, composition, *, emit_family_core=False)
         "torch_seed": 1234,
         "forecast_composition": composition,
         "emit_family_core": emit_family_core,
-        "gate_threshold": None,
+        "gate_threshold": 0.5 if composition == "threshold_gate" else None,
         "rollout_feedback": "sample",
         "max_forecast_to_training_ratio": 1000.0,
     }
@@ -67,15 +67,19 @@ def _reg_and_gate(fam, b=2, h=6, w=6, n_reg=3, seed=0):
     return reg, prob
 
 
-@pytest.mark.parametrize("fam_name", ["truncated_nb", "nb"])
-def test_train_infer_feedback_byte_parity_sample_soft_gate(fam_name):
-    """THE anchor: with a shared seeded generator, training feedback == inference feedback."""
+@pytest.mark.parametrize("fam_name", ["truncated_nb", "nb", "mixture_nb"])
+@pytest.mark.parametrize("composition", ["soft_gate", "threshold_gate"])
+def test_train_infer_feedback_byte_parity_sample_gated(fam_name, composition):
+    """THE anchor: with a shared seeded generator, training feedback == inference feedback.
+
+    Story #814 added mixture_nb and threshold_gate: the production pairs the test missed."""
     fam = resolve_family(fam_name)
     reg, prob = _reg_and_gate(fam)
-    inf = _make_inference(fam_name, "soft_gate")
+    inf = _make_inference(fam_name, composition)
+    threshold = 0.5 if composition == "threshold_gate" else None
 
     train_fb = _family_feedback_log1p(
-        reg, fam, "sample", prob, "soft_gate", None, torch.Generator().manual_seed(123)
+        reg, fam, "sample", prob, composition, threshold, torch.Generator().manual_seed(123)
     )
     infer_fb = inf._draw_month(reg, prob, torch.Generator().manual_seed(123), context="test")[1]
 
@@ -86,7 +90,7 @@ def test_train_infer_feedback_byte_parity_sample_soft_gate(fam_name):
     )
 
 
-@pytest.mark.parametrize("fam_name", ["truncated_nb", "nb"])
+@pytest.mark.parametrize("fam_name", ["truncated_nb", "nb", "mixture_nb"])
 def test_train_infer_feedback_byte_parity_self_zeroed(fam_name):
     """self_zeroed composition (no gate): the two feedbacks must still match byte-for-byte."""
     fam = resolve_family(fam_name)

@@ -51,9 +51,10 @@ types (module docstring `training_engine.py:1`).
   prediction exists, `dyn_input = torch.where(mask, prev_pred, t0_gt)` (`training_engine.py:337-339`),
   with `prev_pred` **detached by default** so no gradient flows through the feedback edge — unless `ss_backprop_through_feedback` is set (#308), which leaves it attached and applies a straight-through estimator on a family head. `ss_feedback_grad_clip` then bounds that gradient **per step**, and it runs BEFORE the `raw_grad_norm` audit, so with the clip on that column is post-hook and no longer the pre-clip quantity its label claims.
 - **Train/inference feedback parity (invariant):** the fed-back copy is built by
-  `_family_feedback_log1p` (`training_engine.py:218`), which for `ss_feedback="sample"` produces a
-  composition-aware family draw that **mirrors** `hydranet_inference._draw_month`
-  (`hydranet_inference.py:292`). The premise of scheduled sampling ("train exposure == deploy
+  `_family_feedback_log1p`, which for `ss_feedback="sample"` draws through the same two functions
+  as the forecast's `hydranet_inference._draw_month`: `draw_per_target` and `apply_gate_to_draws`
+  (`distributions/sampling.py`, story #814, 2026-12-21), then `log1p_of_fed_back_draws`. Until then
+  the draw and the gate were written out in both places. The premise of scheduled sampling ("train exposure == deploy
   exposure") holds only if the two construct the same object; a mismatch silently invalidates any
   SS verdict (C-246 / C-259; test `tests/train/test_feedback_parity.py`).
 - **The BN-recalibration passes see CLEAN data (invariant):** both `_recalibrate_bn` and a `bn_recal_from` run pass `training_augmentation=False`, which suppresses every training-only augmentation on those passes — the input noise, `random_flips` and **scheduled sampling** — and **deliberately NOT dropout**. Inference is `model.eval()` + `set_locked_dropout(True)` (**ADR-059** — *"Monte-Carlo Dropout with locked masks is the production posterior. At inference we keep dropout active"* — and CIC `HydraBNUNet06LSTM4.md`; ADR-057 is the proposed-ADR origin, MC-dropout with a locked mask), so BatchNorm must normalise dropout-shaped activations; the C-184 fix was validated with dropout on. ⚠️ Epic #353 / S3 (#356) briefly switched dropout off on these passes on the premise that inference runs it off; `/code-review max` on #372 measured `running_var` 14–21% low at 14 of 15 BN layers and the flip was reverted before merge. What S3 did land: `ss_epsilon` was passed live into the `bn_recal_from` loop (C-328 instance 5); it is now zeroed where ε is computed — so the value logged to wandb is the value used — and `train()` zeroes it again internally whenever `training_augmentation=False`, so the flag means what it says inside the function and not only at one call site. Pinned by `tests/train/test_bn_recal_augmentation.py`: no suppressed call flips (anti-vacuity: ordinary calls do), dropout modules are in train mode *during* every recal forward (a forward-time hook, not an after-return read), and `_process_sequence` receives ε=0 on every recal forward. **And the invariant is measured, not only asserted:** `tests/train/test_bn_recal_matches_inference_regime.py` runs a real recalibration, then runs the model exactly as inference does over the same windows, and requires `running_var` to be no lower than the variance inference actually feeds BatchNorm (correct regime ≈1.12; the reverted S3 draft 0.85). It fails on ANY regime drift between the two passes, which is what three documents on the consumer side could not do. **Every recal exit asserts the BN buffers are finite** (`_assert_bn_buffers_finite`): a non-finite activation on one forward poisons every layer's running stats permanently under `momentum=None`, and nothing else on either path checks what the pass actually produces (S4 #357, #372 review).
@@ -200,8 +201,9 @@ types (module docstring `training_engine.py:1`).
   splitting (`:393`).
 - **Inference mirror (must stay behaviorally identical):** the recurrent loop here is implemented
   **independently** of the free-running rollout in `hydranet_inference`, and the two MUST stay
-  behaviorally identical (C-246). Concretely, `_family_feedback_log1p` (`:218`) mirrors
-  `hydranet_inference._draw_month`, and
+  behaviorally identical (C-246). Concretely, `_family_feedback_log1p` and
+  `hydranet_inference._draw_month` draw through the same functions of `distributions/sampling.py`
+  (#814), and
   `_family_target_log1p_mean` (`:203`) mirrors `_emit_magnitude`'s family branch
   (`hydranet_inference.py:234`).
 - **Reproducibility:** consumes `ReproducibilityGate.lock_entropy` (`:86`, `:819`).
@@ -292,9 +294,11 @@ config["ss_feedback"] = "sample"   # MUST match inference feedback for parity (C
 
 - **Stable:** the ground-truth-target and detached-input-only-substitution invariants (ADR-056); the
   static re-attach seam (ADR-060 I3); BN-recal default ON (C-184).
-- **Coupled to inference:** any change to `_family_feedback_log1p` or `_family_target_log1p_mean`
-  MUST be mirrored in `hydranet_inference` (`_draw_month` / `_emit_magnitude`) or the parity
-  test breaks — this coupling is deliberate (C-246) and must be preserved, not refactored away.
+- **Coupled to inference:** the draw of a fed-back value is shared code (`draw_per_target`,
+  `apply_gate_to_draws`, `log1p_of_fed_back_draws`), so it cannot drift (#814, the shared primitive
+  C-246 names). What each caller does around it is not shared and must still agree: the mean path
+  `_family_target_log1p_mean` against `_emit_magnitude`, and the generator, device and static
+  channels. The parity test and `tests/distributions/test_fed_back_draw.py` guard both.
 - **Expected to change:** the additive regularizers threaded through `_process_sequence` (qs99
   decay-gate penalty) are opt-in hooks that may grow; new
   ADR-070 sample-feedback compositions extend the `ss_feedback` / `forecast_composition` axes.

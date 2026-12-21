@@ -9,8 +9,12 @@ from torch.nn import Module
 from tqdm import tqdm
 
 from views_hydranet.distributions import resolve_family
-from views_hydranet.distributions.composition import compose_mean, compose_samples
-from views_hydranet.distributions.sampling import log1p_of_fed_back_draws
+from views_hydranet.distributions.composition import compose_mean
+from views_hydranet.distributions.sampling import (
+    apply_gate_to_draws,
+    draw_per_target,
+    log1p_of_fed_back_draws,
+)
 from views_hydranet.utils.correlated_bernoulli import correlated_bernoulli
 from views_hydranet.utils.disk_guard import assert_cube_fits
 from views_hydranet.utils.feedback_field_transforms import (
@@ -1022,19 +1026,9 @@ class HydraNetInference:
         gate.
         """
         fam = self._family
-        npar = fam.n_params
-        n_reg = reg.shape[1] // npar
         reg_cpu = reg.detach().to("cpu")
         try:
-            body = torch.stack(
-                [
-                    fam.sample(
-                        reg_cpu[:, j * npar : (j + 1) * npar].permute(0, 2, 3, 1), 1, generator
-                    ).squeeze(-1)
-                    for j in range(n_reg)
-                ],
-                dim=1,
-            )  # [B, n_reg, H, W] deaths, the body alone
+            body = draw_per_target(reg_cpu, fam, generator)  # [B, n_reg, H, W] deaths, body alone
         except RuntimeError:
             # The distribution refused its numbers and said why. It does not know where in the
             # forecast it was asked; this line does.
@@ -1042,18 +1036,13 @@ class HydraNetInference:
             raise
         own, other = body, None
         if self._composition != "self_zeroed":
-            cube = body.permute(0, 2, 3, 1).unsqueeze(-1)  # [B,H,W,n_reg,1]
-            gate = prob.detach().to("cpu")[:, :n_reg].permute(0, 2, 3, 1)  # [B,H,W,n_reg]
-            own = (
-                compose_samples(
-                    cube, gate, self._composition, self.config.get("gate_threshold"), generator
-                )
-                .squeeze(-1)
-                .permute(0, 3, 1, 2)
+            gate_cpu = prob.detach().to("cpu")
+            own = apply_gate_to_draws(
+                body, gate_cpu, self._composition, self.config.get("gate_threshold"), generator
             )
             if self._feedback_length_scale is not None:
                 mask = correlated_bernoulli(
-                    gate.permute(0, 3, 1, 2),  # [B,n_reg,H,W] for the (H,W) tail
+                    gate_cpu[:, : body.shape[1]],  # [B,n_reg,H,W] for the (H,W) tail
                     length_scale=self._feedback_length_scale,
                     generator=self._fb_correlated_gen,
                 )
