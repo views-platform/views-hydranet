@@ -171,4 +171,5 @@ HydraNetInference._draw_month = _draw
 
 if __name__ == "__main__":
     sys.argv = ["main.py"] + sys.argv[1:]
-    runpy.run_path("main.py", run_name="__main__")
+    # The full path: ModelPathManager reads the model name from main.py's __file__ (found on the pod).
+    runpy.run_path(str(Path("main.py").resolve()), run_name="__main__")
