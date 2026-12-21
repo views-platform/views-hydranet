@@ -1536,7 +1536,7 @@ def _assert_bn_buffers_finite(model: nn.Module, context: str) -> None:
         raise RuntimeError(err_msg)
 
 
-def _recalibrate_bn(ctx: "TrainingContext", sampler, planner, config: dict) -> None:
+def _recalibrate_bn(ctx: "TrainingContext", sampler, planner, config: dict) -> dict:
     """C-184 fix: recompute BatchNorm running statistics post-training.
 
     The recurrent BN accumulates running stats over T-correlated timesteps during training, biasing
@@ -1545,10 +1545,13 @@ def _recalibrate_bn(ctx: "TrainingContext", sampler, planner, config: dict) -> N
     the running stats and re-accumulates them FORWARD-ONLY (no weight change) over real curriculum
     windows, so eval-mode matches the true activation distribution. Validated 2026-06-27: flips
     6/6 bad seeds GOOD and preserves 2/2 good. Disable with config['bn_recalibrate'] = False.
+
+    Returns what the saved record states about it (#817): the number of windows and the range of
+    their intensity ratios.
     """
     model = ctx.model
     n_bn = _reset_bn_stats(model)
-    n_windows = config.get("bn_recal_windows", config["windows_per_lesson"] * 10)
+    n_windows = config.get("bn_recal_windows") or config["windows_per_lesson"] * 10
     logger.info(
         f"🔧 C-184: BN-recalibrating {n_bn} layers over {n_windows} windows "
         f"(forward-only, no weight change)"
@@ -1570,8 +1573,10 @@ def _recalibrate_bn(ctx: "TrainingContext", sampler, planner, config: dict) -> N
             )
             del batch
     model.eval()
-    # Raises inside the caller's fail-safe, which restores the pre-recal buffers.
+    # Raises inside the caller's handler, which restores the pre-recal buffers and records it.
     _assert_bn_buffers_finite(model, "C-184 post-training recalibration")
+    ratios = [float(planner.get_intensity_ratio(w)) for w in range(n_windows)]
+    return {"status": "done", "windows": n_windows, "intensity_ratios": [min(ratios), max(ratios)]}
 
 
 def _mean_task_losses(
@@ -2245,9 +2250,11 @@ def training_loop(
 
     # C-184 FIX: post-training BN recalibration (default ON). Mutates `model` in place so the saved
     # artifact has corrected BN running stats (fixes the seed-bimodal eval collapse). Skipped for a
-    # bn_recal_from-only experiment run (its lesson loop already recalibrated). Guarded: a recal
-    # failure must NEVER lose a completed training run — snapshot the BN buffers first and restore
-    # them on any error (so a half-reset model is never saved), then proceed to save as-is.
+    # bn_recal_from-only experiment run (its lesson loop already recalibrated).
+    # A failure restores the pre-recal buffers (so a half-reset model is never saved) and is
+    # RECORDED: `train_model_artifact` saves the weights, writes the record into the model's
+    # sidecar, and then stops the run; the loader refuses such a model (#817, C-378). Until
+    # 2026-12-21 the failure was logged once and the model saved as if nothing had happened.
     # The default is repeated here DELIBERATELY, against the usual no-shadow-default rule, and the
     # reason is a regression this line already caused once. Dropping it made
     # `config.get("bn_recalibrate")` return None for any caller passing a plain dict — every test
@@ -2255,6 +2262,7 @@ def training_loop(
     # A shadow default risks divergence from the schema; no default at all risks the mitigation
     # not running. The second is far worse, so the default stays, and
     # `test_the_code_default_matches_the_schema_default` pins the two equal so they cannot drift.
+    bn_recalibration: dict | None = None  # None only for a bn_recal_from run
     if config.get("bn_recalibrate", True) and not _bn_recal:
         _bn_snapshot = {
             k: v.clone()
@@ -2262,15 +2270,18 @@ def training_loop(
             if "running_" in k or "num_batches" in k
         }
         try:
-            _recalibrate_bn(ctx, sampler, planner, config)
-        except Exception:
+            bn_recalibration = _recalibrate_bn(ctx, sampler, planner, config)
+        except Exception as exc:
             logger.error(
-                "C-184 BN-recalibration FAILED — restoring pre-recal BN stats and saving the "
-                "trained model as-is (training NOT lost).",
+                "C-184 BN-recalibration FAILED. The pre-recal BN statistics are restored; the "
+                "weights will be saved with a record that says so, and the run then stops (#817).",
                 exc_info=True,
             )
             model.load_state_dict(_bn_snapshot, strict=False)
             model.eval()
+            bn_recalibration = {"status": "failed", "error": f"{type(exc).__name__}: {exc}"}
+    elif not _bn_recal:
+        bn_recalibration = {"status": "off"}
 
     # A `bn_recal_from` run exists only to produce BN buffers, and the caller saves them next. No
     # fail-safe wraps this path (the weights came from a checkpoint that survives an abort), so a
@@ -2297,4 +2308,6 @@ def training_loop(
         "loss_history": loss_history,
         "weight_norms": weight_norms,
         "learning_rate": optimizer.param_groups[0]["lr"],
+        # #817: whether the BatchNorm recalibration ran, was off or failed; saved with the model.
+        "bn_recalibration": bn_recalibration,
     }

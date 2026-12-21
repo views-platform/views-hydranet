@@ -44,13 +44,24 @@ def test_recalibrate_bn_resets_recomputes_and_evals(monkeypatch):
     # `training_augmentation=False` precisely so BN statistics are recomputed on CLEAN inputs —
     # noise AND flips (C-328). That the flag is passed at all is pinned behaviourally in
     # tests/train/test_bn_recal_augmentation.py; this stub only needs to tolerate it.
-    monkeypatch.setattr(te, "train", lambda ctx, sh, pbar, stage_label="", **kw: model(x, h0))
+    calls = []
+    monkeypatch.setattr(
+        te,
+        "train",
+        lambda ctx, sh, pbar, stage_label="", **kw: (calls.append(1), model(x, h0))[1],
+    )
     ctx = SimpleNamespace(model=model)
     sampler = SimpleNamespace(get_batch=lambda t, th, batch_size=1: ([None], None))
-    planner = SimpleNamespace(get_lesson=lambda w: ("lr_sb_best", 0))
+    # #817: the recalibration also records the intensity ratios of the windows it read.
+    # The ratio depends on the window, so a record read from other windows would differ.
+    planner = SimpleNamespace(
+        get_lesson=lambda w: ("lr_sb_best", 0), get_intensity_ratio=lambda w: (w + 1) / 10
+    )
     config = {"windows_per_lesson": 1, "bn_recal_windows": 3}
 
-    te._recalibrate_bn(ctx, sampler, planner, config)
+    record = te._recalibrate_bn(ctx, sampler, planner, config)
+    assert record == {"status": "done", "windows": 3, "intensity_ratios": [0.1, 0.3]}
+    assert len(calls) == 3, "the record must state the number of windows actually read"
 
     bns = [m for m in model.modules() if isinstance(m, nn.modules.batchnorm._BatchNorm)]
     assert bns, "model should have BatchNorm layers"
