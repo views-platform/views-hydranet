@@ -11,6 +11,14 @@ taps, and records what the model said in the first forecast month, the month tha
 * for every cell, in how many of the months fed to the model before the forecast it had a death
   (a proxy for "the body's loss ever read this cell": the loss reads only cells with deaths).
 
+Two settings (added 2026-12-22, to test whether the forecast's network mode widens the spread):
+
+* `DIAG_MODE`: `as_forecast` (default, the forecast exactly as the package runs it), `bn_batch`
+  (every BatchNorm layer uses the statistics of the month it is given instead of the saved ones),
+  or `no_dropout` (the locked MC-dropout of ADR-057 switched off);
+* `DIAG_EXIT_AFTER=1`: end the process as soon as the files are written, so that a mode in which
+  the draw does not stop does not run the whole evaluation.
+
 Nothing in the package is changed: the taps wrap `HydraNetInference._draw_month` and add a
 forward pre-hook on the model. The original draw then runs as it always does; it is expected to
 stop the run on the size limit, as in the rehearsal. The taps write their files BEFORE that.
@@ -43,14 +51,23 @@ from views_hydranet.utils.hydranet_inference import HydraNetInference
 OUT = Path(os.environ.get("DIAG_OUT", "diag_out"))
 QUANTILES = [0.5, 0.9, 0.99, 0.999, 1.0]
 
-_state = {"done": False, "ever": None, "months_seen": 0, "hooked": set()}
+MODE = os.environ.get("DIAG_MODE", "as_forecast")
+if MODE not in ("as_forecast", "bn_batch", "no_dropout"):
+    raise SystemExit(f"DIAG_MODE must be as_forecast, bn_batch or no_dropout; got {MODE!r}")
+
+_state = {"done": False, "ever": None, "last": None, "months_seen": 0, "hooked": set()}
 
 
 def _pre_hook(module, args):
     """Count, per cell and input channel, the months with a death among the inputs fed so far."""
+    if MODE == "bn_batch":
+        for layer in module.modules():
+            if isinstance(layer, torch.nn.modules.batchnorm._BatchNorm):
+                layer.train()
     if _state["done"]:
         return
     x = args[0].detach()
+    _state["last"] = (x[0] > 0).cpu()
     pos = (x[0] > 0).to(torch.int32).cpu()  # [C, H, W]; inputs are log1p(deaths), so 0 stays 0
     _state["ever"] = pos if _state["ever"] is None else _state["ever"] + pos
     _state["months_seen"] += 1
@@ -60,6 +77,13 @@ def _hook_model(self):
     if id(self.model) not in _state["hooked"]:
         self.model.register_forward_pre_hook(_pre_hook)
         _state["hooked"].add(id(self.model))
+    if MODE == "no_dropout":
+        # `set_locked_dropout(False)` alone would leave each dropout layer in train mode, unlocked:
+        # ordinary dropout with a fresh mask at every forward. Evaluation mode switches it off.
+        for layer in self.model.modules():
+            if type(layer).__name__ == "LockedDropout":
+                layer.locked = False
+                layer.eval()
 
 
 def _q(values):
@@ -82,6 +106,7 @@ def _summarise(self, reg, prob, body, delivered, context):
     limits = list(self._largest_allowed)
     out = {
         "context": context,
+        "mode": MODE,
         "batch_size_seen": int(prob.shape[0]),
         "gate_threshold": tau,
         "months_fed_before_forecast_counted": _state["months_seen"],
@@ -103,6 +128,7 @@ def _summarise(self, reg, prob, body, delivered, context):
         z = (math.log(L) - m) / s
         p_over = 0.5 * np.vectorize(math.erfc)(z / math.sqrt(2.0))
         trained = (ever[j] > 0) if ever is not None and ever.shape[0] > j else None
+        last = _state["last"].numpy()[j] if _state["last"] is not None else None
         over = delivered[j] > L
         rows, cols = np.nonzero(over)
         cells = [
@@ -124,6 +150,11 @@ def _summarise(self, reg, prob, body, delivered, context):
             "cells_with_s_above": {str(k): int((s > k).sum()) for k in (3, 5, 10, 20)},
             "open_cells_with_s_above": {str(k): int((s[open_] > k).sum()) for k in (3, 5, 10, 20)},
         }
+        if last is not None:
+            # The same cells in every mode: a death in the origin month's input.
+            tgt["cells_death_in_origin_month"] = int(last.sum())
+            tgt["s_death_in_origin_month"] = _q(s[last])
+            tgt["m_death_in_origin_month"] = _q(m[last])
         if trained is not None:
             for name, mask in (("open_with_death_in_input", open_ & trained),
                                ("open_never_death_in_input", open_ & ~trained)):
@@ -163,6 +194,9 @@ def _draw(self, reg, prob, generator, *, context):
         body, prob.detach().to("cpu"), self._composition, self.config.get("gate_threshold"), g2
     ).to(torch.float32)
     _summarise(self, reg, prob, body, delivered, context)
+    if os.environ.get("DIAG_EXIT_AFTER") == "1":
+        print("=== DIAG EXIT AFTER FIRST MONTH ===", flush=True)
+        os._exit(0)
     return _original_draw(self, reg, prob, generator, context=context)
 
 
