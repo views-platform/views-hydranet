@@ -1,0 +1,224 @@
+"""The lognormal body that is not truncated (story #802; decisions on #801).
+
+`ln Z ~ Normal(m, s^2)`. A recorded count `y >= 1` is the interval `y - 1 < Z <= y`, so
+`P(y) = Phi(u(y)) - Phi(u(y - 1))` with `u(x) = (ln x - m) / s` and `u(0) = -inf`. A draw is `Z`
+rounded up. A cell with no death is the gate's: the body never puts probability on 0.
+
+The two activated outputs are `q = softplus(raw_0) = log(1 + e^m)` and `s = softplus(raw_1)`;
+`m = log(expm1(q))`, which equals `raw_0` (ADR-079 Rule 1: every output through softplus).
+
+References are computed with mpmath at 50 digits, never with the code under test.
+"""
+
+from __future__ import annotations
+
+import math
+
+import pytest
+
+torch = pytest.importorskip("torch")
+mpmath = pytest.importorskip("mpmath")
+
+from views_hydranet.distributions import get_family  # noqa: E402
+from views_hydranet.distributions.lognormal import LognormalFamily  # noqa: E402
+
+mpmath.mp.dps = 50
+
+
+def _phi_cdf(x):
+    return mpmath.ncdf(x)
+
+
+def _ref_log_prob(y: int, m: float, s: float):
+    """log P(y) at 50 digits."""
+    m, s = mpmath.mpf(m), mpmath.mpf(s)
+    hi = _phi_cdf((mpmath.log(y) - m) / s)
+    lo = mpmath.mpf(0) if y == 1 else _phi_cdf((mpmath.log(y - 1) - m) / s)
+    return mpmath.log(hi - lo)
+
+
+def _ref_grad(y: int, m: float, s: float):
+    """d(-log P)/dm and d(-log P)/ds at 50 digits, from the formulas (not from autograd)."""
+    m, s = mpmath.mpf(m), mpmath.mpf(s)
+    ub = (mpmath.log(y) - m) / s
+    p = _phi_cdf(ub) - (0 if y == 1 else _phi_cdf((mpmath.log(y - 1) - m) / s))
+    pdf_b = mpmath.npdf(ub)
+    if y == 1:
+        pdf_a, ua = mpmath.mpf(0), mpmath.mpf(0)
+    else:
+        ua = (mpmath.log(y - 1) - m) / s
+        pdf_a = mpmath.npdf(ua)
+    d_m = (pdf_b - pdf_a) / (s * p)
+    d_s = (ub * pdf_b - ua * pdf_a) / (s * p)
+    return float(d_m), float(d_s)
+
+
+CASES = [
+    (1, 0.0, 2.0),
+    (2, 0.0, 2.0),
+    (25, 1.0, 1.5),
+    (1, -3.0, 0.5),
+    (1, 4.0, 0.7),
+    (7, -1.3, 1.7),
+    (1000, 2.0, 1.0),
+    (3, 8.0, 0.2),  # far below the centre
+    (50_000, 0.5, 0.4),  # far above the centre
+    (2, 0.0, 0.01),  # a very narrow distribution
+    (1_000_000, 0.0, 6.0),  # a very wide one
+]
+
+
+def _family():
+    return LognormalFamily()
+
+
+def _log_prob(y, m, s):
+    t = lambda v: torch.tensor([float(v)], dtype=torch.float64)  # noqa: E731
+    return LognormalFamily.log_prob_counts(t(m), t(s), t(y))
+
+
+@pytest.mark.parametrize("y,m,s", CASES)
+def test_the_probability_of_each_count_matches_a_50_digit_reference(y, m, s):
+    got = float(_log_prob(y, m, s))
+    want = float(_ref_log_prob(y, m, s))
+    assert math.isfinite(got)
+    assert abs(got - want) <= 1e-9 * max(1.0, abs(want)), (got, want)
+
+
+@pytest.mark.parametrize("m,s", [(0.0, 2.0), (1.0, 0.8), (-2.0, 1.5), (3.0, 0.3)])
+def test_the_probabilities_sum_to_one(m, s):
+    n = 20_000
+    y = torch.arange(1, n + 1, dtype=torch.float64)
+    total = torch.exp(
+        LognormalFamily.log_prob_counts(torch.full_like(y, m), torch.full_like(y, s), y)
+    ).sum()
+    rest = 1 - float(_phi_cdf((mpmath.log(n) - m) / s))  # P(Z > n)
+    assert abs(float(total) + rest - 1.0) < 1e-10
+
+
+@pytest.mark.parametrize("y,m,s", CASES)
+def test_the_gradients_equal_the_formulas(y, m, s):
+    mm = torch.tensor([m], dtype=torch.float64, requires_grad=True)
+    ss = torch.tensor([s], dtype=torch.float64, requires_grad=True)
+    (
+        -LognormalFamily.log_prob_counts(mm, ss, torch.tensor([float(y)], dtype=torch.float64))
+    ).sum().backward()
+    d_m, d_s = _ref_grad(y, m, s)
+    assert torch.isfinite(mm.grad).all() and torch.isfinite(ss.grad).all()
+    assert abs(float(mm.grad) - d_m) <= 1e-7 * max(1.0, abs(d_m)), (float(mm.grad), d_m)
+    assert abs(float(ss.grad) - d_s) <= 1e-7 * max(1.0, abs(d_s)), (float(ss.grad), d_s)
+
+
+def test_the_output_step_is_softplus_on_both_and_gives_back_the_centre():
+    raw = torch.tensor([[-30.0, -2.0], [-1.0, 0.5], [0.0, 3.0], [5.0, 1.0], [40.0, -5.0]])
+    out = _family().activate(raw)
+    assert torch.equal(out, torch.nn.functional.softplus(raw))
+    m = LognormalFamily.centre(out[..., 0].double())
+    assert torch.allclose(m, raw[:, 0].double(), rtol=1e-6, atol=1e-6)
+
+
+def _params(m: float, s: float, shape=(4, 5)):
+    q = torch.nn.functional.softplus(torch.full(shape, m, dtype=torch.float64))
+    return torch.stack([q, torch.full(shape, s, dtype=torch.float64)], dim=-1).float()
+
+
+def test_draws_follow_the_probabilities():
+    m, s = 0.5, 1.5
+    params = _params(m, s, shape=(200_000,))
+    draws = _family().sample(params, 1, torch.Generator().manual_seed(3)).squeeze(-1).double()
+    assert torch.equal(draws, draws.round()) and float(draws.min()) >= 1.0
+    n = draws.numel()
+    for y in range(1, 7):
+        p = math.exp(float(_ref_log_prob(y, m, s)))
+        freq = float((draws == y).double().mean())
+        se = math.sqrt(p * (1 - p) / n)
+        assert abs(freq - p) < 5 * se, (y, freq, p)
+
+
+def test_the_same_generator_gives_the_same_draws_and_another_does_not():
+    params = _params(1.0, 1.0)
+    a = _family().sample(params, 3, torch.Generator().manual_seed(7))
+    b = _family().sample(params, 3, torch.Generator().manual_seed(7))
+    c = _family().sample(params, 3, torch.Generator().manual_seed(8))
+    assert a.shape == (4, 5, 3)
+    assert torch.equal(a, b) and not torch.equal(a, c)
+
+
+@pytest.mark.parametrize("m,s", [(0.0, 2.0), (1.0, 0.8), (-2.0, 1.5), (2.5, 1.2)])
+def test_the_mean_equals_a_direct_sum(m, s):
+    # E[ceil Z] = 1 + sum_{k>=1} P(Z > k), summed to where the rest is below 1e-12.
+    ref = mpmath.mpf(1)
+    k = 1
+    while True:
+        term = 1 - _phi_cdf((mpmath.log(k) - m) / s)
+        ref += term
+        if term < mpmath.mpf("1e-14") and k > 10:
+            break
+        k += 1
+    got = float(_family().mean(_params(m, s, shape=(1,)).double())[0])
+    assert abs(got - float(ref)) <= 1e-7 * float(ref), (got, float(ref))
+
+
+def test_the_body_never_says_no_death():
+    assert torch.equal(_family().prob_positive(_params(0.0, 2.0)), torch.ones(4, 5))
+
+
+def test_a_cell_without_a_death_does_not_enter_the_loss_or_its_gradient():
+    # Cells with no death carry numbers that would give NaN or inf in the formula.
+    raw = torch.tensor([[0.0, 0.5], [80.0, -60.0], [-90.0, 90.0]], requires_grad=True)
+    params = torch.nn.functional.softplus(raw)
+    target = torch.log1p(torch.tensor([3.0, 0.0, 0.0]))
+    loss = _family().nll(params, target)
+    loss.backward()
+    assert torch.isfinite(loss)
+    assert torch.equal(raw.grad[1:], torch.zeros_like(raw.grad[1:]))
+    assert torch.isfinite(raw.grad).all() and bool((raw.grad[0] != 0).any())
+
+
+def test_the_loss_is_divided_by_all_cells():
+    params = _params(0.0, 2.0, shape=(10,))
+    counts = torch.tensor([0, 0, 1, 0, 25, 0, 0, 0, 3, 0], dtype=torch.float32)
+    loss = _family().nll(params, torch.log1p(counts))
+    y = counts[counts > 0].double()
+    by_hand = -LognormalFamily.log_prob_counts(torch.zeros_like(y), torch.full_like(y, 2.0), y)
+    assert abs(float(loss) - float(by_hand.sum()) / 10) < 1e-6
+
+
+def test_the_loss_honours_a_weight():
+    params = _params(0.0, 2.0, shape=(4,))
+    counts = torch.tensor([1.0, 2.0, 0.0, 5.0])
+    weight = torch.tensor([1.0, 0.0, 1.0, 1.0])
+    loss = _family().nll(params, torch.log1p(counts), weight=weight)
+    y = torch.tensor([1.0, 5.0], dtype=torch.float64)
+    by_hand = -LognormalFamily.log_prob_counts(torch.zeros_like(y), torch.full_like(y, 2.0), y)
+    assert abs(float(loss) - float(by_hand.sum()) / 3) < 1e-6
+
+
+def test_a_count_is_read_as_the_whole_number_it_is():
+    # float32 log1p(25) read back with float32 expm1 is 24.999998 (#730); the loss must see 25.
+    params = _params(1.0, 1.5, shape=(1,))
+    target = torch.log1p(torch.tensor([25.0]))
+    got = float(_family().nll(params, target))
+    want = -float(_ref_log_prob(25, 1.0, 1.5))
+    assert abs(got - want) < 1e-5
+
+
+def test_no_death_anywhere_gives_a_zero_loss_connected_to_the_graph():
+    raw = torch.zeros(3, 2, requires_grad=True)
+    loss = _family().nll(torch.nn.functional.softplus(raw), torch.zeros(3))
+    loss.backward()
+    assert float(loss) == 0.0 and raw.grad is not None
+
+
+def test_the_start_is_centre_zero_and_spread_two():
+    bias = _family().initial_raw_bias()
+    out = _family().activate(bias.unsqueeze(0))[0].double()
+    assert abs(float(LognormalFamily.centre(out[0:1]))) < 1e-6
+    assert abs(float(out[1]) - 2.0) < 1e-6
+
+
+def test_the_registry_knows_the_family():
+    from views_hydranet.distributions.registry import FAMILY_N_PARAMS
+
+    assert isinstance(get_family("lognormal"), LognormalFamily)
+    assert FAMILY_N_PARAMS["lognormal"] == 2 == LognormalFamily().n_params
