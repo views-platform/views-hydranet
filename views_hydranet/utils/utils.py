@@ -225,23 +225,30 @@ def choose_scheduler(config: dict[str, Any], unet: nn.Module) -> tuple[torch.opt
 
 
 def init_weights(m: nn.Module, config: dict[str, Any]) -> None:
-    """Weight initialization gate."""
-    if config["weight_init"] == "xavier_uni":
-        if isinstance(m, nn.Conv2d) or isinstance(m, nn.Linear):
-            nn.init.xavier_uniform_(m.weight)
-    elif config["weight_init"] == "kaiming_uni":
-        if isinstance(m, nn.Conv2d) or isinstance(m, nn.Linear):
-            nn.init.kaiming_uniform_(m.weight)
-    elif config["weight_init"] == "xavier_norm":
-        if isinstance(m, nn.Conv2d) or isinstance(m, nn.Linear):
-            nn.init.xavier_normal_(m.weight)
-    else:
+    """Initialise the weights of one module by ``config["weight_init"]``; called through
+    ``model.apply``.
+
+    Every convolution weight (``nn.Conv2d``, ``nn.ConvTranspose2d``) and every ``nn.Linear`` weight
+    follows the named scheme. Biases are not touched: they keep torch's default, and the forget
+    gates' start near 1 (#774) is set in a bias at construction. BatchNorm keeps torch's weight 1
+    and bias 0. Until 2026-12-21 ``nn.ConvTranspose2d`` was left out, which left the twelve
+    upsampling layers, about 27% of the weights, at torch's default (#761).
+    """
+    scheme = config["weight_init"]
+    init = {
+        "xavier_uni": nn.init.xavier_uniform_,
+        "kaiming_uni": nn.init.kaiming_uniform_,
+        "xavier_norm": nn.init.xavier_normal_,
+    }.get(scheme)
+    if init is None:
         err_msg = (
-            f"Unknown weight_init scheme: '{config['weight_init']}'. "
+            f"Unknown weight_init scheme: '{scheme}'. "
             "Valid: 'xavier_uni', 'xavier_norm', 'kaiming_uni'."
         )
         logger.error(err_msg)
         raise ValueError(err_msg)
+    if isinstance(m, (nn.Conv2d, nn.ConvTranspose2d, nn.Linear)):
+        init(m.weight)
 
 
 def train_log(
