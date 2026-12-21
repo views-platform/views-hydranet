@@ -1,12 +1,12 @@
-# The lognormal experiment: written plan (story C2, #809). DRAFT for the owner to set
+# The lognormal experiment: written plan (story C2, #809)
 
-**Status:** draft, 2026-12-21. Nothing here is set until the owner sets it. Exploratory, frozen softly once set.
+**Status:** set by the owner on 2026-12-21 (arms as proposed below). Exploratory, frozen softly. Package: views-hydranet 0.3.0. Configs requested in views-models#825.
 
 ## Question
 
 Does the lognormal size body (`nll_softplus_lognormal`, ADR-083) put the right level of deaths in the right cells, where the negative binomial body puts about a tenth in the largest cells (#722)?
 
-## Arms (proposal; the arms are the owner's)
+## Arms (set by the owner)
 
 | arm | body | everything else |
 |---|---|---|
