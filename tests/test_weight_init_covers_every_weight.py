@@ -83,3 +83,79 @@ def test_batchnorm_keeps_weight_one_and_bias_zero():
     for m in norms:
         assert torch.equal(m.weight, torch.ones_like(m.weight))
         assert torch.equal(m.bias, torch.zeros_like(m.bias))
+
+
+def _uniform_bound(weight: torch.Tensor, scheme: str) -> float:
+    return math.sqrt(3.0) * _expected_std(weight, scheme)
+
+
+@pytest.mark.parametrize("scheme", ["xavier_uni", "kaiming_uni"])
+def test_a_uniform_scheme_never_draws_beyond_its_bound(scheme):
+    """Normal and uniform versions of a scheme have the same spread; only the uniform one has a
+    hard bound, so this tells the two apart."""
+    model = _model("UpsampleConv2", scheme)
+    for name, m in model.named_modules():
+        if isinstance(m, _CONV):
+            bound = _uniform_bound(m.weight, scheme)
+            assert float(m.weight.abs().max()) <= bound * (1 + 1e-6), name
+
+
+def test_xavier_norm_draws_beyond_the_uniform_bound():
+    model = _model("UpsampleConv2", "xavier_norm")
+    for name, m in model.named_modules():
+        if isinstance(m, _CONV) and m.weight.numel() >= 500:
+            # P(|z| > sqrt(3)) = 0.083 per weight; none in 500 has chance below 1e-18.
+            assert float(m.weight.abs().max()) > _uniform_bound(m.weight, "xavier_uni"), name
+
+
+@pytest.mark.parametrize("scheme", ["xavier_norm", "xavier_uni", "kaiming_uni"])
+def test_the_small_layers_together_have_the_spread_of_the_named_scheme(scheme):
+    """The 32 gate convolutions of the memory units are below 500 weights each; pooled, they are
+    judged together: sum of squares against what the scheme gives."""
+    model = _model("UpsampleConv2", scheme)
+    small = [m for m in model.modules() if isinstance(m, _CONV) and m.weight.numel() < 500]
+    assert len(small) >= 32
+    got = sum(float((m.weight**2).sum()) for m in small)
+    want = sum(m.weight.numel() * _expected_std(m.weight, scheme) ** 2 for m in small)
+    n = sum(m.weight.numel() for m in small)
+    assert abs(math.sqrt(got / want) - 1.0) < 5.0 / math.sqrt(2.0 * n) + 0.01
+
+
+@pytest.mark.parametrize("architecture", ["HydraBNUNet06_LSTM4", "UpsampleConv2"])
+def test_the_initialisation_changes_weights_and_nothing_else(architecture):
+    """Applied to a built network, the pass changes every convolution weight and no bias and no
+    BatchNorm number."""
+    from functools import partial
+
+    from views_hydranet.utils.utils import choose_model, init_weights
+
+    cfg = loop_config(model=architecture, weight_init="xavier_norm")
+    ReproducibilityGate.lock_entropy(np_seed=42, torch_seed=42)
+    model = choose_model(cfg, torch.device("cpu"))
+    before = {k: v.clone() for k, v in model.state_dict().items()}
+    model.apply(partial(init_weights, config=cfg))
+    after = model.state_dict()
+    conv_weights = {f"{n}.weight" for n, m in model.named_modules() if isinstance(m, _CONV)}
+    for key, value in after.items():
+        if key in conv_weights:
+            assert not torch.equal(value, before[key]), f"{key} was not initialised"
+        else:
+            assert torch.equal(value, before[key]), f"{key} was changed by the initialisation"
+
+
+def test_a_linear_layer_is_initialised_too():
+    from views_hydranet.utils.utils import init_weights
+
+    torch.manual_seed(0)
+    layer = nn.Linear(256, 256)
+    init_weights(layer, {"weight_init": "xavier_uni"})
+    assert float(layer.weight.abs().max()) <= _uniform_bound(layer.weight, "xavier_uni") * 1.000001
+    ratio = float(layer.weight.std()) / _expected_std(layer.weight, "xavier_uni")
+    assert abs(ratio - 1.0) < 0.02
+
+
+def test_an_unknown_scheme_is_refused():
+    from views_hydranet.utils.utils import init_weights
+
+    with pytest.raises(ValueError, match="Unknown weight_init"):
+        init_weights(nn.Conv2d(1, 1, 3), {"weight_init": "norm"})
