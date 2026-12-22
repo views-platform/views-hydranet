@@ -113,6 +113,8 @@ loss is therefore minimised by driving `theta -> 0`, at every `mu`, with **no in
 and 99.66% of observations are empty cells. `theta = 3.6e-06` is what the objective asks for, not a
 convergence failure. ⇒ No emission rule, no sampler fix and no rescale repairs it. See #396.
 
+*(Note 2026-12-22, #441: the floor-to-1 path and the `_MODERATE_P0` threshold described below no longer exist. `TruncatedNBFamily.sample` now draws exactly from the zero-truncated NB, with no rejection and no floor. The passages that describe the old sampler are history.)*
+
 ⚠️ **One statistic in this document is reported on the wrong population** and is corrected here:
 §4's "`TruncatedNBFamily.sample` floors to 1 across the `P(Y=0) > _MODERATE_P0` background, which is
 most of this grid" is true of the **grid** and misleading about the **emission**. Gate-weighted mean

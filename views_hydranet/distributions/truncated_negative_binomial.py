@@ -30,7 +30,11 @@ import torch
 
 from views_hydranet.distributions.base import DistributionFamily
 from views_hydranet.distributions.nb_core import (
+    _MAX_POISSON_RATE,
     NBCore,
+    _clamp,
+    _refuse_broken_draw,
+    _standard_gamma,
     check_param_target_shape,
     inverse_softplus,
     weighted_nll_mean,
@@ -40,22 +44,6 @@ from views_hydranet.utils.count_target_bridge import to_raw_counts
 logger = logging.getLogger(__name__)
 
 _EPS = 1e-6  # shared boundary guard (matches NBCore._EPS): clamps 1-NB(0) away from 0 for log/÷.
-
-#: Max rejection rounds for the MODERATE-mu region of the zero-truncated sampler (see ``sample``).
-#: Preflight (2026-08-13): zero-free everywhere; sample-mean bias <1% over the realistic (mu,theta)
-#: range, ~4% only in the heavy-overdispersion / small-mu corner. The emitted forecast uses the
-#: CLOSED-FORM ``mean`` (E[Y|Y>0]) — the sampler feeds only the cube — so any residual bias never
-#: touches the point forecast.
-_MAX_REJECT_ROUNDS = 128
-
-#: ⛔ #441: this threshold selects the floor-to-1 branch, and the premise it was chosen for
-#: (``E[Y|Y>0] -> 1``) does not hold when ``theta`` is also small. The correct predicate is
-#: ``mu/(1-p0) < 1 + tol``, not ``p0 > _MODERATE_P0``. See ``sample``'s docstring.
-#: PERF (2026-08-14): cells with ``P(Y=0) > _MODERATE_P0`` are the mu->0 background (the ~99%-zero
-#: conflict grid), where ``E[Y|Y>0] -> 1`` so a residual zero floors to 1 EXACTLY — rejection there
-#: is pointless and O(rounds × whole-grid) (~112 s/call at 180×180, the #258 emit blocker). So we
-#: rejection-redraw ONLY the moderate-mu zeros (a small subset), scatter-style, and floor the rest.
-_MODERATE_P0 = 0.95
 
 
 class TruncatedNBFamily(DistributionFamily):
@@ -121,45 +109,56 @@ class TruncatedNBFamily(DistributionFamily):
         k: int,
         generator: "torch.Generator | None" = None,
     ) -> "torch.Tensor":
-        """Draw ``k`` counts per cell from ``NB(mu, theta) | Y>0`` -> ``[..., k]``, never 0.
+        """Draw ``k`` counts per cell exactly from ``NB(mu, theta) | Y>0``: ``[..., k]``, all >= 1.
 
-        Two-regime rejection (PERF, 2026-08-14): zeros in the ``P(Y=0) > _MODERATE_P0`` background
-        floor to 1 EXACTLY — no rejection. Only the MODERATE-mu zeros are rejection-redrawn,
-        scatter-style (cost scales with that small subset, not the whole grid — the flat full-grid
-        loop was ~112 s/call at 180×180, the #258 emit blocker). Deterministic under ``generator``
-        (same seed+params -> same draws -> same indices -> same output; C-3, the S2 #121 gate).
+        Exact, with no rejection and no floor (#441). Write ``beta = theta/mu``. The NB is a
+        Poisson(lambda) with lambda ~ Gamma(theta, rate beta); conditioning on Y > 0 weights that
+        Gamma density by ``1 - exp(-lambda) = integral_0^1 lambda exp(-lambda s) ds``. So:
 
-        ⛔ **THE FAST PATH IS KNOWN-WRONG IN ONE REGIME — see #441, and do not trust this sampler's
-        mean there.** Its justification used to read *"the mu->0 background has E[Y|Y>0] -> 1"*.
-        That is true as ``mu -> 0`` at **FIXED theta** and FALSE when ``theta -> 0`` alongside it,
-        which is what a body fitted to a 99.7%-zero target does: ``E[Y|Y>0] = mu/(1-p0)`` stays
-        large when both shrink together. Measured on the delivered ``nb`` control
-        (median ``theta`` 3.6e-06): **99.05%** of cells are in this branch, the analytic
-        ``E[Y|Y>0]`` there is **35.1**, and this method returns **1.02** — a **54x** gap, against
-        an earlier claim of "<1% ... ~4% in the small-mu corner". The share of that background
-        where the premise actually holds is **0.00%**.
+        1. ``s`` on [0, 1] has density proportional to ``(beta + s)^-(theta+1)``, drawn by its
+           closed-form inverse CDF ``beta + s = beta * exp(-log1p(-U (1 - q)) / theta)``, with
+           ``1 - q = -expm1(-theta * log1p(1/beta))``. As theta -> 0 this tends to
+           ``beta * (1 + 1/beta)^U``, so the formula stays finite at the smallest theta.
+        2. Given s, lambda ~ Gamma(theta + 1, rate beta + s).
+        3. Given lambda, Y is zero-truncated Poisson(lambda), drawn from a Poisson process on
+           [0, 1]: the first event at ``T = -log1p(V expm1(-lambda)) / lambda``, then
+           ``Y = 1 + Poisson(lambda (1 - T))``.
 
-        ⚠️ A delivered ``truncated_nb``-TRAINED model (``theta`` ~0.044) hits the branch on ~0.31%
-        of cells, so the exposure is small today. An ``nb`` body emitted truncated (ADR-073) would
-        hit it on 99%. ``mean()`` below is CORRECT; it is this method that disagrees with it, and
-        ``test_the_sampler_agrees_with_the_family_s_own_mean`` is a strict xfail pinning that.
-
-        ⛔ Not fixed here because there is no cheap exact alternative: ``torch.distributions.
-        NegativeBinomial`` raises ``NotImplementedError`` for both ``cdf`` and ``icdf``, rejection
-        does not terminate when ``p0 -> 1``, and the Gamma-Poisson tilt has acceptance ``1-p0``.
-        Replacing one approximation with another invented on the spot is what produced this."""
-        mu, theta = self._split(params)
-        out = NBCore.sample(mu, theta, k, generator)
-        p0 = NBCore.prob_zero(mu, theta).unsqueeze(-1).expand_as(out)  # [*cells, k]
-        mu_e = mu.unsqueeze(-1).expand_as(out)
-        theta_e = theta.unsqueeze(-1).expand_as(out)
-        for _ in range(_MAX_REJECT_ROUNDS):
-            redo = (out == 0) & (p0 <= _MODERATE_P0)  # moderate-mu zeros only
-            idx = redo.nonzero(as_tuple=True)
-            if idx[0].numel() == 0:
-                break
-            out[idx] = NBCore.sample(mu_e[idx], theta_e[idx], 1, generator).reshape(-1)
-        return out.clamp_min(1.0)  # floor residual (mu->0 background + any leftover) -> Y>=1.
+        Checked against the exact pmf ``NB(y)/(1 - NB(0))`` by simulation (#441, 2026-12-22) and
+        by ``tests/distributions/test_truncated_negative_binomial.py``. Computed in float64; the
+        draws come back in the dtype of ``params``. Deterministic under ``generator``. A Poisson
+        rate that is not finite or above ``_MAX_POISSON_RATE`` stops the run (ADR-082), as in
+        ``NBCore.sample``.
+        """
+        # A draw is not reparameterised, so no gradient flows through it; no_grad keeps the
+        # float64 intermediates out of the autograd graph when training feeds a draw back.
+        with torch.no_grad():
+            mu, theta = _clamp(*self._split(params))
+            mu, theta = torch.broadcast_tensors(mu, theta)
+            shape = (*mu.shape, k)
+            th = theta.double()
+            beta = th / mu.double()
+            one_minus_q = -torch.expm1(-th * torch.log1p(1.0 / beta))  # per cell, then k draws
+            u = torch.rand(shape, generator=generator, dtype=torch.float64, device=mu.device)
+            rate = beta.unsqueeze(-1) * torch.exp(
+                -torch.log1p(-u * one_minus_q.unsqueeze(-1)) / th.unsqueeze(-1)
+            )  # beta + s
+            conc = (th + 1.0).unsqueeze(-1).expand(shape).contiguous()
+            lam = _standard_gamma(conc, generator) / rate
+            v = torch.rand(shape, generator=generator, dtype=torch.float64, device=mu.device)
+            first_event = -torch.log1p(v * torch.expm1(-lam)) / lam
+            # 1 - first_event >= 0 exactly; float64 rounding can leave about -1e-16 * lam, which
+            # is rounding, not a value (the same reasoning as `clamp_min(0.0)` in NBCore.sample).
+            rest = (lam * (1.0 - first_event)).clamp_min(0.0)
+            drawable = torch.isfinite(rest) & (rest <= _MAX_POISSON_RATE)
+            if not bool(drawable.all()):
+                _refuse_broken_draw(
+                    f"{int((~drawable).sum())} of {rest.numel()} Poisson rates of the "
+                    f"zero-truncated draw are not finite or are above {_MAX_POISSON_RATE:.0f}",
+                    mu,
+                    theta,
+                )
+            return (1.0 + torch.poisson(rest, generator=generator)).to(params.dtype)
 
     def mean(self, params: "torch.Tensor") -> "torch.Tensor":
         """Per-cell conditional magnitude ``E[Y | Y>0] = mu / (1 - NB(0))``.
