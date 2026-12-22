@@ -586,10 +586,10 @@ class HydraNetConfig(BaseModel):
     freeze_multitask_balancer: bool = Field(
         default=False,
         description=(
-            "C-113 bisect: when True, the MultiTaskLoss balancer log_vars are NOT "
-            "added to the optimizer (frozen at zero init = equal weighting, the "
-            "pre-C-111 regime). Default False = C-111 active balancer. See "
-            "reports/preanalysis_balancer_bisect.md."
+            "When True, the MultiTaskLoss balancer is frozen: its log_vars are not in the "
+            "optimizer and the total loss is the plain sum of the task losses, weight 1 each "
+            "(the joint negative log-likelihood, #752). Default False = the learnable "
+            "Kendall et al. (2018) balancer (C-111). See reports/preanalysis_balancer_bisect.md."
         ),
     )
     rollout_horizon: int = Field(

@@ -174,7 +174,11 @@ def choose_loss(
     mask_list = [True] * n_reg + [False] * n_cls
     is_regression = torch.Tensor(mask_list)
 
-    multitaskloss_instance = MultiTaskLoss(is_regression, reduction="sum")
+    multitaskloss_instance = MultiTaskLoss(
+        is_regression,
+        reduction="sum",
+        frozen=bool(config.get("freeze_multitask_balancer", False)),
+    )
     return (criterion_reg, criterion_class, multitaskloss_instance)
 
 

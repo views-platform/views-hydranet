@@ -111,11 +111,9 @@ def make(config: dict, device: torch.device):
     # weight_decay=0.0: log_vars are uncertainty estimates, not model weights —
     # decaying them toward zero defeats their purpose.
     #
-    # C-113 bisect: freeze_multitask_balancer (default False) restores the
-    # pre-C-111 behavior — log_vars stay frozen at zero (equal weighting), the
-    # regime under which the model was stable for years. Used to test whether
-    # C-111's active balancer is what destabilised training. See
-    # reports/preanalysis_balancer_bisect.md.
+    # C-113 bisect: freeze_multitask_balancer (default False) keeps log_vars out of
+    # the optimizer. The frozen balancer is then the plain sum of the task losses, weight 1
+    # each (#752); `choose_loss` builds it so. See reports/preanalysis_balancer_bisect.md.
     multitaskloss_instance = criterion[2]
     if config.get("freeze_multitask_balancer", False):
         logger.info(
@@ -2033,10 +2031,9 @@ def training_loop(
                 # skipped in silence — measured at 2 updates across 6 lessons. The question is
                 # "did this window have anything to learn from", i.e. is the loss exactly zero,
                 # which is what an all-masked / empty window produces. Under the production config
-                # (`freeze_multitask_balancer=True` pins log_vars at 0, so every term is >= 0)
-                # `!= 0` and `> 0` select identically. NOTE "every term is >= 0" holds in float32,
-                # where mtloss's `log(stds + eps)` = `log(1 + 1e-8)` rounds to exactly 0.0; in
-                # float64 it is +1e-8 per task, still >= 0, so the equivalence survives either way.
+                # (`freeze_multitask_balancer=True` makes the total the plain sum of the task
+                # losses, #752, with no `log(std)` term) `!= 0` and `> 0` select identically
+                # whenever every task loss is >= 0.
                 # The test does not re-derive this — it observes every window's actual total. See
                 # tests/train/test_backward_gate.py
                 # ::test_the_new_guard_is_byte_identical_when_frozen.

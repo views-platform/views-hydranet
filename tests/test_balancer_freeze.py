@@ -75,3 +75,40 @@ class TestGreenBalancerFrozen:
             "freezing the balancer must drop exactly one optimizer param group "
             "(the log_vars), leaving the model group untouched"
         )
+
+
+class TestFrozenBalancerIsAPlainSum:
+    """#752: frozen, the balancer is the joint NLL — the plain sum of the task losses.
+
+    Frozen at ``log_vars = 0`` the old formula weighted each body loss 0.5 and each gate loss
+    1.0 (the Gaussian 1/2 of Kendall et al. 2018), which no NB or zero-truncated likelihood has.
+    """
+
+    _LOSSES = torch.tensor([0.7, 1.3, 2.9, 0.11, 0.23, 0.37])
+
+    def test_the_frozen_total_is_the_sum_of_the_losses(self):
+        cfg = config_3target()
+        cfg["freeze_multitask_balancer"] = True
+        _, criterion, _, _ = make(cfg, torch.device("cpu"))
+        balancer = criterion[2]
+        assert torch.equal(balancer.terms(self._LOSSES), self._LOSSES)
+        assert balancer(self._LOSSES).item() == self._LOSSES.sum().item()
+
+    def test_the_frozen_log_vars_take_no_gradient(self):
+        cfg = config_3target()
+        cfg["freeze_multitask_balancer"] = True
+        _, criterion, _, _ = make(cfg, torch.device("cpu"))
+        assert not any(p.requires_grad for p in criterion[2].parameters())
+
+    def test_the_active_balancer_is_unchanged(self):
+        # Pinned from the formula as it stood before #752: coeff = 1/((r+1)·exp(lv)) + log(std).
+        cfg = config_3target()
+        cfg["freeze_multitask_balancer"] = False
+        _, criterion, _, _ = make(cfg, torch.device("cpu"))
+        balancer = criterion[2]
+        with torch.no_grad():
+            balancer.log_vars.copy_(torch.tensor([0.1, -0.2, 0.3, 0.0, 0.5, -0.4]))
+        r = balancer.is_regression
+        std = torch.exp(balancer.log_vars) ** 0.5
+        expected = self._LOSSES / ((r + 1) * std**2 + 1e-8) + torch.log(std + 1e-8)
+        torch.testing.assert_close(balancer.terms(self._LOSSES), expected)

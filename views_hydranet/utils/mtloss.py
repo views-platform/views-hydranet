@@ -22,18 +22,23 @@ class MultiTaskLoss(torch.nn.Module):
         log_vars (torch.nn.Parameter): Learnable log-variance coefficients per task.
     """
 
-    def __init__(self, is_regression, reduction="none"):
+    def __init__(self, is_regression, reduction="none", frozen=False):
         """
         Initializes the MultiTaskLoss balancer.
 
         Args:
             is_regression (torch.Tensor): Boolean tensor indicating if task i is regression.
             reduction (str): 'mean', 'sum', or 'none'. Default: 'none'.
+            frozen (bool): ``freeze_multitask_balancer``. Frozen, every task's term is its loss
+                unchanged (weight 1, no ``log(std)``), so the summed total is the joint negative
+                log-likelihood (#752). The Kendall weighting below, with its Gaussian 1/2 on the
+                regression tasks, applies only to the learnable balancer.
         """
         super(MultiTaskLoss, self).__init__()
         self.is_regression = is_regression
         self.n_tasks = len(is_regression)
-        self.log_vars = torch.nn.Parameter(torch.zeros(self.n_tasks))
+        self.frozen = frozen
+        self.log_vars = torch.nn.Parameter(torch.zeros(self.n_tasks), requires_grad=not frozen)
         self.reduction = reduction
 
     def terms(self, losses):
@@ -53,6 +58,8 @@ class MultiTaskLoss(torch.nn.Module):
             logger.error(err_msg)
 
             raise ValueError(err_msg)
+        if self.frozen:
+            return losses
         dtype = losses.dtype
         device = losses.device
         stds = (torch.exp(self.log_vars) ** (1 / 2)).to(device).to(dtype)
