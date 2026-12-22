@@ -124,11 +124,7 @@ def test_a_record_saved_before_633_still_loads(tmp_path, old_record, body):
     )
 
 
-def test_two_truncated_nb_models_with_different_denominators_write_different_sidecars(tmp_path):
-    """The likelihood is normalised differently, so the sidecar must tell them apart."""
+def test_a_truncated_nb_sidecar_names_no_denominator(tmp_path):
+    """#755 removed the setting: one denominator, so the sidecar has nothing to tell apart."""
     a, _ = _save(tmp_path / "a", body="nll_softplus_truncated_nb")
-    b, _ = _save(
-        tmp_path / "b", body="nll_softplus_truncated_nb", body_nll_denominator="all_cells"
-    )
     assert "body_nll_denominator" not in a
-    assert b["body_nll_denominator"] == "all_cells"

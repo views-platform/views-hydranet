@@ -601,8 +601,8 @@ class HydraNetInference:
         in `reports/` builds one — and such a caller never ran `validate_emit_distribution`. With
         `extra="allow"` upstream, an unchecked `emit_distribution` would be neither rejected nor
         honoured on that path: **silently ignored**, which is the precise failure this axis exists
-        to avoid. The repo already re-checks twice for exactly this reason (`choose_loss` for
-        `body_nll_denominator`, and the inert clamp in this same `__init__`).
+        to avoid. The repo already re-checks the inert clamp in this same `__init__` for exactly
+        this reason.
 
         No-op when the emitted family is the trained one, which is every existing config.
         """

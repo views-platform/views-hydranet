@@ -245,7 +245,9 @@ One further field survives the rename, named here so it is not a surprise:
 `body_nll_denominator`. It applies to `truncated_nb` and to nothing else, it chooses what the
 likelihood averages over, and it keeps its own name and its own validator. All seven live
 `truncated_nb` configs leave it at its default, `positives` (checked 2026-11-14), so it does not
-affect the rename above.
+affect the rename above. *(Amended 2026-12-22, #755: `body_nll_denominator` is removed. The
+truncated body always divides by every supervised cell, the joint hurdle denominator, and a config
+that names the field is refused.)*
 
 The last three rows do not mention an activation because those configs never used one. When a
 distribution is named, the model takes the activation from the distribution and ignores the

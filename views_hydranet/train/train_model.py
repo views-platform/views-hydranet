@@ -152,10 +152,6 @@ def train_model_artifact(
             # must ride in the manifest — else two runs with different K share a snapshot and
             # silently defeat reproducibility.
             config_snapshot["n_head_samples"] = config.get("n_head_samples", 1)
-            if config.get("body_nll_denominator") is not None:
-                # The truncated NB's likelihood is normalised differently per value of this
-                # setting.
-                config_snapshot["body_nll_denominator"] = config.get("body_nll_denominator")
         # #817: whether the BatchNorm statistics saved in the model were recalibrated after
         # training (`status` done, off or failed). The loader refuses a model whose
         # recalibration failed.

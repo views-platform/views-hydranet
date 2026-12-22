@@ -69,7 +69,7 @@ decorator, chosen at the v1 `/expert-code-review` for fail-loud discovery and or
 ## 5. Outputs and Side Effects
 
 - `family_names()` returns a `frozenset` (immutable snapshot of the keys).
-- `resolve_family(**kwargs)` forwards to the family constructor (added 2026-10-16 for `body_nll_denominator`). **Only the training-loss caller passes any** — every other caller (the emit-time draw in `hydranet_inference`, the SS/pushforward feedback family, the biopsy, the architecture, `config_initializer`) passes none and gets the constructor defaults, which is correct because a loss-reduction denominator has no role in drawing a sample. A typo'd kwarg surfaces as a `TypeError` from the family constructor on the first call — loud, and at the call site rather than inside `importlib`.
+- `resolve_family(name)` takes the name only. Until 2026-12-22 it forwarded keyword arguments to the family constructor, for `body_nll_denominator`; #755 removed that setting and the keywords with it.
 - `get_family`/`resolve_family` return a **new** family instance per call (factory invocation); no
   caching, no shared mutable state.
 - Import side effect: none beyond binding the module-level dict — no torch, no family import, no I/O.

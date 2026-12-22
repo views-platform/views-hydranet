@@ -92,7 +92,7 @@ def test_sample_mean_matches_conditional_mean():
     assert torch.allclose(s.mean(-1), fam.mean(params), rtol=0.05)
 
 
-# ── the defining guarantee #3: nll is a mean over POSITIVES only ──────────
+# ── guarantee #3 (since #755): nll sums over POSITIVES and divides by every cell ──
 
 
 def test_nll_matches_truncated_oracle_on_positives():
@@ -106,9 +106,9 @@ def test_nll_matches_truncated_oracle_on_positives():
     assert torch.allclose(fam.nll(params, target), expected, atol=1e-5)
 
 
-def test_nll_reduces_over_positives_not_all_cells():
-    """weight=None must mean "mean over y>0", NOT diluted by the zeros — so padding a target with
-    extra zero cells (same positive) leaves the loss unchanged."""
+def test_nll_divides_the_positive_sum_by_all_cells():
+    """#755: weight=None means "sum over y>0, divided by every cell" (the joint hurdle NLL), so
+    padding a target with extra zero cells (same positive) dilutes the loss by the cell count."""
     fam = _family()
     mu_pos, theta_pos = 2.0, 1.5
     # one positive cell + one zero cell
@@ -120,8 +120,8 @@ def test_nll_reduces_over_positives_not_all_cells():
     single = _truncated_nll_oracle(
         torch.tensor(mu_pos), torch.tensor(theta_pos), torch.tensor(5.0)
     )
-    assert torch.allclose(loss2, single, atol=1e-5)
-    assert torch.allclose(loss2, loss5, atol=1e-5), "zero cells diluted the truncated nll"
+    assert torch.allclose(loss2, single / 2.0, atol=1e-5)
+    assert torch.allclose(loss5, single / 5.0, atol=1e-5)
 
 
 def test_nll_zero_cell_params_do_not_affect_loss():

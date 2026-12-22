@@ -16,10 +16,10 @@ It COMPOSES the shared ``NBCore`` (has-a) and makes no zeros of its own: it is g
 like ``nb`` (``mean`` is E[Y|Y>0], the
 *conditional* magnitude, which ``compose_mean`` multiplies by the gate — NOT the full forecast).
 
-Contract note (deliberate deviation): unlike ``nb``/``mixture_nb`` whose ``nll`` is a mean
-over ALL cells, this family's likelihood is defined ONLY on ``y>0``, so ``nll`` reduces over the
-positive cells (folding a ``y>0`` mask into the weight). Correctness therefore does NOT depend on
-the caller supplying ``body_supervision='active'`` — the mask is applied inside the family.
+Loss: this family's likelihood is defined ONLY on ``y>0``, so ``nll`` sums over the positive
+cells, and divides by every supervised cell, as ``nb`` does. That is the size term of the joint
+hurdle likelihood, divided by the same number of cells as the gate's mean (#755). The ``y>0``
+mask is applied inside the family, so the caller supplies no supervision window.
 """
 
 from __future__ import annotations
@@ -78,27 +78,6 @@ class TruncatedNBFamily(DistributionFamily):
     def _split(self, params: "torch.Tensor") -> tuple["torch.Tensor", "torch.Tensor"]:
         return params[..., 0], params[..., 1]
 
-    def __init__(self, *, body_nll_denominator: str = "positives") -> None:
-        """``body_nll_denominator`` selects the NLL denominator (glossary §3b).
-
-        ``"positives"`` (the default, and every pre-2026-10 config) divides by the count of ``y>0``
-        cells. ``"all_cells"`` divides by every supervised cell, which is the denominator the JOINT
-        HURDLE NLL has — see ``nll`` and ``reports/2026-10-15_loss_balance_prereg.md``.
-
-        Only the training-loss construction passes this (``utils.choose_loss``); the
-        emit-time family is built without it, because a reduction has no role in drawing a sample.
-        """
-        super().__init__()
-        valid = ("positives", "all_cells")
-        if body_nll_denominator not in valid:
-            err_msg = (
-                f"body_nll_denominator={body_nll_denominator!r} is not valid. "
-                f"Expected one of: {', '.join(valid)}."
-            )
-            logger.error(err_msg)
-            raise ValueError(err_msg)
-        self.body_nll_denominator = body_nll_denominator
-
     def nll(
         self,
         params: "torch.Tensor",
@@ -106,32 +85,21 @@ class TruncatedNBFamily(DistributionFamily):
         *,
         weight: "torch.Tensor | None" = None,
     ) -> "torch.Tensor":
-        """Mean zero-truncated NB negative log-likelihood over the positive cells.
+        """Zero-truncated NB negative log-likelihood: the sum over ``y>0``, divided by all cells.
 
-        ``log P(Y=y | Y>0) = log NB(y) - log(1 - NB(0))``. The NUMERATOR is always the sum over
-        ``y>0`` — zero cells have no truncated likelihood. What ``body_nll_denominator`` selects is
-        the DENOMINATOR:
+        ``log P(Y=y | Y>0) = log NB(y) - log(1 - NB(0))``. Zero cells have no truncated
+        likelihood, so they add nothing to the numerator; they count in the denominator, as in
+        the joint hurdle likelihood ``sum over positives / N`` (Mullahy 1986), which matches the
+        gate's mean over the same ``N``. A caller ``weight`` defines the supervised cells
+        (``None``: every cell). No positive cells gives a graph-connected ``0``.
 
-        * ``"positives"`` — divide by the count of ``y>0`` cells. ``weight=None`` therefore means
-          "mean over the positives", not "mean over the whole grid". This is the historical
-          behaviour and the guarantee pinned by
-          ``tests/distributions/test_truncated_negative_binomial.py:104-126``.
-        * ``"all_cells"`` — divide by every supervised cell (all of them when ``weight is None``).
-          This is the body term of the **joint hurdle NLL**: writing that likelihood out gives
-          ``sum over positives / N``, commensurate with the gate's mean over the same ``N``. It
-          also replaces a RANDOM denominator with a fixed one — at a 1-in-222 positive rate the
-          positive count per step is often 0 or 1, so ``E[Σ/N_pos] != E[Σ]/E[N_pos]`` and the
-          ``"positives"`` gradient is biased and high-variance (prereg §0, Amendment 1 §5).
+        Until #755 the default divided by each window's own count of ``y>0`` cells. That count
+        is random and often 0 or 1, so the gradient was biased and noisy, and it made this term
+        35x the gate term (``reports/2026-10-15_loss_balance_prereg.md``).
 
-        A caller ``weight`` (e.g. an active-cell mask) is multiplied onto the ``y>0`` mask for the
-        numerator, and under ``"all_cells"`` it is also what defines "supervised" in the
-        denominator. No positive cells -> a graph-connected ``0`` loss under either setting.
-
-        ⚠️ The "commensurate with the gate" claim is exact only when the gate reduces over the
-        same cells. With ``cls_valid_mask`` configured the gate divides by land cells while this
-        divides by the full grid (``weight=None``), so the two task terms are then off by the land
-        fraction and the rebalance is partial. Pass the same valid mask as ``weight`` if that
-        matters. Found by /code-review on PR #398.
+        ⚠️ With ``cls_valid_mask`` configured the gate divides by land cells while this divides by
+        the full grid (``weight=None``), so the two terms are then off by the land fraction. Pass
+        the same valid mask as ``weight`` if that matters (found by /code-review on PR #398).
         """
         mu, theta = self._split(params)
         counts = to_raw_counts(target)
@@ -143,16 +111,9 @@ class TruncatedNBFamily(DistributionFamily):
         p_pos = (-torch.expm1(NBCore.log_prob_zero(mu, theta))).clamp_min(_EPS)
         nll_per_cell = -(log_py - torch.log(p_pos))
         # Restrict to y>0: torch.where keeps zero cells OUT of the backward graph (their term is
-        # never differentiated), and the y>0 weight makes the denominator the positive-cell count.
+        # never differentiated). The denominator is the supervised cells, zero cells included.
         nll_per_cell = torch.where(positive, nll_per_cell, torch.zeros_like(nll_per_cell))
-        pos_weight = positive.to(nll_per_cell.dtype)
-        if weight is not None:
-            pos_weight = pos_weight * torch.broadcast_to(weight.to(nll_per_cell), pos_weight.shape)
-        if self.body_nll_denominator == "all_cells":
-            # `nll_per_cell` is already zeroed outside y>0, so the numerator is unchanged; passing
-            # the SUPERVISED mask (not the positive mask) moves the denominator to the cell count.
-            return weighted_nll_mean(nll_per_cell, weight)
-        return weighted_nll_mean(nll_per_cell, pos_weight)
+        return weighted_nll_mean(nll_per_cell, weight)
 
     def sample(
         self,
