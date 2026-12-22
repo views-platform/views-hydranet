@@ -124,3 +124,13 @@ class TestFrozenBalancerIsAPlainSum:
         std = torch.exp(balancer.log_vars) ** 0.5
         expected = self._LOSSES / ((r + 1) * std**2 + 1e-8) + torch.log(std + 1e-8)
         torch.testing.assert_close(balancer.terms(self._LOSSES), expected)
+
+    def test_the_frozen_balancer_still_refuses_a_wrong_task_count(self):
+        # Frozen must not skip the task-count check: five losses for six tasks is a wiring fault.
+        import pytest
+
+        cfg = config_3target()
+        cfg["freeze_multitask_balancer"] = True
+        _, criterion, _, _ = make(cfg, torch.device("cpu"))
+        with pytest.raises(ValueError, match="task count mismatch"):
+            criterion[2](self._LOSSES[:5])
