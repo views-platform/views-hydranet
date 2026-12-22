@@ -275,7 +275,7 @@ _PMF_GRID = [(1.0, 1.0), (5.0, 0.5), (1.0, 0.044), (20.0, 0.044), (1e-3, 3.6e-6)
 
 @pytest.mark.parametrize("mu,theta", _PMF_GRID)
 def test_the_draws_follow_the_exact_truncated_pmf(mu, theta):
-    """P(Y=y | Y>0) = NB(y) / (1 - NB(0)) for y = 1..5, and P(Y > 10), within 5 standard errors.
+    """P(Y=y | Y>0) = NB(y) / (1 - NB(0)) for y = 1..10, and P(Y > 10), within 5 standard errors.
 
     The exact probabilities come from ``NBCore.log_prob`` (the likelihood the family trains on),
     not from the sampler. Seeded, so the test is deterministic.
@@ -293,7 +293,7 @@ def test_the_draws_follow_the_exact_truncated_pmf(mu, theta):
     exact = torch.exp(NBCore.log_prob(mu_t.expand(10), th_t.expand(10), ys) - log_p_pos)
     checks = [
         (f"P(Y={int(y)})", exact[i].item(), (d == y).double().mean().item())
-        for i, y in enumerate(ys[:5])
+        for i, y in enumerate(ys)
     ]
     checks.append(("P(Y>10)", 1.0 - exact.sum().item(), (d > 10).double().mean().item()))
     for name, p_exact, p_obs in checks:
@@ -310,3 +310,9 @@ def test_draws_keep_the_dtype_and_shape_of_the_parameters():
     s = fam.sample(params, 6, torch.Generator().manual_seed(0))
     assert s.shape == (3, 4, 6)
     assert s.dtype == params.dtype
+
+
+def test_a_draw_carries_no_gradient():
+    fam = _family()
+    params = (torch.rand(4, 2) + 0.1).requires_grad_(True)
+    assert not fam.sample(params, 3, torch.Generator().manual_seed(0)).requires_grad

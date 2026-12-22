@@ -130,28 +130,35 @@ class TruncatedNBFamily(DistributionFamily):
         rate that is not finite or above ``_MAX_POISSON_RATE`` stops the run (ADR-082), as in
         ``NBCore.sample``.
         """
-        mu, theta = _clamp(*self._split(params))
-        mu, theta = torch.broadcast_tensors(mu, theta)
-        shape = (*mu.shape, k)
-        m = mu.double().unsqueeze(-1).expand(shape)
-        th = theta.double().unsqueeze(-1).expand(shape)
-        beta = th / m
-        u = torch.rand(shape, generator=generator, dtype=torch.float64, device=mu.device)
-        one_minus_q = -torch.expm1(-th * torch.log1p(1.0 / beta))
-        rate = beta * torch.exp(-torch.log1p(-u * one_minus_q) / th)  # beta + s
-        lam = _standard_gamma((th + 1.0).contiguous(), generator) / rate
-        v = torch.rand(shape, generator=generator, dtype=torch.float64, device=mu.device)
-        first_event = -torch.log1p(v * torch.expm1(-lam)) / lam
-        rest = lam * (1.0 - first_event)
-        drawable = torch.isfinite(rest) & (rest >= 0) & (rest <= _MAX_POISSON_RATE)
-        if not bool(drawable.all()):
-            _refuse_broken_draw(
-                f"{int((~drawable).sum())} of {rest.numel()} Poisson rates of the zero-truncated "
-                f"draw are not finite, negative, or above {_MAX_POISSON_RATE:.0f}",
-                mu,
-                theta,
-            )
-        return (1.0 + torch.poisson(rest, generator=generator)).to(params.dtype)
+        # A draw is not reparameterised, so no gradient flows through it; no_grad keeps the
+        # float64 intermediates out of the autograd graph when training feeds a draw back.
+        with torch.no_grad():
+            mu, theta = _clamp(*self._split(params))
+            mu, theta = torch.broadcast_tensors(mu, theta)
+            shape = (*mu.shape, k)
+            th = theta.double()
+            beta = th / mu.double()
+            one_minus_q = -torch.expm1(-th * torch.log1p(1.0 / beta))  # per cell, then k draws
+            u = torch.rand(shape, generator=generator, dtype=torch.float64, device=mu.device)
+            rate = beta.unsqueeze(-1) * torch.exp(
+                -torch.log1p(-u * one_minus_q.unsqueeze(-1)) / th.unsqueeze(-1)
+            )  # beta + s
+            conc = (th + 1.0).unsqueeze(-1).expand(shape).contiguous()
+            lam = _standard_gamma(conc, generator) / rate
+            v = torch.rand(shape, generator=generator, dtype=torch.float64, device=mu.device)
+            first_event = -torch.log1p(v * torch.expm1(-lam)) / lam
+            # 1 - first_event >= 0 exactly; float64 rounding can leave about -1e-16 * lam, which
+            # is rounding, not a value (the same reasoning as `clamp_min(0.0)` in NBCore.sample).
+            rest = (lam * (1.0 - first_event)).clamp_min(0.0)
+            drawable = torch.isfinite(rest) & (rest <= _MAX_POISSON_RATE)
+            if not bool(drawable.all()):
+                _refuse_broken_draw(
+                    f"{int((~drawable).sum())} of {rest.numel()} Poisson rates of the "
+                    f"zero-truncated draw are not finite or are above {_MAX_POISSON_RATE:.0f}",
+                    mu,
+                    theta,
+                )
+            return (1.0 + torch.poisson(rest, generator=generator)).to(params.dtype)
 
     def mean(self, params: "torch.Tensor") -> "torch.Tensor":
         """Per-cell conditional magnitude ``E[Y | Y>0] = mu / (1 - NB(0))``.
