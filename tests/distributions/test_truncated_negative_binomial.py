@@ -316,3 +316,12 @@ def test_a_draw_carries_no_gradient():
     fam = _family()
     params = (torch.rand(4, 2) + 0.1).requires_grad_(True)
     assert not fam.sample(params, 3, torch.Generator().manual_seed(0)).requires_grad
+
+
+def test_a_mean_or_spread_of_exactly_zero_still_draws():
+    # softplus of a raw value below about -104 is exactly 0 in float32; the shared NB clamp
+    # (`_clamp`, _EPS) must apply before the draw, or the Poisson rate is not finite.
+    fam = _family()
+    params = torch.tensor([[1.0, 0.0], [0.0, 1.0], [0.0, 0.0]])
+    s = fam.sample(params, 50, torch.Generator().manual_seed(0))
+    assert torch.isfinite(s).all() and (s >= 1).all()
