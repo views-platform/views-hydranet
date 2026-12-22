@@ -84,7 +84,8 @@ class TestFrozenBalancerIsAPlainSum:
     1.0 (the Gaussian 1/2 of Kendall et al. 2018), which no NB or zero-truncated likelihood has.
     """
 
-    _LOSSES = torch.tensor([0.7, 1.3, 2.9, 0.11, 0.23, 0.37])
+    # One negative loss on purpose: a continuous NLL (the lognormal body) can be below zero.
+    _LOSSES = torch.tensor([0.7, -1.3, 2.9, 0.11, 0.23, 0.37])
 
     def test_the_frozen_total_is_the_sum_of_the_losses(self):
         cfg = config_3target()
@@ -93,6 +94,15 @@ class TestFrozenBalancerIsAPlainSum:
         balancer = criterion[2]
         assert torch.equal(balancer.terms(self._LOSSES), self._LOSSES)
         assert balancer(self._LOSSES).item() == self._LOSSES.sum().item()
+
+    def test_every_task_loss_gets_gradient_one(self):
+        # The total must stay in the graph: d(total)/d(loss_i) = 1 for every task.
+        cfg = config_3target()
+        cfg["freeze_multitask_balancer"] = True
+        _, criterion, _, _ = make(cfg, torch.device("cpu"))
+        losses = self._LOSSES.clone().requires_grad_(True)
+        criterion[2](losses).backward()
+        assert torch.equal(losses.grad, torch.ones_like(losses))
 
     def test_the_frozen_log_vars_take_no_gradient(self):
         cfg = config_3target()
@@ -108,7 +118,9 @@ class TestFrozenBalancerIsAPlainSum:
         balancer = criterion[2]
         with torch.no_grad():
             balancer.log_vars.copy_(torch.tensor([0.1, -0.2, 0.3, 0.0, 0.5, -0.4]))
-        r = balancer.is_regression
+        # Stated, not read back from the balancer, so a wrong mask in choose_loss is caught.
+        assert torch.equal(balancer.is_regression, torch.tensor([1.0, 1, 1, 0, 0, 0]))
+        r = torch.tensor([1.0, 1, 1, 0, 0, 0])
         std = torch.exp(balancer.log_vars) ** 0.5
         expected = self._LOSSES / ((r + 1) * std**2 + 1e-8) + torch.log(std + 1e-8)
         torch.testing.assert_close(balancer.terms(self._LOSSES), expected)
