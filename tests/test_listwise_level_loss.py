@@ -732,7 +732,7 @@ def test_the_level_set_parameter_is_refused_when_nothing_reads_it(valid_config_d
     so an operator who declares the level set and mistypes ``loss_reg`` gets a silent magnitude
     arm. The field's own note already invoked the W-22 trap for *declaring* the field; every
     comparable loss-scoped field in this schema (``reject_inert_struct_penalty``,
-    ``reject_inert_clamp``, ``reject_ignored_body_nll_denominator``) rejects exactly this pairing.
+    ``reject_inert_clamp``) rejects exactly this pairing.
     """
     cfg = dict(valid_config_dict)
     cfg["body"] = "mse_softplus_point"

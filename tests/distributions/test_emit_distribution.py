@@ -210,8 +210,7 @@ def test_a_RAW_DICT_bypassing_pydantic_is_still_refused():
     `get_hp_config()` returns a plain dict and every measurement driver builds one, so a caller
     here may never have run `validate_emit_distribution`. With `extra="allow"` upstream, an
     unchecked value would be neither rejected nor honoured — silently ignored, the precise
-    failure this axis exists to prevent. `choose_loss` re-checks `body_nll_denominator` for the
-    same reason, after a review found exactly that hole.
+    failure this axis exists to prevent.
     """
     with pytest.raises(ValueError, match="parameters per cell"):
         _inference("nb", emit="mixture_nb")

@@ -142,6 +142,8 @@ REMOVED_FEEDBACK_SETTINGS: tuple[str, ...] = ("feedback_clamp_log1p",)
 
 REMOVED_LOSSES_TAG = "archive/unused-losses-2026-11-18"
 #: Config settings that only the removed losses read. Refused, not silently ignored (C-324).
+#: Removed 2026-12-22 (#755): the zero-truncated body always divides by every supervised cell.
+REMOVED_DENOMINATOR_SETTINGS: tuple[str, ...] = ("body_nll_denominator",)
 REMOVED_LOSS_SETTINGS: tuple[str, ...] = (
     "loss_reg_huber_delta",
     "loss_reg_a",
@@ -164,55 +166,6 @@ EMIT_PAIRS: frozenset[tuple[str, str]] = frozenset(
     {("nb", "truncated_nb"), ("truncated_nb", "nb")}
 )
 _GATE_COMPOSITIONS: tuple[str, ...] = ("soft_gate", "threshold_gate")  # use an external gate
-
-
-def validate_body_nll_denominator_pair(
-    denominator: "str | None", distribution: str, body_supervision: str
-) -> None:
-    """The ONE statement of when ``body_nll_denominator`` is meaningful. Raises if it is not.
-
-    Called from two places on purpose, not duplicated into them:
-
-    * ``HydraNetConfig.reject_ignored_body_nll_denominator`` — the pydantic path, which every
-      production config takes.
-    * ``utils.choose_loss`` — for callers that hand it a plain dict and therefore never ran
-      pydantic at all (a raw ``get_hp_config()``, a measurement driver, a pre-schema config).
-      Same precedent as ``HydraNetInference.__init__`` re-rejecting the inert clamp.
-
-    An earlier version had the family rule in both places and the supervision rule in only one,
-    so a dict caller could still reach the exactly-inert pair the supervision rule exists to
-    refuse. One function removes that asymmetry by construction (/review-diff, PR #398).
-
-    ``"all_cells"`` requires:
-
-    * the body's ``distribution == "truncated_nb"`` — every other family already reduces over all
-      cells, so the flag would change nothing (**C-324**); and
-    * ``body_supervision == "all"`` — under ``"active"`` the supervision mask IS a positive mask
-      (``resolve_body_supervision(0, 0, thr)`` returns exactly ``window > event_threshold``), so
-      the denominator collapses back to the positive count and the flag is bit-identical to
-      ``"positives"`` (**C-331**). With non-zero lead/lag it is attenuated by the dilation
-      instead, which is still not the joint hurdle NLL's denominator.
-    """
-    if denominator is None or denominator == "positives":
-        return
-    if distribution != "truncated_nb":
-        err_msg = (
-            f"body_nll_denominator={denominator!r} requires body='nll_softplus_truncated_nb' "
-            f"(got a body with distribution {distribution!r}). Every other family already "
-            "reduces over all cells, "
-            f"so the flag would be inert — see C-324."
-        )
-        logger.error(err_msg)
-        raise ValueError(err_msg)
-    if body_supervision != "all":
-        err_msg = (
-            f"body_nll_denominator={denominator!r} requires body_supervision='all' (got "
-            f"{body_supervision!r}). Under 'active' the supervision mask is itself a positive "
-            f"mask, so the denominator collapses to the positive count and the flag is inert "
-            f"(bit-identical at lead=lag=0) — see C-331."
-        )
-        logger.error(err_msg)
-        raise ValueError(err_msg)
 
 
 class HydraNetConfig(BaseModel):
@@ -382,14 +335,6 @@ class HydraNetConfig(BaseModel):
     # gate ≥ τ, else zero the cell). A float in the OPEN interval (0,1); None otherwise. Fixed
     # a-priori (never fit on scored months — Goodhart).
     gate_threshold: float | None = Field(default=None)
-    # The NLL DENOMINATOR of the zero-truncated body (glossary §3b). "positives" divides the
-    # per-cell losses by the count of y>0 cells; "all_cells" divides by every supervised cell,
-    # which is the denominator the JOINT HURDLE NLL actually has (the body's term is
-    # `sum over positives / N`, commensurate with the gate's mean over N). Default "positives"
-    # keeps every existing config byte-identical. Meaningful ONLY for truncated_nb — every other
-    # family already reduces over all cells — so setting it elsewhere is REJECTED rather than
-    # silently ignored (C-324). See reports/2026-10-15_loss_balance_prereg.md.
-    body_nll_denominator: str = Field(default="positives")
     # ADR-073: the family the model is EMITTED from, when it differs from the one it was TRAINED
     # on. None (default) = emit as trained, byte-identical to every existing config. The use it
     # exists for is `body='nll_softplus_nb'` + `emit_distribution='truncated_nb'`: the gate then
@@ -723,19 +668,6 @@ class HydraNetConfig(BaseModel):
             raise ValueError(err_msg)
         return self
 
-    @field_validator("body_nll_denominator")
-    @classmethod
-    def validate_body_nll_denominator(cls, v: str) -> str:
-        """Only the two locked values (glossary §3b): 'positives' or 'all_cells'."""
-        valid = ("positives", "all_cells")
-        if v not in valid:
-            err_msg = (
-                f"body_nll_denominator={v!r} is not valid. Expected one of: {', '.join(valid)}."
-            )
-            logger.error(err_msg)
-            raise ValueError(err_msg)
-        return v
-
     @model_validator(mode="after")
     def check_loss_normalization_settings(self) -> "HydraNetConfig":
         """`loss_normalization_lessons` is required by 'initial' and inert without it (C-324).
@@ -794,18 +726,23 @@ class HydraNetConfig(BaseModel):
         return self
 
     @model_validator(mode="after")
-    def reject_ignored_body_nll_denominator(self) -> "HydraNetConfig":  # noqa: D401
-        """`all_cells` is only implemented for truncated_nb — elsewhere it would be a silent no-op.
+    def reject_supervision_window_on_truncated_body(self) -> "HydraNetConfig":
+        """The zero-truncated body takes no supervision window (#755).
 
-        Every other family's ``nll`` already reduces over all cells (``weighted_nll_mean`` with
-        ``weight=None``), so the flag has nothing to change there. A config that sets it on ``nb``
-        is asking for a reduction it already has and would read as an arm that changed a variable
-        when it changed nothing — the **C-324** inert-knob signature, which this repository has
-        now recorded enough times to gate on. Fail loud instead.
+        Its loss sums over ``y>0`` and divides by the supervised cells, which is the joint hurdle
+        likelihood only when every cell is supervised. Under ``body_supervision='active'`` the
+        window would shrink the denominator back towards the count of cells with deaths, the
+        biased reduction #755 removed. The family already limits its numerator to ``y>0``.
         """
-        validate_body_nll_denominator_pair(
-            self.body_nll_denominator, self.body_distribution, self.body_supervision
-        )
+        if self.body_distribution == "truncated_nb" and self.body_supervision != "all":
+            err_msg = (
+                f"body_supervision={self.body_supervision!r} with the zero-truncated body: its "
+                "loss already sums over the cells with deaths only, and a window would shrink "
+                "the denominator back to their count (views-hydranet #755). Use "
+                "body_supervision='all'."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
         return self
 
     @model_validator(mode="after")
@@ -1592,6 +1529,16 @@ class HydraNetConfig(BaseModel):
                     f"version under the git tag {REMOVED_FEEDBACK_CLAMP_TAG}). It capped the "
                     "value fed back during a forecast. Nothing is bounded now: a value out of "
                     "range stops the run (ADR-082). Remove it from the config."
+                )
+                logger.error(err_msg)
+                raise ValueError(err_msg)
+            removed = [k for k in REMOVED_DENOMINATOR_SETTINGS if k in data]
+            if removed:
+                err_msg = (
+                    f"{removed} was removed on 2026-12-22 (views-hydranet issue #755). The "
+                    "zero-truncated body now always divides its loss by every supervised cell, "
+                    "the denominator of the joint hurdle likelihood; the old default divided by "
+                    "each window's count of cells with deaths. Remove it from the config."
                 )
                 logger.error(err_msg)
                 raise ValueError(err_msg)
