@@ -99,3 +99,12 @@ def test_a_forecast_cell_missing_from_the_truth_stops_the_run(tmp_path):
     run, truth = _make_run(tmp_path, missing_cell=True)
     with pytest.raises(ValueError, match="no recorded value"):
         run_eval.main(str(run), str(truth), str(tmp_path / "out"))
+
+
+def test_a_history_month_missing_from_the_truth_stops_the_run(tmp_path):
+    run, truth = _make_run(tmp_path)
+    df = pd.read_parquet(truth)
+    df = df.drop(index=125, level="month_id")  # inside the 12 months before origin 11
+    df.to_parquet(truth)
+    with pytest.raises(ValueError, match="history months missing"):
+        run_eval.main(str(run), str(truth), str(tmp_path / "out"))

@@ -102,7 +102,10 @@ def main(run_folder: str, truth_path: str, out_dir: str) -> None:
             mi = np.searchsorted(t_months, months)
             if not np.array_equal(t_months[mi], months):
                 raise ValueError(f"{od}: forecast months missing from the truth file")
-            hi = np.searchsorted(t_months, np.arange(last_known - 11, last_known + 1))
+            history_months = np.arange(last_known - 11, last_known + 1)
+            hi = np.searchsorted(t_months, history_months)
+            if hi.max() >= len(t_months) or not np.array_equal(t_months[hi], history_months):
+                raise ValueError(f"{od}: history months missing from the truth file")
             y = truth[target][mi][:, ti]
             hist = truth[target][hi][:, ti]
             if np.isnan(y).any() or np.isnan(hist).any():
