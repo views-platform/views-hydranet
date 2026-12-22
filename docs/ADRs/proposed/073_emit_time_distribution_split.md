@@ -203,7 +203,8 @@ Declaring it makes an older package raise instead. Three rules raise at config t
 name, mismatched parameter count, and `emit_distribution == output_distribution` (which reads as an
 intervention and is none — C-324's inert-knob signature). Every rule is re-checked inside
 `HydraNetInference.__init__` for callers that construct from a raw dict, the same pattern
-`choose_loss` uses for `body_nll_denominator`.
+`choose_loss` used for `body_nll_denominator` (that setting and its re-check were removed on
+2026-12-22, #755).
 
 ---
 

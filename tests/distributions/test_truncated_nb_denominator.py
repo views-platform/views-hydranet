@@ -64,12 +64,14 @@ def _cfg(valid_config_dict, **over):
     return HydraNetConfig(**cfg)
 
 
+@pytest.mark.parametrize("body", ["nll_softplus_truncated_nb", "nll_softplus_nb"])
 @pytest.mark.parametrize("value", ["positives", "all_cells"])
-def test_a_config_that_names_the_removed_setting_is_refused(valid_config_dict, value):
+def test_a_config_that_names_the_removed_setting_is_refused(valid_config_dict, value, body):
+    # Whatever the body: with extra="allow" a key nothing reads would otherwise pass silently.
     with pytest.raises(ValueError, match="#755"):
         _cfg(
             valid_config_dict,
-            body="nll_softplus_truncated_nb",
+            body=body,
             forecast_composition="soft_gate",
             body_nll_denominator=value,
         )

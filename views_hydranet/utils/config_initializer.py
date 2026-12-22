@@ -140,10 +140,11 @@ def check_rollout_feedback(value: object) -> None:
 REMOVED_FEEDBACK_CLAMP_TAG = "archive/feedback-clamp-2026-12-18"
 REMOVED_FEEDBACK_SETTINGS: tuple[str, ...] = ("feedback_clamp_log1p",)
 
-REMOVED_LOSSES_TAG = "archive/unused-losses-2026-11-18"
-#: Config settings that only the removed losses read. Refused, not silently ignored (C-324).
 #: Removed 2026-12-22 (#755): the zero-truncated body always divides by every supervised cell.
 REMOVED_DENOMINATOR_SETTINGS: tuple[str, ...] = ("body_nll_denominator",)
+
+REMOVED_LOSSES_TAG = "archive/unused-losses-2026-11-18"
+#: Config settings that only the removed losses read. Refused, not silently ignored (C-324).
 REMOVED_LOSS_SETTINGS: tuple[str, ...] = (
     "loss_reg_huber_delta",
     "loss_reg_a",
