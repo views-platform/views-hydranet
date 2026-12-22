@@ -238,14 +238,6 @@ def test_initial_raw_bias_finite_for_large_theta_prior():
         assert fam.activate(bias)[1] == pytest.approx(prior, rel=1e-4)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "#441: sample()'s floor-to-1 fast path assumes E[Y|Y>0] -> 1, which holds as mu -> 0 at "
-        "FIXED theta and fails when theta -> 0 too. XFAIL(strict) so the suite records the defect "
-        "without going red, and SHOUTS (XPASS) the moment it is fixed."
-    ),
-)
 def test_the_sampler_agrees_with_the_family_s_own_mean():
     """⛔ THE GUARD THAT DID NOT EXIST, which is why a 54x error shipped.
 
@@ -272,3 +264,49 @@ def test_the_sampler_agrees_with_the_family_s_own_mean():
         f"sampler disagrees with its own mean: analytic {analytic.tolist()} vs "
         f"drawn {drawn.tolist()}"
     )
+
+
+# ── #441: the draws follow the exact zero-truncated pmf, at every theta ──────────
+
+#: (mu, theta): ordinary values, the theta a truncated-trained model reached (0.044), and the
+#: tiny theta of an all-cell NB body (3.6e-6, 1e-6), where the old floor-to-1 path was 54x off.
+_PMF_GRID = [(1.0, 1.0), (5.0, 0.5), (1.0, 0.044), (20.0, 0.044), (1e-3, 3.6e-6), (1.0, 1e-6)]
+
+
+@pytest.mark.parametrize("mu,theta", _PMF_GRID)
+def test_the_draws_follow_the_exact_truncated_pmf(mu, theta):
+    """P(Y=y | Y>0) = NB(y) / (1 - NB(0)) for y = 1..5, and P(Y > 10), within 5 standard errors.
+
+    The exact probabilities come from ``NBCore.log_prob`` (the likelihood the family trains on),
+    not from the sampler. Seeded, so the test is deterministic.
+    """
+    from views_hydranet.distributions.nb_core import NBCore
+
+    n = 100_000
+    fam = _family()
+    params = torch.tensor([[mu, theta]], dtype=torch.float32)
+    d = fam.sample(params, n, torch.Generator().manual_seed(3))[0].double()
+    mu_t = torch.tensor(mu, dtype=torch.float64)
+    th_t = torch.tensor(theta, dtype=torch.float64)
+    log_p_pos = torch.log(-torch.expm1(NBCore.log_prob_zero(mu_t, th_t)))
+    ys = torch.arange(1, 11, dtype=torch.float64)
+    exact = torch.exp(NBCore.log_prob(mu_t.expand(10), th_t.expand(10), ys) - log_p_pos)
+    checks = [
+        (f"P(Y={int(y)})", exact[i].item(), (d == y).double().mean().item())
+        for i, y in enumerate(ys[:5])
+    ]
+    checks.append(("P(Y>10)", 1.0 - exact.sum().item(), (d > 10).double().mean().item()))
+    for name, p_exact, p_obs in checks:
+        se = max((p_exact * (1 - p_exact) / n) ** 0.5, 1.0 / n)
+        assert abs(p_obs - p_exact) < 5 * se, (
+            f"mu={mu}, theta={theta}: {name} drawn {p_obs:.5f}, exact {p_exact:.5f}"
+        )
+    assert (d >= 1).all()
+
+
+def test_draws_keep_the_dtype_and_shape_of_the_parameters():
+    fam = _family()
+    params = torch.rand(3, 4, 2) + 0.01
+    s = fam.sample(params, 6, torch.Generator().manual_seed(0))
+    assert s.shape == (3, 4, 6)
+    assert s.dtype == params.dtype
