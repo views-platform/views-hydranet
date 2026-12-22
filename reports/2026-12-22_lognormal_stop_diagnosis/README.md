@@ -50,3 +50,12 @@ for MODE in as_forecast bn_batch no_dropout; do
     <venv>/bin/python <path>/diagnose_first_month.py -r calibration -e -sa
 done
 ```
+
+## Round 2 result (2026-12-22)
+
+Full tables: issue #829, comment of 2026-12-22. Outputs: views-models `reports/2026-12-21_lognormal_rehearsal/calm_lognormal/stop_diagnosis_2/`.
+
+- The body's log-scale median `m` does not depend on cell size: at lesson 40 (sb) it is 0.31 for cells with over 100 deaths and 0.08 for cells with 1–3 deaths. One shared spread (2.9–3.5) covers both, so it is too wide for the small cells (best 1.6) and still short for the large ones (best 5.0).
+- The spread peaked near lessons 24–28 (sb median 6.7) and fell to 3.1 by lesson 40.
+- Turning off MC dropout in the forecast cuts the cells above the ADR-082 limit 5–8 times; BatchNorm batch statistics make it about 3–4 times worse.
+- Reading: hypothesis 1 (the spread pays for a median that does not know the size), with hypothesis 3 adding the extreme cells.
