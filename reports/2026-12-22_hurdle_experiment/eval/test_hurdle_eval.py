@@ -262,3 +262,16 @@ def test_gate_scores_come_from_the_gate_not_the_draws():
     assert r["level_top10_body_mean_ratio"] == pytest.approx(0.25)
     half = _one(d, y, _history(y), gate_prob=np.full((T, N), 0.5))
     assert half["brier_gate"] == pytest.approx(0.25)
+
+
+def test_last_month_bins_include_their_lower_edges():
+    hist = np.zeros((12, N))
+    hist[-1, :2] = 1.0
+    hist[-1, 2:5] = 4.0
+    hist[-1, 5:9] = 101.0
+    r = _one(np.ones((T, N, S)), np.ones((T, N)), hist)
+    assert (r["lastmonth_1_3_cells"], r["lastmonth_4_100_cells"], r["lastmonth_gt100_cells"]) == (
+        2,
+        3,
+        4,
+    )
