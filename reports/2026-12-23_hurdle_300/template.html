@@ -1,0 +1,104 @@
+<title>Hurdle Experiment, 300 Lessons</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600&display=swap">
+<style>
+/* Layout: one reading column; wide tables scroll inside their own box. */
+:root{--bg:#f7f8f6;--surface:#ffffff;--fg:#1d2420;--muted:#5d6a63;--line:#d9dfdb;--accent:#2f6b52;--hl:#e8f1ec;--bad:#a23a2a;
+--display:"Fraunces",Georgia,serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141916;--surface:#1b221e;--fg:#e4ebe7;--muted:#9aa8a0;--line:#2f3a34;--accent:#7cc4a2;--hl:#22352b;--bad:#e8806e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141916;--surface:#1b221e;--fg:#e4ebe7;--muted:#9aa8a0;--line:#2f3a34;--accent:#7cc4a2;--hl:#22352b;--bad:#e8806e;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+main{max-width:1100px;margin:0 auto;padding-block:28px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:2rem}h2{font-size:1.45rem;border-top:1px solid var(--line);padding-top:22px}h3{font-size:1.25rem;margin-top:10px;color:var(--accent)}
+h4{font-size:1rem;margin:22px 0 2px}
+p,li{max-width:72ch}p{margin:6px 0}
+.note{color:var(--muted);font-size:.88rem;margin:0 0 6px}
+.lede{font-size:1.05rem}
+.runs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.run{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px;min-width:0}
+.run b{font-family:var(--mono);font-size:.9rem}.run .st{font-weight:600}.ok{color:var(--accent)}.stop{color:var(--bad)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.86rem}
+th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
+thead th{font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+tbody th{font-weight:600}
+td b{font-family:var(--mono);font-weight:500}
+.rng{display:block;color:var(--muted);font-size:.75rem}.rec{color:var(--muted);font-family:var(--mono)}
+tr.hl{background:var(--hl)}tr.wins td,tr.wins th{font-size:.8rem;color:var(--muted)}
+.tag{font-family:var(--mono);font-size:.72rem;border:1px solid var(--line);border-radius:3px;padding:0 4px;color:var(--muted)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.figs figure,.stack figure{margin:0;min-width:0}
+figure img{width:100%;border:1px solid var(--line);border-radius:4px;background:#fff}
+figcaption{font-size:.85rem;color:var(--muted)}
+.stack{display:flex;flex-direction:column;gap:14px}
+nav{display:flex;gap:14px;flex-wrap:wrap;font-size:.9rem}nav a{color:var(--accent)}
+@media (max-width:700px){.figs{grid-template-columns:1fr}}
+</style>
+<main>
+<header>
+<h1>Hurdle experiment after 300 lessons</h1>
+<p class="lede">Three bodies on the same gate, the same data and the same seed, on views-hydranet 0.3.1 (views-models#828). Only the NB body forecast all 13 origins. This page scores it against its 40-lesson rehearsal and against persistence, every type and step on its own, and puts the three models' training plots side by side.</p>
+<p class="note">Every number is <span class="tag">Checked</span>: computed on 2026-12-23 from the saved draws with the evaluation script merged in views-hydranet #846, unless marked otherwise.</p>
+</header>
+
+<div class="runs">
+<div class="run"><b>copper_kettle</b><br>NB body<br><span class="st ok">Forecast all 13 origins</span><br><span class="note">Training 170 min</span></div>
+<div class="run"><b>tidal_lantern</b><br>Zero-truncated NB body (hurdle)<br><span class="st stop">Stopped: origin 335, month 6, ns</span><br><span class="note">one cell drew 4.2 million; limit 1.67 million</span></div>
+<div class="run"><b>russet_lynx</b><br>Lognormal body<br><span class="st stop">Stopped: origin 335, month 6, sb</span><br><span class="note">one cell drew 42 million; limit 17.5 million</span></div>
+</div>
+
+<section>
+<h2>What the numbers say</h2>
+<ul>
+<li><b>The NB body now finds the cells with deaths.</b> Average precision of its draws for sb rose from 0.04 at 40 lessons to 0.42 at 300 (median over origins, step 1). It beats persistence in all 13 origins at every step shown, for sb and os. For ns it beats persistence in 12 or 13 of 13 origins from step 12 on, but at step 1 only in 4 of 13.</li>
+<li><b>Its error is lower than persistence's.</b> CRPS over all cells is lower in 11 to 13 of 13 origins at every step and type.</li>
+<li><b>It forecasts too few deaths.</b> In sb the 10 largest cells get 0.27 to 0.44 of their recorded deaths up to step 24. The sb world total is 0.48 to 0.68 of recorded from step 1 to 24. The os world total drops to 0.16 to 0.28 after step 6.</li>
+<li><b>Persistence errs the other way</b> in the largest sb cells: 1.5 to 8.4 times the recorded deaths, because cells chosen for many past deaths usually have fewer later.</li>
+<li><b>Quiet cells:</b> the NB body puts 180 to 260 sb deaths per month into cells with no deaths in the past year, against 213 to 1,690 recorded there. At 40 lessons it put 500 to 1,100 there.</li>
+</ul>
+<p class="note">Correction: I earlier gave persistence an sb average precision of 0.33 at origin 335, step 1 (Read, from a note). Scored with this code on the same cells, it is 0.23.</p>
+</section>
+
+<section>
+<h2>Scores per type and step</h2>
+<p class="note">Each cell: median over the origins in bold, the range over origins underneath. Steps 1 (first forecast month), 6, 12, 18, 24 and 36 (last). The gate rows have 9 origins for NB 300, because the body-mean files of origins 344 to 347 were lost when the pod was shut down. Persistence forecasts the last known month's recorded deaths for every step. Every step 1 to 36 and every origin is in rows.csv.</p>
+<nav><a href="#sb">State-based</a><a href="#ns">Non-state</a><a href="#os">One-sided</a></nav>
+%%TABLES%%
+</section>
+
+<section>
+<h2>Training plots, side by side</h2>
+<p>Left to right, or top to bottom on a phone: NB (copper_kettle), hurdle (tidal_lantern), lognormal (russet_lynx).</p>
+<h4>Loss per lesson</h4>
+<div class="figs">
+<figure><img src="%%L0%%" alt="NB loss per lesson"><figcaption>NB: the body's loss falls until about lesson 50, then stays flat. At lesson 40 it was still falling, which fits the weak 40-lesson scores.</figcaption></figure>
+<figure><img src="%%L1%%" alt="Hurdle loss per lesson"><figcaption>Hurdle: flat from about lesson 20.</figcaption></figure>
+<figure><img src="%%L2%%" alt="Lognormal loss per lesson"><figcaption>Lognormal: very large for the first 10 lessons, flat from about lesson 15.</figcaption></figure>
+</div>
+<h4>The body during training, sb</h4>
+<p class="note">Top row: mean forecast (orange) against mean recorded (black) in the training window. Second row: their ratio. Third row: the body's mean size. Bottom row: spread of θ across cells.</p>
+<div class="stack">
+<figure><img src="%%S0%%" alt="NB sb training forensic"><figcaption>NB: the forecast's mean settles near 0.1 against a recorded mean near 0.02 to 0.05, a ratio of about 5 by lesson 300.</figcaption></figure>
+<figure><img src="%%S1%%" alt="Hurdle sb training forensic"><figcaption>Hurdle: the forecast's mean keeps rising for all 300 lessons, to about 100 times the recorded mean. The zero-truncated body's mean is μ divided by the chance of a non-zero draw. As θ falls towards 0 that chance shrinks, so the mean grows. This is the cause the month-6 diagnosis found: more lessons made it worse, not better.</figcaption></figure>
+<figure><img src="%%S2%%" alt="Lognormal sb training forensic"><figcaption>Lognormal: this plot stops at lesson 14. After that the plot step failed in every lesson (869 caught errors, as counted by the models session), because the lognormal mean overflows to infinity in some cells (views-hydranet#829). We cannot look at its body after lesson 14.</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>Why two of the three stopped</h2>
+<ul>
+<li><b>Hurdle, diagnosed on the pod at month 6:</b> the cell that stopped it had a 99.9% gate, μ 14.9 and θ 0.0000015. The model's own parameters give a 9% chance of a draw above the limit there. The package's sampler matched the formula in the checked cells, so the sampler is not at fault. With MC dropout off, no cell went above the limit at month 6.</li>
+<li><b>Lognormal:</b> not diagnosed at month 6. The pod is gone. The model is saved on the laptop, so a diagnosis needs a new pod.</li>
+</ul>
+</section>
+
+<section>
+<h2>What this cannot show</h2>
+<ul>
+<li>One seed per model. I do not know how much the scores move with another seed.</li>
+<li>The hurdle and lognormal bodies have no forecast scores, so the three bodies cannot be compared on forecasts.</li>
+<li>Persistence here gives a yes-or-no for deaths per cell. The NB draws give a share out of 16. Average precision rewards that finer ranking, so persistence's AP is a reference, not an equal match.</li>
+</ul>
+</section>
+</main>
