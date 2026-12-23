@@ -1,15 +1,17 @@
 # ruff: noqa
-"""Why did tidal_lantern's forecast stop in month 1, and how close is copper_kettle? (views-models#828)
+"""Why did tidal_lantern's forecast stop, and how close is copper_kettle? (views-models#828)
 
 Runs the model's own calibration evaluation (`main.py -r calibration -e -sa`) with read-only taps
-and records what the model said in the FIRST forecast month (origin 335, month 1), for a body with
+and records what the model said in ONE forecast month of origin 335, pass 0, trajectory 0 (month
+`DIAG_MONTH`, default 1; the 300-lesson tidal_lantern run stopped in month 6), for a body with
 two parameters per cell and target, `(mu, theta)`: the negative binomial (`nb`, copper_kettle) or
 the zero-truncated negative binomial (`truncated_nb`, tidal_lantern). Nothing in the package is
 changed: the taps wrap `HydraNetInference._draw_month` and add a forward pre-hook.
 
 Recorded per target:
 * `mu` and `theta` per cell, the gate, the body's draw and the delivered draw, the ADR-082 limit;
-* for each cell, in how many input months before the forecast it had a death;
+* for each cell, in how many months before the inspected month it had a death (input months, plus
+  for `DIAG_MONTH` > 1 the forecast months before it, whose inputs are the model's own fed-back draws);
 * the cells above the limit with `mu`, `theta`, `mu/theta`, gate and history;
 * quantiles of `theta`, `mu` and `mu/theta` over all cells, cells the gate lets through, and cells
   with a death in the origin month; how many cells have `theta` at the package's floor (1e-6);
@@ -22,12 +24,13 @@ Recorded per target:
   the family's mean.
 
 Settings: `DIAG_MODE` = `as_forecast` (default) | `bn_batch` (BatchNorm uses the month's own
-statistics) | `no_dropout` (MC dropout off); `DIAG_EXIT_AFTER=1` ends the process after the files
-are written. Output in $DIAG_OUT: `first_month.npz`, `summary.json`; the summary is also printed
+statistics) | `no_dropout` (MC dropout off); `DIAG_MONTH=N` inspects forecast month N (default 1);
+`DIAG_EXIT_AFTER=1` ends the process after the files are written. Output in $DIAG_OUT:
+`month_<N>.npz`, `summary.json`; the summary is also printed
 between `=== DIAG SUMMARY ===` and `=== END DIAG SUMMARY ===`.
 
     cd <views-models>/models/<model>
-    DIAG_OUT=/workspace/diag DIAG_EXIT_AFTER=1 WANDB_MODE=offline <venv>/bin/python \
+    DIAG_OUT=/workspace/diag DIAG_MONTH=6 DIAG_EXIT_AFTER=1 WANDB_MODE=offline <venv>/bin/python \
         <path>/diagnose_nb_first_month.py -r calibration -e -sa
 """
 
@@ -44,6 +47,10 @@ OUT = Path(os.environ.get("DIAG_OUT", "diag_out"))
 QUANTILES = [0.0, 0.001, 0.01, 0.1, 0.5, 0.9, 0.99, 1.0]
 N_CHECK = int(os.environ.get("DIAG_N_CHECK", "20000"))
 THETA_FLOOR = 1e-6  # nb_core._EPS in 0.3.1
+
+DIAG_MONTH = int(os.environ.get("DIAG_MONTH", "1"))
+if DIAG_MONTH < 1:
+    raise SystemExit(f"DIAG_MONTH must be 1 or more; got {DIAG_MONTH}")
 
 MODE = os.environ.get("DIAG_MODE", "as_forecast")
 if MODE not in ("as_forecast", "bn_batch", "no_dropout"):
@@ -178,9 +185,15 @@ def summarise(family, family_name, reg, prob, body, delivered, limits, targets, 
     return out, arrays
 
 
+def is_inspected_month(context, month):
+    """True for the month the forecast labels `... origin <o>, pass 0, trajectory 0, month <month>`."""
+    return context.startswith("forecast, origin ") and context.endswith(
+        f", pass 0, trajectory 0, month {month}")
+
+
 def _write(out, arrays):
     OUT.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(OUT / "first_month.npz", **arrays)
+    np.savez_compressed(OUT / f"month_{DIAG_MONTH}.npz", **arrays)
     (OUT / "summary.json").write_text(json.dumps(out, indent=1))
     print("=== DIAG SUMMARY ===", flush=True)
     print(json.dumps(out, indent=1), flush=True)
@@ -198,7 +211,7 @@ def install():
         _hook_model(self)
 
     def _draw(self, reg, prob, generator, *, context):
-        if _state["done"]:
+        if _state["done"] or not is_inspected_month(context, DIAG_MONTH):
             return original_draw(self, reg, prob, generator, context=context)
         _state["done"] = True
         from views_hydranet.distributions.sampling import apply_gate_to_draws, draw_per_target
@@ -217,7 +230,7 @@ def install():
             self.config.get("gate_threshold"), ever=ever, last=last, context=context)
         _write(out, arrays)
         if os.environ.get("DIAG_EXIT_AFTER") == "1":
-            print("=== DIAG EXIT AFTER FIRST MONTH ===", flush=True)
+            print(f"=== DIAG EXIT AFTER MONTH {DIAG_MONTH} ===", flush=True)
             os._exit(0)
         return original_draw(self, reg, prob, generator, context=context)
 

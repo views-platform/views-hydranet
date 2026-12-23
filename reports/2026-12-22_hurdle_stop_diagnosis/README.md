@@ -48,3 +48,23 @@ done
 
 Output per run: `first_month.npz`, `summary.json`, and the summary in the log between
 `=== DIAG SUMMARY ===` lines.
+
+## The 300-lesson tidal_lantern stop (2026-12-23)
+
+The 300-lesson run (views-models `reports/2026-12-23_hurdle_300/tidal_lantern/`, model
+`calibration_model_20261223_022822.pt`) stopped in forecast month 6, not month 1: origin 335,
+pass 0, trajectory 0, on `lr_ns_best`, 4.2278e6 at row 154, column 388, one cell above 1.669e6.
+`DIAG_MONTH` picks the month inspected (default 1, the earlier behaviour). Months 1 to 5 run
+unchanged, each from its own seeded stream, so month 6 sees the same fed-back draws as the run.
+
+```
+cd <views-models>/models/tidal_lantern   # with the 300-lesson .pt and .pt.config.json in artifacts/
+for MODE in as_forecast no_dropout bn_batch; do
+  DIAG_OUT=/workspace/diag300_$MODE DIAG_MODE=$MODE DIAG_MONTH=6 DIAG_EXIT_AFTER=1 WANDB_MODE=offline \
+    <0.3.1 venv>/bin/python <path>/diagnose_nb_first_month.py -r calibration -e -sa
+done
+```
+
+Output per run: `month_6.npz` (the earlier runs wrote `first_month.npz`), `summary.json`.
+Tested on CPU: the month selector picks only `pass 0, trajectory 0, month 6` (not month 16 or 36,
+another pass or trajectory, or the correlated-gate label); `DIAG_MONTH=0` is refused.
