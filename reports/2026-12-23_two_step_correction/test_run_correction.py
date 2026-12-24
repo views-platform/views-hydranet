@@ -1,10 +1,14 @@
 """The runner on small made-up forecasts (story T4, #851)."""
 
+import io
 import json
+import subprocess
 import sys
+import tarfile
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 
 HERE = Path(__file__).resolve().parent
@@ -35,7 +39,10 @@ def _forecasts(seed=0, target="lr_sb_best"):
         np.ceil(size[:, None] * rng.exponential(1, (ORIGINS, T, N, S))),
         0,
     ).astype(np.float32)
-    gate = np.broadcast_to(chance, (ORIGINS, T, N)).copy()
+    # the gate is wrong by a different, known amount at each step: logit gate = logit chance - step
+    logit = np.log(chance / (1 - chance))
+    gate = np.stack([1 / (1 + np.exp(-(logit - h))) for h in range(1, T + 1)])
+    gate = np.broadcast_to(gate, (ORIGINS, T, N)).copy()
     gate[-1] = np.nan  # the last origin has no gate file
     country = np.arange(N) % 40 - 1.0
     return rc.Forecasts(target, last, np.arange(N), country, draws, gate, y, history)
@@ -156,3 +163,111 @@ def test_conflictology_draws_only_from_the_cells_own_past(f):
         assert set(np.unique(ref["conflictology"][:, c])) <= set(np.unique(f.history[2][:, c]))
     np.testing.assert_array_equal(ref["persistence"][3, :, 0], f.history[2][-1])
     assert isinstance(_chain(f)(460, 1)[0]["chance"], Chance)
+
+
+def test_each_step_has_its_own_chance_fit_from_its_own_gate(f):
+    for step in (1, 2, 3):
+        fit = rc.fit_step(f, step, 460, TRAINED_TO)[0]["chance"]
+        assert fit.a == pytest.approx(step, abs=0.25)
+        # and it is applied to that step's gate: the corrected share of non-zero draws is right
+        out = rc.correct(f, 3, step, "chance", *_chain(f)(460, step))
+        assert (out > 0).mean() == pytest.approx((f.y > 0).mean(), rel=0.06)
+
+
+def test_saved_fits_applied_to_a_later_run_equal_a_direct_correction(f, tmp_path, monkeypatch):
+    later = _forecasts()
+    later.last_known = later.last_known + 20
+    runs = {"old": f, "new": later}
+    monkeypatch.setattr(rc, "load", lambda run, truth, target: runs[run])
+    monkeypatch.setattr(rc, "TARGETS", ("lr_sb_best",))
+    path = tmp_path / "fits.json"
+    month = TRAINED_TO + ORIGINS + T
+    rc.freeze("old", "truth", str(path), TRAINED_TO, month)
+    rc.apply("new", "truth", str(tmp_path / "out"), str(path))
+    rows = pd.read_csv(tmp_path / "out" / "rows.csv").set_index(["arm", "origin", "step"])
+    opened = rc.opened_sizes(f, month, TRAINED_TO)
+    for step in range(1, T + 1):
+        fits, _ = rc.fit_step(f, step, month, TRAINED_TO)
+        for arm in [*rc.SIZE_ARMS, *rc.CHANCE_ARMS]:
+            total = rc.correct(later, 1, step, arm, fits, opened).mean(axis=1).sum()
+            origin = later.last_known[1] - 121
+            assert rows.loc[(arm, origin, step), "world_forecast"] == pytest.approx(total)
+
+
+def test_the_cell_groups_use_the_last_12_months_and_conflictology_the_last_36(f):
+    rows = rc._score(f, 1, "uncorrected", {1: f.draws[1, 0].astype(float)})
+    quiet = f.history[1][-12:].sum(axis=0) == 0
+    assert rows[0]["level_quiet_cells"] == quiet.sum()
+    marked = _forecasts()
+    marked.history = np.broadcast_to(np.arange(36.0)[None, :, None], marked.history.shape)
+    drawn = dict(rc._references(marked, 0))["conflictology"]
+    np.testing.assert_allclose(
+        np.bincount(drawn.astype(int).ravel()) / drawn.size, 1 / 36, rtol=0.1
+    )
+
+
+def _npy(a):
+    b = io.BytesIO()
+    np.save(b, a)
+    return b.getvalue()
+
+
+def _npz(**arrays):
+    b = io.BytesIO()
+    np.savez(b, **arrays)
+    return b.getvalue()
+
+
+def test_load_puts_every_value_at_its_own_month_cell_and_type(tmp_path):
+    """Every value in the files is a code for where it belongs, in the real file layout."""
+    cells = {101: (1, 1), 102: (1, 7), 103: (5, 2), 104: (300, 650)}  # row, col
+
+    def recorded(month, cell, k):
+        return 1000 * month + 10 * (cell - 100) + k
+
+    truth = pd.DataFrame(
+        [
+            (m, c, *(recorded(m, c, k) for k in range(3)), *rowcol, float(c))
+            for m in range(400, 475)
+            for c, rowcol in cells.items()
+        ],
+        columns=["month_id", "priogrid_id", *rc.TARGETS, "row", "col", "c_id"],
+    ).sample(frac=1, random_state=0)
+    truth.set_index(["month_id", "priogrid_id"]).to_parquet(tmp_path / "truth.parquet")
+    run, stage = tmp_path / "run", tmp_path / "stage"
+    (run / "draws").mkdir(parents=True)
+    (run / "body_mean_x").mkdir()
+    prefix = "predictions_validation_20990101_000000"
+    for i, last in enumerate((456, 457)):
+        time = np.tile(np.arange(last + 1, last + 4), 4)
+        unit = np.repeat(list(cells), 3)
+        for k, target in enumerate(rc.TARGETS):
+            folder = stage / prefix / f"origin_{i}" / target
+            folder.mkdir(parents=True)
+            draws = np.stack([recorded(time, unit, k) + 0.25 * s for s in range(2)], axis=1)
+            (folder / "identifiers.npz").write_bytes(_npz(time=time, unit=unit))
+            (folder / "y_pred.npy").write_bytes(_npy(draws))
+    h, w = np.arange(360)[None, :, None, None], np.arange(720)[None, None, :, None]
+    step, kind = np.arange(3)[:, None, None, None], np.arange(3)[None, None, None, :]
+    gate = np.broadcast_to(h + w / 1000 + 1000.0 * step + 10_000.0 * kind, (3, 360, 720, 3))
+    np.savez(run / "body_mean_x" / "bodymean_origin336.npz", gate=gate, origin=336)
+    tar = run / "draws" / f"{prefix}_lr.tar"
+    with tarfile.open(tar, "w") as archive:
+        archive.add(stage / prefix, arcname=prefix)
+    subprocess.run(["zstd", "-q", "--rm", str(tar)], check=True)
+
+    for k, target in enumerate(rc.TARGETS):
+        f = rc.load(str(run), str(tmp_path / "truth.parquet"), target)
+        assert f.last_known.tolist() == [456, 457] and f.cells.tolist() == list(cells)
+        assert f.country.tolist() == list(cells) and f.has_gate.tolist() == [False, True]
+        for o, last in enumerate(f.last_known):
+            for j, cell in enumerate(f.cells):
+                ahead = [recorded(last + s, cell, k) for s in (1, 2, 3)]
+                assert f.y[o, :, j].tolist() == ahead
+                assert f.draws[o, :, j, 1].tolist() == [v + 0.25 for v in ahead]
+                past = [recorded(m, cell, k) for m in range(last - 35, last + 1)]
+                assert f.history[o, :, j].tolist() == past
+                row, col = cells[cell]
+                spot = (360 - row) + (col - 1) / 1000 + 10_000 * k
+                if o == 1:
+                    np.testing.assert_allclose(f.gate[1, :, j], spot + 1000 * np.arange(3))

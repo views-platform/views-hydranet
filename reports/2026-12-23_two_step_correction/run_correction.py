@@ -142,6 +142,7 @@ def fit_step(f: Forecasts, step: int, month: int, trained_to: int) -> tuple[dict
             fits[name] = fit(draws[pairs].astype(np.float64), y[pairs], rng)
         except TooFewPairs as error:
             fits[name] = str(error)
+    a = fits["a"]
     basis = {
         "target": f.target,
         "month": month,
@@ -150,6 +151,7 @@ def fit_step(f: Forecasts, step: int, month: int, trained_to: int) -> tuple[dict
         "origins_chance": len(gated),
         "event_cells_chance": int(event.sum()),
         "event_cells_size": int(pairs.sum()),
+        "one_draw_cells_left_out_of_a": None if isinstance(a, str) else a.cells_left_out,
     }
     return fits, basis
 
@@ -169,6 +171,19 @@ def opened_sizes(f: Forecasts, month: int, trained_to: int) -> np.ndarray:
     return sz.sizes_once_per_cell_month(month_, cell, size)
 
 
+def _describe(opened: np.ndarray) -> dict:
+    """The list's length and how much one large event weighs in it (PLAN.md section 3)."""
+    if len(opened) == 0:
+        return {"opened_sizes": 0}
+    return {
+        "opened_sizes": len(opened),
+        "opened_median": float(np.median(opened)),
+        "opened_mean": float(opened.mean()),
+        "opened_max": float(opened.max()),
+        "opened_max_share": float(opened.max() / opened.sum()),
+    }
+
+
 def country_crps(draws: np.ndarray, y: np.ndarray, country: np.ndarray) -> float:
     """Mean over countries of the fair CRPS of the country's total."""
     inside = country >= 0
@@ -181,20 +196,21 @@ def country_crps(draws: np.ndarray, y: np.ndarray, country: np.ndarray) -> float
 def correct(f: Forecasts, o: int, step: int, arm: str, fits: dict, opened: np.ndarray):
     """The corrected draws (cells, S) of one arm, or a string that says why there are none."""
     draws = f.draws[o, step - 1].astype(np.float64)
-    rng = _rng(f.target, 2, f.last_known[o], step)  # the same stream in every arm
     method = SIZE_ARMS.get(arm) or CHANCE_ARMS.get(arm)
     fit = None if method is None else fits[method]
     if isinstance(fit, str):
         return f"size fit: {fit}"
+    corrected = draws if fit is None else fit.correct(draws)
     if arm in SIZE_ARMS:
-        return sz.size_only(draws, fit, rng)
+        return corrected
     if not f.has_gate[o]:
         return "no gate file for this origin"
     if isinstance(fits["chance"], str):
         return f"chance fit: {fits['chance']}"
     if len(opened) == 0:
         return "no recorded sizes for cells with only zero draws"
-    return sz.chance_and_size(draws, fits["chance"](f.gate[o, step - 1]), fit, opened, rng)
+    rng = _rng(f.target, 2, f.last_known[o], step)  # every chance arm opens the same draws
+    return sz.redraw(corrected, fits["chance"](f.gate[o, step - 1]), opened, rng)
 
 
 def _references(f: Forecasts, o: int):
@@ -280,7 +296,7 @@ def _check_type(run: str, truth: str, target: str, trained_to: int):
 
     def fits_for(month, step):
         fits, what = fit_step(f, step, month, trained_to)
-        basis.append({**what, "opened_sizes": len(opened[month])})
+        basis.append({**what, **_describe(opened[month])})
         return fits, opened[month]
 
     rows, skipped = score_run(f, fits_for)
@@ -316,7 +332,7 @@ def _apply_type(run: str, truth: str, target: str, saved: dict):
         )
     opened = np.array(of_type["opened_sizes"])
     fits = {int(s): fits_from_json(v["fits"]) for s, v in of_type["steps"].items()}
-    basis = [{**v["pairs"], "opened_sizes": len(opened)} for v in of_type["steps"].values()]
+    basis = [{**v["pairs"], **_describe(opened)} for v in of_type["steps"].values()]
     rows, skipped = score_run(f, lambda month, step: (fits[step], opened))
     return rows, basis, skipped
 
