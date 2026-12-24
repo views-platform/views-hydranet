@@ -129,3 +129,47 @@ it rests on a few events a month [9e X2].
 1. Score the unscaled forecast of run A with section 6. Simon sees it.
 2. Fit the six scalings on run A; show the curves, the coefficients and the leak-free check.
 3. Commit the fits. Score run B once. Report every type, month and level, whatever it shows.
+
+## 10. Settled on the calibration run, before any fit (2026-12-24)
+
+Simon said yes to fitting ("please proceed") and to the rule of section 8. No outcome of run B has
+been read.
+
+**What is scaled in the body.** Section 2 left "the cell's typical size" open and assumed the size
+given deaths. On run A, in cells with deaths, the body's mean `mu` orders recorded sizes better than
+the mean given deaths (rank correlation, median over 13 origins):
+
+| type | month | `mu` | mean given deaths |
+|---|---|---|---|
+| sb | 1 / 18 / 36 | 0.49 / 0.41 / 0.16 | 0.38 / 0.23 / 0.12 |
+| ns | 1 / 18 / 36 | 0.39 / 0.30 / 0.26 | 0.25 / 0.01 / 0.07 |
+| os | 1 / 18 / 36 | 0.23 / 0.13 / 0.00 | 0.14 / 0.01 / 0.09 |
+
+So the body's own two numbers are scaled, and the size stays in the body's own family:
+
+    log mu'    = log mu + c + d * (log mu - centre)
+    log theta' = log theta + k
+    size given deaths ~ zero-truncated NB(mu', theta')
+
+`c = d = k = 0` is "no change". Fitted by maximum likelihood on cells with deaths, averaging the
+likelihood over the 16 draws' own `mu` and `theta`. `k` takes the place of the spread factor.
+
+**The gate** is fitted on its average over the 16 draws, the number scored as "gate". Every draw of
+a cell then has deaths with the same scaled chance. Months are drawn independently, so only
+single months may be read from the scaled draws, not a path through the 36 months.
+
+**Arms**, so that each change can be seen on its own:
+
+1. the forecast as delivered;
+2. recomposed: the gate used as a chance and the size from the truncated body, nothing scaled;
+3. gate scaled: as 2, with the scaled gate;
+4. scaled: as 3, with the scaled body. This is the arm the rule of section 8 judges.
+
+**The check inside run A.** Each origin from 338 on is corrected with fits that use only outcomes
+known by then. A forecast month without its own pairs takes the part's average, which is what
+partial pooling gives it.
+
+**The prior of a body fit.** The first fit on run A sent the os body to a shift of -12 and a spread of
+-12. For very uneven sizes `mu` and `theta` can fall together without end while the distribution
+hardly changes, so the data do not decide. Each month's body fit now has the same prior around "no
+change" as the average (standard deviation 1). Where the data do decide it has almost no weight.
