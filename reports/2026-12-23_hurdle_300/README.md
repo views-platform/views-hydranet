@@ -1,5 +1,10 @@
 # Hurdle experiment after 300 lessons (views-models#828, 2026-12-23)
 
+> **INVALID, 2026-12-24.** Every score in this folder was computed against an outdated file of
+> recorded deaths (downloaded 2026-11-01, before the store was rebuilt on 2026-11-12). Do not use
+> them. The current file is `views-models/reports/2026-12-23_hurdle_300/russet_lynx/data/raw/`.
+> See the comment of 2026-12-24 on #847.
+
 Scores of copper_kettle (NB body) at 300 lessons, its 40-lesson rehearsal, and persistence, all
 from the evaluation merged in #846 (`reports/2026-12-22_hurdle_experiment/eval/` on development).
 tidal_lantern and russet_lynx stopped at origin 335, month 6 (ADR-082), so they have no scores.
