@@ -201,9 +201,8 @@ def test_the_cell_groups_use_the_last_12_months_and_conflictology_the_last_36(f)
     marked = _forecasts()
     marked.history = np.broadcast_to(np.arange(36.0)[None, :, None], marked.history.shape)
     drawn = dict(rc._references(marked, 0))["conflictology"]
-    np.testing.assert_allclose(
-        np.bincount(drawn.astype(int).ravel()) / drawn.size, 1 / 36, rtol=0.1
-    )
+    share = np.bincount(drawn.astype(int).ravel(), minlength=36) / drawn.size
+    np.testing.assert_allclose(share, 1 / 36, rtol=0.1)
 
 
 def _npy(a):
