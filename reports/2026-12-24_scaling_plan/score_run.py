@@ -107,6 +107,8 @@ def score_month(draws: np.ndarray, y: np.ndarray, levels: dict, rng) -> dict:
     for name, level in levels.items():
         row[f"n_{name}"] = int((y >= level).sum())
         row[f"ap_{name}"] = sc.ap_star(y >= level, mean)
+        # the same with cells ranked by the forecast's own chance of reaching the level
+        row[f"apc_{name}"] = sc.ap_star(y >= level, (draws >= level).mean(axis=1))
         per_cell = sc.threshold_crps(draws, y, level)
         row[f"crps_{name}"] = float(per_cell.mean())
         row[f"crps_top100_{name}"], row[f"crps_cells_{name}"] = sc.concentration(per_cell, y)

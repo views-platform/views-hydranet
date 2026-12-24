@@ -71,6 +71,7 @@ def test_a_perfect_forecast_scores_perfectly_for_every_type_origin_and_month(run
     for name in ("any", "p50", "p80", "p95"):
         found = model[model[f"n_{name}"] > 0]  # no such event in a month: AP is not defined
         assert len(found) > 12 and np.allclose(found[f"ap_{name}"], 1)
+        assert np.allclose(found[f"apc_{name}"], 1)
         assert np.allclose(model[f"crps_{name}"], 0)
     assert np.allclose(model.activation_ratio, 1) and np.allclose(model.size_ratio, 1)
     gate = rows[rows.arm == "gate"]
@@ -106,3 +107,13 @@ def test_a_missing_month_or_an_early_forecast_stops_the_run(run, tmp_path):
     table[table.month_id < FIRST + MONTHS].to_parquet(tmp_path / "short.parquet")
     with pytest.raises(ValueError, match="without recorded deaths"):
         sr.main(args[0], str(tmp_path / "short.parquet"), args[2], FIRST, str(tmp_path / "b"))
+
+
+def test_one_lucky_large_draw_does_not_lead_the_ranking_by_chance():
+    draws = np.zeros((40, S))
+    draws[0, 0] = 5000.0  # a quiet cell
+    draws[1:11, :12] = 3.0  # cells with a real chance
+    y = np.zeros(40)
+    y[1:11] = 3
+    row = sr.score_month(draws, y, {"any": 1.0}, np.random.default_rng(0))
+    assert row["apc_any"] == pytest.approx(1) and row["ap_any"] < 0.9

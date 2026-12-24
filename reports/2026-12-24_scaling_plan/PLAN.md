@@ -189,5 +189,23 @@ Ten origins (338-347), each corrected with outcomes known by its own date. Rows:
 - **CRPS** (its fair form does not depend on the number of draws) improves for sb and ns and does
   not improve for os.
 
-**Open, for Simon, before run B is read:** section 8 did not say whether AP is read from 16 draws or
-from the exact chances. The two give opposite answers.
+**Settled with Simon on 2026-12-24:** AP ranks the cells by the forecast's chance of reaching the
+level: the share of the 16 draws at or above it. The falling AP came from ranking by the mean of the
+draws, where one lucky large draw lifts a quiet cell to the top. Ranked by chance, the scaled
+forecast is better than delivered in 24 of 36 comparisons with 16 draws and worse in 1 (3 types, 4
+levels, months 1, 18 and 36).
+
+## 12. Frozen before run B is read (2026-12-24)
+
+- **Fits:** `fits_frozen.json`, on all of run A, outcomes up to month 504.
+- **Rule:** `verdict.py`. For one type, each condition must hold in more than half of the 36 months:
+  1. CRPS from the level up is lower, on average over the 13 origins, at the 50th percentile, and
+     at the 80th;
+  2. AP, ranked by chance from 16 draws, is not lower beyond the noise at any level that month;
+  3. MCB of the chance of any deaths is lower, on average over the origins.
+- **Reported beside it, not deciding:** the exact AP, the size calibration given deaths
+  (`size_calibration.py`), activation and size ratios, the resolution curve, and all references.
+- **Levels** for run B come from months 457-504.
+- **What the check inside run A suggests:** sb and ns work, os does not (its CRPS did not improve and
+  its gate was already within the noise).
+- Run B is scored once. Nothing is refitted afterwards.
