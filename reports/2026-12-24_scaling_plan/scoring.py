@@ -104,6 +104,8 @@ def resolution(
     i, j = np.triu_indices(len(y), 1)
     differ = y[i] != y[j]
     i, j = i[differ], j[differ]
+    if not len(i):  # no two events of different size
+        return np.array([]), np.array([]), float("inf")
     big, small = np.where(y[i] > y[j], i, j), np.where(y[i] > y[j], j, i)
     right = np.where(score[big] == score[small], 0.5, score[big] > score[small])
     ratio, group = np.unique(np.round(y[big] / y[small], 9), return_inverse=True)
