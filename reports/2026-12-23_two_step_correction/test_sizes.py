@@ -4,11 +4,16 @@ Run: conda run --no-capture-output -n views-hydranet-env python -m pytest -q \
      reports/2026-12-23_two_step_correction/test_sizes.py
 """
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
+import sizes
 from chance import TooFewPairs
 from sizes import (
     METHODS,
+    QuantileMap,
+    Recalibration,
     chance_and_size,
     fair_crps_of_sizes,
     ranks,
@@ -23,7 +28,7 @@ def _cells(n=20_000, seed=0, own=S):
     """Draws of n cells, each with its own typical size, plus one more draw per cell."""
     rng = np.random.default_rng(seed)
     centre = rng.normal(1.5, 0.8, n)
-    x = np.exp(centre[:, None] + 0.7 * rng.normal(size=(n, S + 1)))
+    x = 1 + np.exp(centre[:, None] + 0.7 * rng.normal(size=(n, S + 1)))
     draws = x[:, :S].copy()
     draws[:, own:] = 0
     return draws, x[:, S], rng
@@ -34,8 +39,10 @@ def test_a_correct_forecast_is_left_nearly_unchanged(name):
     draws, y, rng = _cells()
     out = size_only(draws, METHODS[name](draws, y, rng), rng)
     assert out.mean() == pytest.approx(draws.mean(), rel=0.05)
+    # 10%: method c spreads the lowest slot from size 1 to the cell's smallest draw, which lowers
+    # the small sizes a little even when nothing is wrong
     for q in (0.1, 0.5, 0.9, 0.99):
-        assert np.quantile(out, q) == pytest.approx(np.quantile(draws, q), rel=0.07)
+        assert np.quantile(out, q) == pytest.approx(np.quantile(draws, q), rel=0.1)
 
 
 def test_regression_finds_the_known_line():
@@ -125,9 +132,10 @@ def test_recalibration_stays_within_a_cells_own_draws():
 
 @pytest.mark.parametrize("name", METHODS)
 def test_too_few_cells_is_refused(name):
-    draws, y, rng = _cells(n=99)
+    draws, y, rng = _cells(n=100)
     with pytest.raises(TooFewPairs):
-        METHODS[name](draws, y, rng)
+        METHODS[name](draws[:99], y[:99], rng)
+    METHODS[name](draws, y, rng)
 
 
 @pytest.mark.parametrize("name", METHODS)
@@ -186,3 +194,71 @@ def test_each_cell_and_month_is_listed_once():
 def test_two_different_recorded_sizes_for_one_cell_and_month_are_refused():
     with pytest.raises(ValueError, match="different"):
         sizes_once_per_cell_month(np.array([457, 457]), np.array([1, 1]), np.array([5.0, 6.0]))
+
+
+def test_each_own_size_is_picked_equally_often():
+    cell = np.zeros((2500, S))
+    cell[:, [1, 5, 6, 9]] = [3.0, 1.0, 4.0, 2.0]
+    rng = np.random.default_rng(4)
+    out = chance_and_size(cell, np.ones(2500), None, np.array([99.0]), rng)
+    values, counts = np.unique(out, return_counts=True)
+    assert values.tolist() == [1, 2, 3, 4]
+    np.testing.assert_allclose(counts / out.size, 0.25, atol=0.01)
+
+
+def test_the_regression_leaves_out_and_counts_cells_with_one_own_size():
+    draws, y, rng = _cells(n=1000)
+    without = METHODS["a"](draws[300:], y[300:], rng)
+    draws[:300, 1:] = 0
+    fit = METHODS["a"](draws, y, rng)
+    assert fit.cells_left_out == 300
+    assert (fit.a, fit.b) == (without.a, without.b)
+
+
+def test_a_regression_that_has_not_converged_is_refused(monkeypatch):
+    stopped = SimpleNamespace(x=[0.0, 0.0], success=False, message="stopped")
+    monkeypatch.setattr(sizes, "minimize", lambda *args, **kwargs: stopped)
+    with pytest.raises(RuntimeError, match="converge"):
+        METHODS["a"](*_cells(n=200))
+
+
+def test_below_the_smallest_size_in_the_fit_mapping_keeps_the_ratio():
+    fit = QuantileMap((np.log(4.0), np.log(8.0)), (np.log(12.0), np.log(16.0)))
+    np.testing.assert_allclose(fit.map(np.array([1.0, 2.0, 4.0, 8.0])), [3.0, 6.0, 12.0, 16.0])
+
+
+def test_mid_levels_by_hand():
+    values, level = sizes._mid_levels(np.array([2.0, 1.0, 1.0, 5.0]), np.ones(4))
+    assert values.tolist() == [1, 2, 5]
+    np.testing.assert_allclose(level, [0.25, 0.625, 0.875])
+
+
+def test_in_the_mapping_each_cell_weighs_the_same_whatever_its_number_of_draws():
+    draws = np.zeros((200, S))
+    draws[:100, 0] = 2.0
+    draws[100:] = 10.0
+    y = np.repeat([4.0, 30.0], 100)
+    fit = METHODS["b"](draws, y, np.random.default_rng(5))
+    np.testing.assert_allclose(fit.map(np.array([2.0, 10.0])), [4.0, 30.0])
+
+
+@pytest.mark.parametrize(
+    ("level", "size"), [(1 / 3, 2.0), (0.5, 4.0), (1 / 6, 2**0.5), (0.9, 8.0)]
+)
+def test_recalibration_reads_between_a_cells_own_sizes(level, size):
+    draws = np.zeros((3, S))
+    draws[:, [2, 7]] = [8.0, 2.0]
+    out = Recalibration((level,)).sizes(draws, np.random.default_rng(6))
+    np.testing.assert_allclose(out, size)
+
+
+def test_recalibration_refuses_a_draw_between_zero_and_one():
+    with pytest.raises(ValueError, match="whole numbers"):
+        Recalibration((0.5,)).sizes(np.full((3, S), 0.2), np.random.default_rng(7))
+
+
+@pytest.mark.parametrize("name", ["a", "b"])
+def test_size_only_corrects_each_draw_where_it_stands(name):
+    draws, y, rng = _cells(n=500)
+    fit = METHODS[name](draws, 3 * y, rng)
+    np.testing.assert_array_equal(size_only(draws, fit, rng), fit.map(draws))

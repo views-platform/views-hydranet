@@ -142,6 +142,8 @@ class Recalibration:
 
     def sizes(self, draws: np.ndarray, rng: np.random.Generator) -> np.ndarray:
         own, n = _own(draws)
+        if ((own > 0) & (own < 1)).any():
+            raise ValueError("a draw lies between 0 and 1; death counts are whole numbers")
         # slot 0 is size 1, the smallest possible; slot k is the cell's k-th own size
         logs = np.column_stack([np.zeros(len(own)), np.log(np.where(own > 0, own, 1.0))])
         slot = rng.choice(np.array(self.levels), size=own.shape) * (n[:, None] + 1)
