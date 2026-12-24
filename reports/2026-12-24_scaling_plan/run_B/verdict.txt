@@ -1,0 +1,3 @@
+lr_ns_best: WORKED {'crps_p50': 34, 'crps_p80': 34, 'calibration': 25, 'ap': 36} of 36 months
+lr_os_best: DID NOT WORK {'crps_p50': 19, 'crps_p80': 18, 'calibration': 0, 'ap': 22} of 36 months
+lr_sb_best: WORKED {'crps_p50': 21, 'crps_p80': 34, 'calibration': 36, 'ap': 28} of 36 months

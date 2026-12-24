@@ -1,0 +1,134 @@
+{'conflictology': 1404, 'gate': 0, 'gate_after_scaling': 0, 'gate_scaled': 1404, 'mean_12_months': 1404, 'model': 1404, 'persistence': 1404, 'recomposed': 1404, 'scaled': 1404}
+sb apc any | model 0.4647 0.3997 0.3124 0.2443 | scaled 0.5157 0.4243 0.3663 0.2572 | confli 0.349 0.2915 0.2675 0.1986 | mean_1 0.4028 0.385 0.3271 0.2707 | scaled vs del 32/4/0 mean-diff months better 36 | vs confl 36/0/0 | vs m12 26/10/0
+sb apc p50 | model 0.3496 0.2708 0.2224 0.1863 | scaled 0.4469 0.3031 0.2284 0.1741 | confli 0.1859 0.1749 0.1194 0.08924 | mean_1 0.2972 0.3142 0.2285 0.2281 | scaled vs del 13/22/1 mean-diff months better 27 | vs confl 36/0/0 | vs m12 4/22/10
+sb apc p80 | model 0.1587 0.1373 0.09771 0.08544 | scaled 0.4039 0.1421 0.1071 0.06282 | confli 0.06767 0.07757 0.04737 0.05384 | mean_1 0.2731 0.2785 0.2124 0.2245 | scaled vs del 5/25/6 mean-diff months better 20 | vs confl 36/0/0 | vs m12 0/1/35
+sb apc p95 | model 0.14 0.05717 0.0279 0.02093 | scaled 0.5585 0.05546 0.05705 0.015 | confli 0.1457 0.1089 0.06236 0.05735 | mean_1 0.2982 0.285 0.2244 0.2069 | scaled vs del 12/20/4 mean-diff months better 24 | vs confl 2/18/16 | vs m12 0/1/35
+sb crps any | model 0.1596 0.1425 0.1692 0.1789 | scaled 0.1362 0.1462 0.1684 0.1797 | confli 0.1748 0.1606 0.1685 0.1941 | mean_1 0.3014 0.3407 0.3632 0.3476 | scaled vs del 3/31/2 mean-diff months better 22 | vs confl 26/10/0 | vs m12 36/0/0
+sb crps p50 | model 0.1537 0.137 0.1605 0.1683 | scaled 0.1304 0.1402 0.1598 0.1693 | confli 0.1653 0.1531 0.1589 0.1806 | mean_1 0.282 0.3266 0.3491 0.3322 | scaled vs del 3/31/2 mean-diff months better 21 | vs confl 26/10/0 | vs m12 36/0/0
+sb crps p80 | model 0.1416 0.1259 0.143 0.1494 | scaled 0.1199 0.1275 0.1416 0.1501 | confli 0.1462 0.1382 0.1404 0.1541 | mean_1 0.242 0.3031 0.3251 0.3054 | scaled vs del 9/27/0 mean-diff months better 34 | vs confl 25/11/0 | vs m12 36/0/0
+sb crps p95 | model 0.1236 0.1098 0.118 0.1208 | scaled 0.1061 0.1096 0.1167 0.121 | confli 0.1268 0.1181 0.1148 0.1246 | mean_1 0.1861 0.2665 0.2916 0.2658 | scaled vs del 35/1/0 mean-diff months better 36 | vs confl 24/12/0 | vs m12 36/0/0
+sb mcb any | model 0.000108 0.0001083 0.0001734 0.0002426 | scaled 6.482e-05 6.567e-05 0.0001107 0.0001018 | confli 0.0003361 0.0004409 0.0005644 0.0008723 | mean_1 0.003412 0.00332 0.004044 0.003837 | scaled vs del 36/0/0 mean-diff months better 36 | vs confl 36/0/0 | vs m12 36/0/0
+sb mcb p50 | model 4.78e-05 9.223e-05 9.482e-05 0.0001015 | scaled 7.946e-05 0.0001191 0.000187 0.0001311 | confli 0.0004088 0.0003664 0.0005202 0.0006069 | mean_1 0.001835 0.001801 0.001964 0.002079 | scaled vs del 0/1/35 mean-diff months better 0 | vs confl 36/0/0 | vs m12 36/0/0
+sb mcb p80 | model 2.512e-05 3.071e-05 2.343e-05 1.894e-05 | scaled 8.303e-05 0.0001343 0.000118 0.0001078 | confli 0.0002518 0.0001885 0.0002469 0.0002189 | mean_1 0.0007213 0.0005946 0.0007681 0.0006549 | scaled vs del 0/0/36 mean-diff months better 0 | vs confl 36/0/0 | vs m12 36/0/0
+sb mcb p95 | model 9.671e-06 4.984e-06 3.513e-06 2.218e-06 | scaled 4.079e-05 1.754e-05 1.202e-05 3.767e-05 | confli 5.81e-05 3.797e-05 3.658e-05 5.411e-05 | mean_1 0.0002336 0.0002336 0.0002822 0.0002781 | scaled vs del 0/0/36 mean-diff months better 0 | vs confl 30/6/0 | vs m12 36/0/0
+sb activation_ratio model [0.7  0.68 0.65 0.54]
+sb activation_ratio scaled [0.81 0.86 0.88 0.89]
+sb size_ratio model [0.62 0.29 0.14 0.02]
+sb size_ratio scaled [0.9  0.55 0.41 0.25]
+ns apc any | model 0.5205 0.3924 0.3126 0.1654 | scaled 0.6158 0.5428 0.4309 0.2152 | confli 0.6015 0.5553 0.4323 0.2351 | mean_1 0.5308 0.4779 0.4261 0.2429 | scaled vs del 36/0/0 mean-diff months better 36 | vs confl 0/3/33 | vs m12 14/10/12
+ns apc p50 | model 0.4636 0.3653 0.2745 0.1479 | scaled 0.5439 0.4645 0.365 0.1813 | confli 0.585 0.5028 0.4079 0.2499 | mean_1 0.5369 0.4773 0.4165 0.2444 | scaled vs del 36/0/0 mean-diff months better 36 | vs confl 0/1/35 | vs m12 0/3/33
+ns apc p80 | model 0.3092 0.2128 0.1653 0.08755 | scaled 0.4392 0.3343 0.2538 0.1191 | confli 0.5395 0.4716 0.3802 0.2658 | mean_1 0.5567 0.4886 0.4273 0.2754 | scaled vs del 35/1/0 mean-diff months better 36 | vs confl 0/0/36 | vs m12 0/0/36
+ns apc p95 | model 0.08617 0.01709 0.03962 0.02969 | scaled 0.2004 0.1229 0.03941 0.05088 | confli 0.4867 0.4877 0.4517 0.2154 | mean_1 0.5857 0.55 0.4651 0.2773 | scaled vs del 10/26/0 mean-diff months better 32 | vs confl 0/0/36 | vs m12 0/0/36
+ns crps any | model 0.01889 0.02067 0.01954 0.01499 | scaled 0.01675 0.01854 0.01814 0.01543 | confli 0.01479 0.01554 0.01613 0.01816 | mean_1 0.02049 0.0215 0.02188 0.02687 | scaled vs del 30/6/0 mean-diff months better 34 | vs confl 4/6/26 | vs m12 36/0/0
+ns crps p50 | model 0.01749 0.01911 0.01797 0.01374 | scaled 0.01543 0.01719 0.01669 0.01409 | confli 0.01361 0.01423 0.01499 0.01659 | mean_1 0.01835 0.01919 0.01945 0.02404 | scaled vs del 30/6/0 mean-diff months better 34 | vs confl 4/5/27 | vs m12 36/0/0
+ns crps p80 | model 0.01193 0.01283 0.01227 0.00909 | scaled 0.01099 0.0121 0.01155 0.009178 | confli 0.009066 0.0098 0.01008 0.01195 | mean_1 0.0112 0.01185 0.01234 0.01556 | scaled vs del 32/4/0 mean-diff months better 34 | vs confl 4/6/26 | vs m12 10/26/0
+ns crps p95 | model 0.004733 0.004629 0.004465 0.003185 | scaled 0.003944 0.004912 0.004523 0.003228 | confli 0.003477 0.00385 0.003899 0.005727 | mean_1 0.004236 0.003518 0.004339 0.005969 | scaled vs del 24/12/0 mean-diff months better 35 | vs confl 4/26/6 | vs m12 5/20/11
+ns mcb any | model 0.0003522 0.0003742 0.0002312 6.322e-05 | scaled 0.0001036 9.738e-05 9.239e-05 0.0002057 | confli 6.005e-05 7.569e-05 0.0001227 0.0004355 | mean_1 0.0008237 0.0008593 0.001041 0.001814 | scaled vs del 23/7/6 mean-diff months better 25 | vs confl 20/15/1 | vs m12 36/0/0
+ns mcb p50 | model 0.0001644 0.0001841 0.0001226 3.198e-05 | scaled 0.0001136 6.476e-05 6.833e-05 0.0001782 | confli 3.733e-05 5.73e-05 7.965e-05 0.0003196 | mean_1 0.0004893 0.0005222 0.0006763 0.001261 | scaled vs del 17/9/10 mean-diff months better 23 | vs confl 22/11/3 | vs m12 36/0/0
+ns mcb p80 | model 2.729e-05 3.239e-05 2.467e-05 9.729e-06 | scaled 8.946e-05 4.211e-05 5.831e-05 7.656e-05 | confli 2.524e-05 3.357e-05 3.125e-05 8.371e-05 | mean_1 9.954e-05 0.0001016 0.0001319 0.0002678 | scaled vs del 0/10/26 mean-diff months better 0 | vs confl 1/17/18 | vs m12 35/1/0
+ns mcb p95 | model 2.44e-06 1.168e-06 1.212e-06 1.701e-06 | scaled 1.655e-05 1.437e-05 1.062e-05 7.671e-06 | confli 1.992e-05 2.231e-05 2.393e-05 4.075e-05 | mean_1 1.03e-05 1.986e-05 1.03e-05 4.119e-05 | scaled vs del 0/0/36 mean-diff months better 0 | vs confl 35/1/0 | vs m12 20/16/0
+ns activation_ratio model [0.32 0.18 0.19 0.25]
+ns activation_ratio scaled [1.14 0.9  0.98 1.41]
+ns size_ratio model [0.25 0.   0.   0.  ]
+ns size_ratio scaled [1.18 0.5  0.38 0.17]
+os apc any | model 0.2629 0.2202 0.1729 0.1435 | scaled 0.3143 0.2921 0.2285 0.1688 | confli 0.2685 0.2782 0.233 0.1848 | mean_1 0.2564 0.2224 0.1617 0.133 | scaled vs del 36/0/0 mean-diff months better 36 | vs confl 3/28/5 | vs m12 36/0/0
+os apc p50 | model 0.2723 0.199 0.1707 0.1144 | scaled 0.2948 0.2367 0.2027 0.09816 | confli 0.2648 0.2788 0.2076 0.1337 | mean_1 0.2524 0.2325 0.169 0.1137 | scaled vs del 26/10/0 mean-diff months better 34 | vs confl 1/30/5 | vs m12 31/5/0
+os apc p80 | model 0.2317 0.15 0.1191 0.08993 | scaled 0.2244 0.2008 0.1181 0.0461 | confli 0.2393 0.2268 0.1906 0.1236 | mean_1 0.2881 0.2513 0.1923 0.08957 | scaled vs del 8/20/8 mean-diff months better 20 | vs confl 0/3/33 | vs m12 0/5/31
+os apc p95 | model 0.1442 0.01882 0.03197 0.01224 | scaled 0.1539 0.0421 0.02349 0.0008328 | confli 0.2171 0.2511 0.1246 0.02762 | mean_1 0.306 0.2594 0.1078 0.06206 | scaled vs del 1/22/13 mean-diff months better 14 | vs confl 0/2/34 | vs m12 0/2/34
+os crps any | model 0.01048 0.01048 0.01408 0.01819 | scaled 0.01062 0.01013 0.0135 0.01848 | confli 0.01049 0.009301 0.0134 0.01823 | mean_1 0.01579 0.01526 0.01979 0.02676 | scaled vs del 11/19/6 mean-diff months better 24 | vs confl 0/28/8 | vs m12 36/0/0
+os crps p50 | model 0.009402 0.009643 0.0129 0.01658 | scaled 0.00981 0.009303 0.01237 0.01688 | confli 0.009555 0.008464 0.01232 0.01659 | mean_1 0.01357 0.01314 0.01737 0.02389 | scaled vs del 3/27/6 mean-diff months better 19 | vs confl 0/28/8 | vs m12 36/0/0
+os crps p80 | model 0.007211 0.007669 0.01043 0.01387 | scaled 0.008075 0.007646 0.01 0.01412 | confli 0.007703 0.006939 0.01009 0.01377 | mean_1 0.01038 0.009664 0.01322 0.01933 | scaled vs del 3/23/10 mean-diff months better 18 | vs confl 0/28/8 | vs m12 36/0/0
+os crps p95 | model 0.004441 0.003393 0.005489 0.008642 | scaled 0.004579 0.003346 0.005446 0.008938 | confli 0.004162 0.00284 0.005773 0.008173 | mean_1 0.004167 0.003549 0.00636 0.009728 | scaled vs del 0/20/16 mean-diff months better 2 | vs confl 6/29/1 | vs m12 36/0/0
+os mcb any | model 3.486e-05 5.071e-05 5.097e-05 4.275e-05 | scaled 0.0001232 0.0001025 9.281e-05 0.0001216 | confli 4.327e-05 4.387e-05 3.981e-05 7.358e-05 | mean_1 0.001095 0.001227 0.001446 0.001411 | scaled vs del 0/2/34 mean-diff months better 0 | vs confl 0/0/36 | vs m12 36/0/0
+os mcb p50 | model 2.354e-05 1.979e-05 2.84e-05 2.317e-05 | scaled 8.814e-05 7.535e-05 8.285e-05 0.0001026 | confli 2.792e-05 3.66e-05 3.678e-05 5.863e-05 | mean_1 0.0007291 0.0009186 0.0009406 0.001034 | scaled vs del 0/0/36 mean-diff months better 0 | vs confl 0/0/36 | vs m12 36/0/0
+os mcb p80 | model 1.528e-05 1.442e-05 1.179e-05 1.448e-05 | scaled 4.553e-05 4.495e-05 5.275e-05 6.311e-05 | confli 2.553e-05 2.662e-05 3.218e-05 4.702e-05 | mean_1 0.0002909 0.0003365 0.0003909 0.0004245 | scaled vs del 0/0/36 mean-diff months better 0 | vs confl 0/0/36 | vs m12 36/0/0
+os mcb p95 | model 3.081e-06 1.631e-06 1.653e-06 1.226e-06 | scaled 1.561e-05 9.114e-06 1.056e-05 2.874e-05 | confli 1.199e-05 1.41e-05 1.768e-05 1.535e-05 | mean_1 4.119e-05 4.119e-05 4.944e-05 6.437e-05 | scaled vs del 0/0/36 mean-diff months better 0 | vs confl 14/13/9 | vs m12 36/0/0
+os activation_ratio model [0.39 0.28 0.22 0.21]
+os activation_ratio scaled [1.27 1.26 1.1  1.11]
+os size_ratio model [0.01 0.   0.   0.  ]
+os size_ratio scaled [0.21 0.12 0.06 0.02]
+['delivered' 'gate_scaled' 'recomposed' 'scaled' 'conflictology'
+ 'mean_12_months'] [ 1  6 12 18 24 36]
+lr_ns_best ap_16 better/same/worse {'>': 21, '': 3, '<': 0}
+lr_ns_best ap_128 better/same/worse {'>': 21, '': 3, '<': 0}
+lr_ns_best ap better/same/worse {'>': 18, '': 5, '<': 1}
+arm         conflictology  delivered  ...  recomposed  scaled
+level step                            ...                    
+any   1             0.647      0.579  ...       0.668   0.668
+      18            0.468      0.377  ...       0.477   0.477
+      36            0.284      0.214  ...       0.271   0.271
+p50   1             0.609      0.564  ...       0.622   0.619
+      18            0.445      0.341  ...       0.422   0.422
+      36            0.292      0.188  ...       0.240   0.237
+p80   1             0.570      0.500  ...       0.562   0.540
+      18            0.419      0.275  ...       0.342   0.338
+      36            0.275      0.124  ...       0.149   0.147
+p95   1             0.562      0.399  ...       0.447   0.465
+      18            0.500      0.214  ...       0.150   0.144
+      36            0.230      0.239  ...       0.309   0.239
+
+[12 rows x 6 columns]
+lr_os_best ap_16 better/same/worse {'>': 14, '': 7, '<': 3}
+lr_os_best ap_128 better/same/worse {'>': 12, '': 12, '<': 0}
+lr_os_best ap better/same/worse {'>': 13, '': 8, '<': 3}
+arm         conflictology  delivered  ...  recomposed  scaled
+level step                            ...                    
+any   1             0.339      0.300  ...       0.374   0.374
+      18            0.280      0.222  ...       0.295   0.295
+      36            0.225      0.172  ...       0.227   0.227
+p50   1             0.330      0.329  ...       0.377   0.379
+      18            0.249      0.224  ...       0.267   0.263
+      36            0.169      0.143  ...       0.178   0.174
+p80   1             0.294      0.317  ...       0.343   0.322
+      18            0.221      0.203  ...       0.208   0.217
+      36            0.141      0.129  ...       0.163   0.149
+p95   1             0.216      0.262  ...       0.242   0.285
+      18            0.147      0.096  ...       0.082   0.089
+      36            0.029      0.064  ...       0.052   0.010
+
+[12 rows x 6 columns]
+lr_sb_best ap_16 better/same/worse {'>': 11, '': 11, '<': 2}
+lr_sb_best ap_128 better/same/worse {'>': 9, '': 11, '<': 4}
+lr_sb_best ap better/same/worse {'>': 11, '': 4, '<': 9}
+arm         conflictology  delivered  ...  recomposed  scaled
+level step                            ...                    
+any   1             0.396      0.507  ...       0.586   0.586
+      18            0.304      0.369  ...       0.420   0.420
+      36            0.234      0.285  ...       0.330   0.330
+p50   1             0.216      0.422  ...       0.551   0.539
+      18            0.154      0.268  ...       0.278   0.272
+      36            0.129      0.211  ...       0.243   0.236
+p80   1             0.088      0.269  ...       0.564   0.554
+      18            0.067      0.168  ...       0.164   0.141
+      36            0.083      0.148  ...       0.146   0.131
+p95   1             0.185      0.445  ...       0.762   0.774
+      18            0.085      0.234  ...       0.166   0.109
+      36            0.096      0.230  ...       0.140   0.142
+
+[12 rows x 6 columns]
+['delivered' 'scaled']
+                       hi              top       
+arm             delivered scaled delivered scaled
+target     step                                  
+lr_ns_best 1         31.0   26.0       4.0    3.0
+           6         32.0   32.0       5.0    5.0
+           18        33.0   33.0       5.0    6.0
+           36        31.0   35.0       6.0    7.0
+lr_os_best 1         37.0   42.0       8.0    8.0
+           6         37.0   40.0      10.0   10.0
+           18        39.0   43.0      10.0   12.0
+           36        38.0   36.0       9.0    9.0
+lr_sb_best 1         35.0   32.0       6.0    5.0
+           6         38.0   33.0      10.0    8.0
+           18        40.0   35.0      11.0    9.0
+           36        43.0   30.0      11.0    6.0
+['delivered', 'scaled'] target
+lr_ns_best    27
+lr_os_best    31
+lr_sb_best     0
+dtype: int64
+top target
+lr_ns_best    34
+lr_os_best    11
+lr_sb_best     1
+dtype: int64
