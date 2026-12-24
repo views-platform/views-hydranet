@@ -5,7 +5,8 @@
 The same forecasts as scale_run.py, read as if there were endless draws. It separates what a
 forecast knows from what 16 draws can show. Every arm is treated alike: the delivered forecast is
 each draw's threshold on its own gate times its own body, conflictology the share of the cell's
-last 36 months.
+last 36 months. `ap_16` and `ap_128` rank the cells by the share of that many random draws that
+reach the level.
 """
 
 import json
@@ -39,6 +40,7 @@ def main(folder, deaths, first, fits, levels, out, months="1,18,36"):
         if f"{TARGETS[0]} {origin}" not in saved and TARGETS[0] not in saved:
             continue
         logit, mu, theta = run.load(origin)
+        rng = np.random.default_rng(origin)
         own = []
         for t in range(DRAWS):
             with np.load(run.folder / f"origin{origin}_t{t}.npz") as f:
@@ -71,9 +73,11 @@ def main(folder, deaths, first, fits, levels, out, months="1,18,36"):
                         "mean_12_months": past[-12:].mean(axis=0),
                     }
                     for arm, c in chance.items():
-                        rows.append(
-                            row | {"level": name, "arm": arm, "ap": scoring.ap_star(y >= level, c)}
-                        )
+                        scores = {"ap": scoring.ap_star(y >= level, c)}
+                        for n in (16, 128) if arm != "mean_12_months" else ():
+                            share = rng.binomial(n, np.clip(c, 0, 1))  # c may pass 1 by rounding
+                            scores[f"ap_{n}"] = scoring.ap_star(y >= level, share)
+                        rows.append(row | {"level": name, "arm": arm} | scores)
         print("origin", origin, flush=True)
         pd.DataFrame(rows).to_csv(out, index=False)
 
