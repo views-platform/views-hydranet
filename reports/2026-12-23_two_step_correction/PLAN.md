@@ -142,3 +142,26 @@ All arms are still scored and reported on validation. The choice only decides wh
 
 **What would count as failure:** the chosen arm has a higher CRPS than the uncorrected forecast on
 validation at more than half of the steps for its type.
+
+## 10. Changes after the first calibration check (2026-12-24)
+
+The first version was run on calibration and its scores were seen before these changes were made.
+No validation outcome has been read. The changes come from an independent review of the code, which
+found no leak but found that picking a cell's own draws with repeats costs up to 4% in fair CRPS on
+a forecast that is already right. That is as large as the differences between the arms.
+
+- **Sizes are corrected where they stand.** Every method now corrects each non-zero draw in place.
+  Method c moves a draw from its rank level in the cell, `k / (n + 1)`, to the level that recorded
+  sizes take there. It no longer picks levels at random.
+- **The chance arms repeat a draw only when they must.** The number of non-zero draws is still 16
+  independent draws with chance `p`. A cell uses each of its own sizes once before any is repeated.
+- **What remains.** On a forecast that is already right (`handicap.py`), the size arms cost 0.0%.
+  The chance arms cost 1.2% to 2.6%, partly because a cell without own draws gets a size that knows
+  nothing about that cell. The chance arms' CRPS must be read with this in mind.
+- Below the smallest size in the fit, method b keeps the ratio at that size, as it does above the
+  largest.
+- The minimum of 100 cells applies to the cells each fit can use: for method a, cells with at least
+  two own draws.
+- **Section 8** compares arms only on origins where every arm is scored.
+
+The choice rule and the predictions are unchanged.

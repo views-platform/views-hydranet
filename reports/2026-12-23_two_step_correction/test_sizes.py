@@ -14,10 +14,9 @@ from sizes import (
     METHODS,
     QuantileMap,
     Recalibration,
-    chance_and_size,
     fair_crps_of_sizes,
     ranks,
-    size_only,
+    redraw,
     sizes_once_per_cell_month,
 )
 
@@ -37,7 +36,7 @@ def _cells(n=20_000, seed=0, own=S):
 @pytest.mark.parametrize("name", METHODS)
 def test_a_correct_forecast_is_left_nearly_unchanged(name):
     draws, y, rng = _cells()
-    out = size_only(draws, METHODS[name](draws, y, rng), rng)
+    out = METHODS[name](draws, y, rng).correct(draws)
     assert out.mean() == pytest.approx(draws.mean(), rel=0.05)
     # 10%: method c spreads the lowest slot from size 1 to the cell's smallest draw, which lowers
     # the small sizes a little even when nothing is wrong
@@ -69,7 +68,7 @@ def test_recalibration_makes_the_ranks_flat():
     level = np.sqrt(rng.uniform(size=len(draws)))
     y = np.sort(draws, axis=1)[np.arange(len(draws)), (level * S).astype(int)]
     assert ranks(draws, y, rng).mean() == pytest.approx(2 / 3, abs=0.02)
-    out = size_only(draws, METHODS["c"](draws, y, rng), rng)
+    out = METHODS["c"](draws, y, rng).correct(draws)
     u = ranks(out, y, rng)
     assert u.mean() == pytest.approx(0.5, abs=0.02)
 
@@ -102,7 +101,7 @@ def test_size_only_keeps_every_zero_and_every_non_zero(name):
     draws, y, rng = _cells(n=3000, own=5)
     draws[:500] = 0
     fit = METHODS[name](draws[500:], 3 * y[500:], rng)
-    out = size_only(draws, fit, rng)
+    out = fit.correct(draws)
     np.testing.assert_array_equal(out > 0, draws > 0)
 
 
@@ -126,7 +125,7 @@ def test_above_the_largest_size_in_the_fit_mapping_keeps_the_ratio():
 
 def test_recalibration_stays_within_a_cells_own_draws():
     draws, y, rng = _cells(n=3000)
-    out = size_only(draws, METHODS["c"](draws, 50 * y, rng), rng)
+    out = METHODS["c"](draws, 50 * y, rng).correct(draws)
     assert (out <= draws.max(axis=1, keepdims=True) * (1 + 1e-9)).all()
 
 
@@ -150,40 +149,6 @@ def test_a_fit_cell_without_deaths_or_without_a_draw_is_refused(name):
         METHODS[name](draws, y, rng)
 
 
-def test_chance_decides_how_many_draws_are_non_zero():
-    draws, y, rng = _cells(n=6000)
-    draws[3000:] = 0
-    p = np.tile([0.1, 0.8], 3000)
-    out = chance_and_size(
-        draws, p, METHODS["a"](draws[:3000], y[:3000], rng), np.array([4.0]), rng
-    )
-    for part in (slice(0, 3000), slice(3000, 6000)):
-        nz = (out[part] > 0).mean(axis=1)
-        assert nz[0::2].mean() == pytest.approx(0.1, abs=0.01)
-        assert nz[1::2].mean() == pytest.approx(0.8, abs=0.01)
-
-
-def test_opened_cells_take_sizes_from_the_list_and_other_cells_from_their_own_draws():
-    rng = np.random.default_rng(3)
-    draws = np.zeros((400, S))
-    draws[:200, 4] = 7.0
-    out = chance_and_size(draws, np.ones(400), None, np.array([100.0, 200.0]), rng)
-    assert set(np.unique(out[:200])) == {7.0}
-    assert set(np.unique(out[200:])) == {100.0, 200.0}
-    assert (out[200:] == 100).mean() == pytest.approx(0.5, abs=0.05)
-
-
-@pytest.mark.parametrize("name", ["a", "b"])
-def test_own_draws_are_corrected_in_the_combined_arm_and_the_list_is_not(name):
-    draws, y, rng = _cells(n=2000)
-    fit = METHODS[name](draws, 5 * y, rng)
-    cells = np.zeros((2, S))
-    cells[0, 0] = 7.0
-    out = chance_and_size(cells, np.ones(2), fit, np.array([100.0]), rng)
-    np.testing.assert_allclose(out[0], fit.map(np.array([7.0]))[0])
-    np.testing.assert_allclose(out[1], 100.0)
-
-
 def test_each_cell_and_month_is_listed_once():
     month = np.array([457, 457, 458, 457])
     cell = np.array([1, 1, 1, 2])
@@ -194,16 +159,6 @@ def test_each_cell_and_month_is_listed_once():
 def test_two_different_recorded_sizes_for_one_cell_and_month_are_refused():
     with pytest.raises(ValueError, match="different"):
         sizes_once_per_cell_month(np.array([457, 457]), np.array([1, 1]), np.array([5.0, 6.0]))
-
-
-def test_each_own_size_is_picked_equally_often():
-    cell = np.zeros((2500, S))
-    cell[:, [1, 5, 6, 9]] = [3.0, 1.0, 4.0, 2.0]
-    rng = np.random.default_rng(4)
-    out = chance_and_size(cell, np.ones(2500), None, np.array([99.0]), rng)
-    values, counts = np.unique(out, return_counts=True)
-    assert values.tolist() == [1, 2, 3, 4]
-    np.testing.assert_allclose(counts / out.size, 0.25, atol=0.01)
 
 
 def test_the_regression_leaves_out_and_counts_cells_with_one_own_size():
@@ -242,23 +197,91 @@ def test_in_the_mapping_each_cell_weighs_the_same_whatever_its_number_of_draws()
     np.testing.assert_allclose(fit.map(np.array([2.0, 10.0])), [4.0, 30.0])
 
 
-@pytest.mark.parametrize(
-    ("level", "size"), [(1 / 3, 2.0), (0.5, 4.0), (1 / 6, 2**0.5), (0.9, 8.0)]
-)
-def test_recalibration_reads_between_a_cells_own_sizes(level, size):
-    draws = np.zeros((3, S))
-    draws[:, [2, 7]] = [8.0, 2.0]
-    out = Recalibration((level,)).sizes(draws, np.random.default_rng(6))
-    np.testing.assert_allclose(out, size)
-
-
 def test_recalibration_refuses_a_draw_between_zero_and_one():
     with pytest.raises(ValueError, match="whole numbers"):
-        Recalibration((0.5,)).sizes(np.full((3, S), 0.2), np.random.default_rng(7))
+        Recalibration((0.5,)).correct(np.full((3, S), 0.2))
 
 
 @pytest.mark.parametrize("name", ["a", "b"])
 def test_size_only_corrects_each_draw_where_it_stands(name):
     draws, y, rng = _cells(n=500)
     fit = METHODS[name](draws, 3 * y, rng)
-    np.testing.assert_array_equal(size_only(draws, fit, rng), fit.map(draws))
+    np.testing.assert_array_equal(fit.correct(draws), fit.map(draws))
+
+
+def test_chance_decides_how_many_draws_are_non_zero():
+    draws, _, rng = _cells(n=6000)
+    draws[1500:3000, 3:] = 0
+    draws[3000:] = 0
+    p = np.tile([0.1, 0.8], 3000)
+    share = (redraw(draws, p, np.array([4.0]), rng) > 0).mean(axis=1)
+    for part in (slice(0, 1500), slice(1500, 3000), slice(3000, 6000)):
+        assert share[part][0::2].mean() == pytest.approx(0.1, abs=0.015)
+        assert share[part][1::2].mean() == pytest.approx(0.8, abs=0.015)
+    # as many as independent draws would give, not a fixed number: 16 * 0.8 * 0.2 = 2.56
+    assert (16 * share[1::2]).var() == pytest.approx(2.56, rel=0.1)
+
+
+def test_own_sizes_are_kept_once_each_before_any_is_repeated():
+    rng = np.random.default_rng(3)
+    draws = np.zeros((3000, S))
+    draws[:, [1, 5, 6, 9]] = [3.0, 1.0, 4.0, 2.0]
+    few = redraw(draws, np.full(3000, 0.12), np.array([99.0]), rng)
+    for row in few[(few > 0).sum(axis=1) <= 4]:
+        values = row[row > 0]
+        assert len(set(values)) == len(values)
+    every = redraw(draws, np.ones(3000), np.array([99.0]), rng)
+    assert all(set(row) == {1.0, 2.0, 3.0, 4.0} for row in every)
+    for out in (few, every):
+        values, counts = np.unique(out[out > 0], return_counts=True)
+        assert values.tolist() == [1, 2, 3, 4]
+        np.testing.assert_allclose(counts / counts.sum(), 0.25, atol=0.02)
+
+
+def test_a_cell_with_only_zero_draws_takes_its_sizes_from_the_list():
+    out = redraw(
+        np.zeros((400, S)), np.ones(400), np.array([100.0, 200.0]), np.random.default_rng(3)
+    )
+    assert set(np.unique(out)) == {100.0, 200.0}
+    assert (out == 100).mean() == pytest.approx(0.5, abs=0.05)
+
+
+def test_a_forecast_that_is_already_right_loses_little():
+    # the first version picked own sizes with repeats, which alone cost 4% in fair CRPS
+    rng = np.random.default_rng(8)
+    n = 150_000
+    p = rng.uniform(0.2, 0.7, n)
+    size = np.exp(rng.normal(1.5, 0.8, n))[:, None]
+    x = np.where(
+        rng.random((n, S + 1)) < p[:, None], np.ceil(size * rng.exponential(1, (n, S + 1))), 0
+    )
+    draws, y = x[:, :S], x[:, S]
+
+    def crps(d):
+        return fair_crps_of_sizes(np.sort(d, axis=1), np.full(n, S), y).mean()
+
+    before = crps(draws)
+    pairs = (y > 0) & (draws > 0).any(axis=1)
+    for name in METHODS:
+        fit = METHODS[name](draws[pairs], y[pairs], rng)
+        assert crps(fit.correct(draws)) == pytest.approx(before, rel=0.01)
+    opened = y[(y > 0) & (draws == 0).all(axis=1)]
+    assert crps(redraw(draws, p, opened, rng)) == pytest.approx(before, rel=0.025)
+
+
+def test_recalibration_leaves_draws_alone_when_the_ranks_are_flat_whatever_their_number():
+    flat = Recalibration(tuple(((np.arange(5000) + 0.5) / 5000).tolist()))
+    draws = np.zeros((3, S))
+    draws[0, 4], draws[1, [2, 9]], draws[2] = 7.0, [9.0, 2.0], np.arange(2, S + 2)
+    np.testing.assert_allclose(flat.correct(draws), draws)
+
+
+def test_recalibration_reads_between_a_cells_own_sizes():
+    draws = np.zeros((1, S))
+    draws[0, [2, 7]] = [8.0, 2.0]  # at levels 2/3 and 1/3
+    for level, size in ((0.5, 4.0), (1 / 3, 2.0), (1 / 6, 2**0.5), (0.9, 8.0)):
+        out = Recalibration((level,)).correct(draws)
+        np.testing.assert_allclose(out[0, [2, 7]], size)
+    # recorded sizes in the upper half only: the lower draw moves up, the upper one is at the top
+    out = Recalibration((0.5, 1.0)).correct(draws)
+    assert out[0, 7] > 2 and out[0, 2] == pytest.approx(8)
