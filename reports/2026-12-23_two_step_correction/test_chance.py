@@ -4,9 +4,12 @@ Run: conda run --no-capture-output -n views-hydranet-env python -m pytest -q \
      reports/2026-12-23_two_step_correction/test_chance.py
 """
 
+from types import SimpleNamespace
+
+import chance
 import numpy as np
 import pytest
-from chance import MIN_EVENT_CELLS, TooFewPairs, check_pairs, fit_chance, known_origins
+from chance import TooFewPairs, check_pairs, fit_chance, known_origins
 
 ORIGINS = np.arange(456, 469)  # last known month of each calibration origin
 
@@ -71,10 +74,10 @@ def test_a_higher_gate_never_gives_a_lower_chance():
 def test_too_few_cells_with_deaths_is_refused():
     g, _ = _made_up(0, 1, n=5000)
     y = np.zeros(5000, bool)
-    y[: MIN_EVENT_CELLS - 1] = True
+    y[:99] = True
     with pytest.raises(TooFewPairs):
         fit_chance(g, y)
-    y[MIN_EVENT_CELLS - 1] = True
+    y[99] = True
     fit_chance(g, y)
 
 
@@ -85,3 +88,15 @@ def test_a_gate_of_exactly_zero_or_one_is_refused():
         h[3] = bad
         with pytest.raises(ValueError, match="strictly between"):
             fit_chance(h, y)
+
+
+def test_a_gate_that_ranks_cells_the_wrong_way_round_is_refused():
+    with pytest.raises(RuntimeError, match="reverses"):
+        fit_chance(*_made_up(0.0, -1.0))
+
+
+def test_a_fit_that_has_not_converged_is_refused(monkeypatch):
+    stopped = SimpleNamespace(x=np.array([0.0, 1.0]), jac=np.array([2e-4, 0.0]), message="stopped")
+    monkeypatch.setattr(chance, "minimize", lambda *args, **kwargs: stopped)
+    with pytest.raises(RuntimeError, match="converge"):
+        fit_chance(*_made_up(0.0, 1.0, n=5000))
