@@ -173,3 +173,21 @@ partial pooling gives it.
 -12. For very uneven sizes `mu` and `theta` can fall together without end while the distribution
 hardly changes, so the data do not decide. Each month's body fit now has the same prior around "no
 change" as the average (standard deviation 1). Where the data do decide it has almost no weight.
+
+## 11. The check inside run A (2026-12-24)
+
+Ten origins (338-347), each corrected with outcomes known by its own date. Rows:
+`run_A/check_rows.csv`, fits `run_A/check_fits.json`, exact AP `run_A/check_exact_ap.csv`.
+
+- **Calibration of the chances improves.** sb and ns fire about as often as reality.
+- **AP of 16 random draws falls,** also where the order of the chances is unchanged. With the gate
+  used as a chance, thousands of quiet cells get one draw above 0 by luck, and the mean of 16 draws
+  cannot tell them from cells with a real chance.
+- **AP from the exact chances rises** against the delivered forecast read the same way. Nearly all
+  of that comes from dropping the 0.20 threshold (arm 2); the scaling itself keeps the order of the
+  gate, as section 7 says.
+- **CRPS** (its fair form does not depend on the number of draws) improves for sb and ns and does
+  not improve for os.
+
+**Open, for Simon, before run B is read:** section 8 did not say whether AP is read from 16 draws or
+from the exact chances. The two give opposite answers.
