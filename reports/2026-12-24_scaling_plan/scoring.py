@@ -55,15 +55,15 @@ def concentration(per_cell: np.ndarray, y: np.ndarray) -> tuple[float, float]:
     return float(per_cell[top].sum() / total), float(total**2 / (per_cell**2).sum())
 
 
-def _parts(p: np.ndarray, event: np.ndarray) -> tuple[float, float]:
-    order = np.lexsort((event, p))
-    ps, es = p[order], event[order].astype(float)
-    distinct, group = np.unique(ps, return_inverse=True)
-    n = np.bincount(group)
-    refit = isotonic_regression(np.bincount(group, weights=es) / n, sample_weight=n)[group]
-    score, best = ((ps - es) ** 2).mean(), ((refit - es) ** 2).mean()
-    base = es.mean() * (1 - es.mean())
-    return score - best, base - best
+def _parts(p: np.ndarray, n: np.ndarray, hits: np.ndarray) -> tuple[float, float]:
+    """MCB and DSC from `hits` events among `n` cells at each distinct stated chance `p`."""
+    refit = isotonic_regression(hits / n, sample_weight=n)
+
+    def brier(q):
+        return (hits * (1 - q) ** 2 + (n - hits) * q**2).sum() / n.sum()
+
+    base = hits.sum() / n.sum()
+    return brier(p) - brier(refit), base * (1 - base) - brier(refit)
 
 
 def reliability(
@@ -75,14 +75,15 @@ def reliability(
     MCB below it means no miscalibration is detected; it never means there is none.
     """
     p, event = np.asarray(p, float), np.asarray(event, bool)
-    mcb, dsc = _parts(p, event)
-    null = [_parts(p, rng.random(len(p)) < p)[0] for _ in range(repeats)]
-    unc = event.mean() * (1 - event.mean())
+    distinct, group = np.unique(p, return_inverse=True)
+    n, hits = np.bincount(group), np.bincount(group, weights=event)
+    mcb, dsc = _parts(distinct, n, hits)
+    null = [_parts(distinct, n, rng.binomial(n, distinct))[0] for _ in range(repeats)]
     return {
         "brier": float(((p - event) ** 2).mean()),
         "mcb": float(mcb),
         "dsc": float(dsc),
-        "unc": float(unc),
+        "unc": float(event.mean() * (1 - event.mean())),
         "mcb_floor": float(np.quantile(null, 0.995)),
         "stated": float(p.sum()),
         "recorded": int(event.sum()),
