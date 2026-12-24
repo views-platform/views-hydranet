@@ -36,12 +36,6 @@ def _enough(n_cells: int) -> None:
         raise TooFewPairs(f"{n_cells} cells for the size fit, {MIN_EVENT_CELLS} needed")
 
 
-def _pick_own(own: np.ndarray, n: np.ndarray, rng: np.random.Generator) -> np.ndarray:
-    """One of the cell's own sizes at random in every slot; 0 for a cell with none."""
-    index = (rng.random(own.shape) * n[:, None]).astype(int)
-    return np.take_along_axis(own, np.minimum(index, np.maximum(n - 1, 0)[:, None]), axis=1)
-
-
 def fair_crps_of_sizes(own: np.ndarray, n: np.ndarray, y: np.ndarray) -> np.ndarray:
     """Fair CRPS per cell from the first `n` (rising) values of each row. Needs n >= 2."""
     rank = np.arange(1, own.shape[1] + 1)
@@ -62,8 +56,8 @@ class Regression:
     def map(self, x: np.ndarray) -> np.ndarray:
         return np.exp(self.a + self.b * np.log(x))
 
-    def sizes(self, draws: np.ndarray, rng: np.random.Generator) -> np.ndarray:
-        return _mapped(self.map, _pick_own(*_own(draws), rng))
+    def correct(self, draws: np.ndarray) -> np.ndarray:
+        return _mapped(self.map, draws)
 
     @classmethod
     def fit(cls, draws: np.ndarray, y: np.ndarray, rng: np.random.Generator) -> Regression:
@@ -78,9 +72,14 @@ class Regression:
                 value = fair_crps_of_sizes(np.exp(w[0] + np.exp(w[1]) * logs), n, y).mean()
             return value if np.isfinite(value) else np.inf
 
-        best = minimize(
-            loss, [0.0, 0.0], method="Nelder-Mead", options={"xatol": 1e-4, "fatol": 1e-7}
-        )
+        # a wide first simplex: the default one around (0, 0) is tiny and can run out of steps
+        options = {
+            "xatol": 1e-4,
+            "fatol": 1e-7,
+            "maxiter": 2000,
+            "initial_simplex": [[0.0, 0.0], [0.5, 0.0], [0.0, 0.3]],
+        }
+        best = minimize(loss, [0.0, 0.0], method="Nelder-Mead", options=options)
         if not best.success:
             raise RuntimeError(f"the regression did not converge: {best.message}")
         return cls(float(best.x[0]), float(np.exp(best.x[1])), int((~two).sum()))
@@ -110,8 +109,8 @@ class QuantileMap:
         outside = logs + np.interp(logs, knots, shift)
         return np.exp(np.where((logs < knots[0]) | (logs > knots[-1]), outside, inside))
 
-    def sizes(self, draws: np.ndarray, rng: np.random.Generator) -> np.ndarray:
-        return _mapped(self.map, _pick_own(*_own(draws), rng))
+    def correct(self, draws: np.ndarray) -> np.ndarray:
+        return _mapped(self.map, draws)
 
     @classmethod
     def fit(cls, draws: np.ndarray, y: np.ndarray, rng: np.random.Generator) -> QuantileMap:
@@ -135,23 +134,35 @@ def ranks(draws: np.ndarray, y: np.ndarray, rng: np.random.Generator) -> np.ndar
 
 @dataclass(frozen=True)
 class Recalibration:
-    """Method c: read the cell's own distribution at the levels recorded sizes really took
-    (Kuleshov et al. 2018). Never above the cell's largest own size."""
+    """Method c (Kuleshov et al. 2018): move each draw from its rank level in the cell to the level
+    that recorded sizes really take there. Never above the cell's largest own size."""
 
-    levels: tuple[float, ...]
+    levels: tuple[float, ...]  # the ranks of the recorded sizes, in rising order
 
-    def sizes(self, draws: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    def correct(self, draws: np.ndarray) -> np.ndarray:
         own, n = _own(draws)
         if ((own > 0) & (own < 1)).any():
             raise ValueError("a draw lies between 0 and 1; death counts are whole numbers")
-        # slot 0 is size 1, the smallest possible; slot k is the cell's k-th own size
+        # the cell's k-th own size stands at level k / (n + 1)
+        levels = np.array(self.levels)
+        k = np.arange(1, own.shape[1] + 1)
+        level = np.interp(
+            np.minimum(k / (n[:, None] + 1), 1.0),
+            (np.arange(len(levels)) + 0.5) / len(levels),
+            levels,
+        )
+        # read the cell's own sizes at the new level; slot 0 is size 1, the smallest possible
         logs = np.column_stack([np.zeros(len(own)), np.log(np.where(own > 0, own, 1.0))])
-        slot = rng.choice(np.array(self.levels), size=own.shape) * (n[:, None] + 1)
-        slot = np.minimum(slot, n[:, None])
+        slot = np.minimum(level * (n[:, None] + 1), n[:, None])
         low = np.floor(slot).astype(int)
         high = np.minimum(low + 1, n[:, None])
         at_low, at_high = (np.take_along_axis(logs, i, axis=1) for i in (low, high))
-        return np.where(n[:, None] > 0, np.exp(at_low + (slot - low) * (at_high - at_low)), 0.0)
+        moved = np.exp(at_low + (slot - low) * (at_high - at_low))
+        # back to where each draw stood
+        order = np.argsort(np.where(draws > 0, draws, np.inf), axis=1, kind="stable")
+        out = np.empty_like(moved)
+        np.put_along_axis(out, order, moved, axis=1)
+        return np.where(draws > 0, out, 0.0)
 
     @classmethod
     def fit(cls, draws: np.ndarray, y: np.ndarray, rng: np.random.Generator) -> Recalibration:
@@ -169,27 +180,27 @@ def _mapped(function, x: np.ndarray) -> np.ndarray:
     return out
 
 
-def size_only(draws: np.ndarray, fit, rng: np.random.Generator) -> np.ndarray:
-    """Correct the sizes; every zero stays zero and every non-zero draw stays non-zero."""
-    if hasattr(fit, "map"):
-        return _mapped(fit.map, draws)
-    return np.where(draws > 0, fit.sizes(draws, rng), 0.0)
-
-
-def chance_and_size(
-    draws: np.ndarray,
-    chance: np.ndarray,
-    fit,
-    opened_sizes: np.ndarray,
-    rng: np.random.Generator,
+def redraw(
+    draws: np.ndarray, chance: np.ndarray, opened_sizes: np.ndarray, rng: np.random.Generator
 ) -> np.ndarray:
-    """Each draw is non-zero with the cell's corrected chance. Its size is one of the cell's
-    own, corrected by `fit` (None: as it is); a cell with none takes one from `opened_sizes`."""
-    own, n = _own(draws)
-    size = _pick_own(own, n, rng) if fit is None else fit.sizes(draws, rng)
+    """Give each cell a new number of non-zero draws: each of the S is non-zero with its `chance`.
+
+    A cell keeps its own sizes as far as they reach, each once; only a cell that needs more of them
+    than it has repeats some. Repeats make a forecast look too narrow, so they are avoided. A cell
+    with none takes its sizes from `opened_sizes`.
+    """
+    n = (draws > 0).sum(axis=1)
+    wanted = rng.random(draws.shape) < np.asarray(chance)[:, None]
+    # the cell's own sizes first, in random order, then its zeros
+    order = np.argsort(np.where(draws > 0, rng.random(draws.shape), 2.0), axis=1)
+    own = np.take_along_axis(draws, order, axis=1)
+    slot = np.arange(draws.shape[1])
+    repeat = (rng.random(draws.shape) * n[:, None]).astype(int)
+    size = np.take_along_axis(own, np.where(slot < n[:, None], slot, repeat), axis=1)
     opened = n == 0
     size[opened] = rng.choice(opened_sizes, size=(int(opened.sum()), draws.shape[1]))
-    return np.where(rng.random(draws.shape) < np.asarray(chance)[:, None], size, 0.0)
+    count = wanted.sum(axis=1)
+    return np.where(slot < count[:, None], size, 0.0)
 
 
 def sizes_once_per_cell_month(month: np.ndarray, cell: np.ndarray, size: np.ndarray) -> np.ndarray:
