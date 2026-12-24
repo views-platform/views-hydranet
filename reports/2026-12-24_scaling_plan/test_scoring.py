@@ -92,6 +92,12 @@ def test_a_change_only_below_the_level_does_not_move_the_score():
     assert (threshold_crps(low, y, 1) != threshold_crps(draws, y, 1)).any()
 
 
+def test_a_cell_below_the_level_in_forecast_and_record_scores_zero():
+    draws, y = np.zeros((3, S)), np.array([0.0, 3.0, 0.0])
+    draws[2] = 4.0
+    np.testing.assert_array_equal(threshold_crps(draws, y, 5.0), 0.0)
+
+
 def test_concentration():
     y = np.arange(1000.0)
     share, effective = concentration(np.ones(1000), y)
