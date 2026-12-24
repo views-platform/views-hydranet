@@ -156,7 +156,7 @@ a forecast that is already right. That is as large as the differences between th
 - **The chance arms repeat a draw only when they must.** The number of non-zero draws is still 16
   independent draws with chance `p`. A cell uses each of its own sizes once before any is repeated.
 - **What remains.** On a forecast that is already right (`handicap.py`), the size arms cost 0.0%.
-  The chance arms cost 1.2% to 2.6%, partly because a cell without own draws gets a size that knows
+  The chance arms cost 1% to 3%, partly because a cell without own draws gets a size that knows
   nothing about that cell. The chance arms' CRPS must be read with this in mind.
 - Below the smallest size in the fit, method b keeps the ratio at that size, as it does above the
   largest.
