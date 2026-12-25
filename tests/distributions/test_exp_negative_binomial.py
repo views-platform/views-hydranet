@@ -121,3 +121,56 @@ def test_a_mean_that_is_not_finite_gives_a_loss_that_is_not_finite_and_stops_the
     assert not torch.isfinite(loss)
     with pytest.raises(RuntimeError, match="A count draw is broken"):
         fam.sample(params, 4, torch.Generator().manual_seed(0))
+
+
+# ── added after the independent audit of 2026-12-25: each was a change to the code that no test saw ──
+
+
+def test_a_very_small_raw_value_is_not_raised_to_a_lower_limit():
+    raw = torch.tensor([[-30.0, 0.0]], dtype=torch.float64)
+    assert _family().activate(raw)[0, 0].item() == pytest.approx(math.exp(-30.0), rel=1e-9)
+
+
+def test_a_float64_raw_value_keeps_float64_precision():
+    raw = torch.tensor([[1.2345678901234, 0.0]], dtype=torch.float64)
+    params = _family().activate(raw)
+    assert params.dtype == torch.float64
+    assert params[0, 0].item() == pytest.approx(math.exp(1.2345678901234), rel=1e-12)
+
+
+def test_the_derivative_in_the_raw_shape_equals_the_negative_binomials_and_is_not_zero():
+    from views_hydranet.distributions.nb_core import inverse_softplus
+
+    fam, nb = _family(), _nb()
+    target = torch.log1p(torch.tensor([7.0], dtype=torch.float64))
+    raw = torch.tensor([[math.log(3.0), 0.4]], dtype=torch.float64, requires_grad=True)
+    fam.nll(fam.activate(raw), target).backward()
+    ref = torch.tensor([[inverse_softplus(3.0), 0.4]], dtype=torch.float64, requires_grad=True)
+    nb.nll(nb.activate(ref), target).backward()
+    assert ref.grad[0, 1].item() != 0.0
+    assert raw.grad[0, 1].item() == pytest.approx(ref.grad[0, 1].item(), rel=1e-9)
+
+
+def test_too_few_channels_are_refused_with_the_same_error_and_the_refusal_is_logged(caplog):
+    with caplog.at_level("ERROR"), pytest.raises(ValueError, match="channels in the last dim"):
+        _family().activate(torch.randn(2, 1))
+    assert "channels in the last dim" in caplog.text
+
+
+def test_the_starting_shape_follows_the_prior_handed_in():
+    fam = _family()
+    start = fam.activate(fam.initial_raw_bias(priors={"theta": 0.25})[None, :])[0]
+    assert start[0].item() == pytest.approx(0.5, rel=1e-6)
+    assert start[1].item() == pytest.approx(0.25, rel=1e-5)
+
+
+def test_the_vocabulary_row_states_both_flags():
+    from views_hydranet.body.vocabulary import BODY_NAMES
+
+    row = BODY_NAMES["nll_exp_nb"]
+    assert row.output_estimates_target is True
+    assert row.forecast_in_target_units is True
+
+
+def test_a_raw_value_that_is_not_a_number_stays_not_a_number():
+    assert torch.isnan(_family().activate(torch.tensor([[float("nan"), 0.0]]))[0, 0])
