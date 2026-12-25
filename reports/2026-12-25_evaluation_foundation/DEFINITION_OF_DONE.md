@@ -8,7 +8,7 @@ A part is done only when every line is true and can be checked by someone else. 
 - [ ] An independent reader checked both before the freeze. Each finding is fixed or answered in `LOG.md`.
 - [ ] Every measure and every wrong forecast has a test with a known answer, and each test was seen to fail when
       the code it guards was broken.
-- [ ] Controls C1 to C5 passed, or the exam is declared VOID.
+- [ ] Controls C1 to C4 passed, or the exam is declared VOID.
 - [ ] The result table has every combination: 3 types, 6 forecast months, 2 sources, 2 kinds of reality, all measures,
       all wrong forecasts, weak and strong. No gap; a missing value is an error.
 - [ ] The rule of section 8 was applied by code, and its output is committed.

@@ -91,7 +91,11 @@ class Draws:
         return Chances(reach / self.s, self.active, reach)
 
     def crps(self, hit, y, level: float) -> float:
-        """Fair CRPS that counts only the scale from `level` up; mean over all cells."""
+        """Fair CRPS that counts only whether, and how far, `level` is reached; mean over cells.
+
+        Deaths are whole numbers, so reaching `level` is passing `level - 1`: the scale is counted
+        from there. At level 1 this is the ordinary CRPS."""
+        level = level - 1
         s, over = self.s, np.maximum(self.size - level, 0.0)
         spread = ((2 * self.rank - s - 1) * over).sum() / (s * (s - 1))
         total = over.sum() / s - spread

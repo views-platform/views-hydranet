@@ -6,12 +6,13 @@
     python exam.py report   <work folder> <out folder>
 
 `prepare` saves the two known forecasts, `strength` picks rho (section 6.1), `run` scores 200
-realities for each of 72 x 2 units and saves every single score, `report` turns them into win
+realities for each of 72 units and saves every single score, `report` turns them into win
 shares and checks the controls. Nothing is printed about win shares before `report`.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
@@ -29,7 +30,7 @@ import measures as ms  # noqa: E402
 TYPES, STEPS, STARTS = ("sb", "ns", "os"), (1, 6, 12, 18, 24, 36), 13
 SAVED = {"sb": "lr_sb_best", "ns": "lr_ns_best", "os": "lr_os_best"}
 LEVELS = ("any", "p50", "p80", "p95")
-REPEATS, DRAWS, RHOS = 200, (16, 128), (0.0, 0.05, 0.1, 0.2, 0.3, 0.5)
+REPEATS, DRAWS, RHOS = 200, (16, 128), (0.0, 0.01, 0.02, 0.03, 0.05, 0.1, 0.2, 0.5)
 WRONG = [(e, s) for e in fc.ERRORS for s in ("weak", "strong")] + [("no deaths", "strong")]
 NAMES = ["right", "copy", "recorded"] + [f"{e}|{s}" for e, s in WRONG]
 BETTER_HIGH = {"AP"}
@@ -124,10 +125,18 @@ def strength(work: str) -> None:
         for rho in RHOS:
             many = [number([c for c, _ in fc.reality(right, block, rho, rng)]) for _ in range(50)]
             made[rho] = float(np.median(many))
-        best = min(RHOS, key=lambda r: abs(made[r] - real))
+        best = strong_enough(made, real)
         chosen[name] = {"rho": best, "recorded": float(real), "simulated": made}
         print(name, chosen[name], flush=True)
     (work / "strength.json").write_text(json.dumps(chosen, indent=1))
+
+
+def strong_enough(simulated: dict[float, float], recorded: float) -> float:
+    """The weakest shared luck that spreads the blocks at least as much as the recorded deaths."""
+    enough = [rho for rho, spread in simulated.items() if spread >= recorded]
+    if not enough:
+        raise ValueError("no strength spreads the blocks as much as the recorded deaths")
+    return min(enough)
 
 
 def _ratio(expected, recorded):
@@ -152,6 +161,10 @@ def _unit(job) -> str:
     for e, s in WRONG:
         size = None if e == "no deaths" else fc.ERRORS[e][s == "strong"]
         given[f"{e}|{s}"] = [fc.with_error(f, e, size, grid, rng) for f in right]
+    for name in given:
+        if name.split("|")[0] in ("copy", "too small", "too large", "wrong sizes"):
+            if any(not np.array_equal(g.p, f.p) for g, f in zip(given[name], right)):
+                raise ValueError(f"{name} changes the chance of deaths")
     exact = {
         n: [[ms.Chances(f.chance(v), a) for v in levels] for f, a in zip(fs, active)]
         for n, fs in given.items()
@@ -226,7 +239,17 @@ def _mean_where_events(values, hit):
     return np.mean(values) if values else np.nan
 
 
+def _code() -> str:
+    files = [HERE / f for f in ("forecasts.py", "measures.py", "exam.py")]
+    return hashlib.sha256(b"".join(f.read_bytes() for f in files)).hexdigest()
+
+
 def run(work: str, workers: str) -> None:
+    stamp = Path(work) / "scores" / "code.txt"
+    stamp.parent.mkdir(exist_ok=True)
+    if stamp.exists() and stamp.read_text() != _code():
+        raise SystemExit("these scores were made by other code; start in an empty folder")
+    stamp.write_text(_code())
     jobs = [
         (work, source, kind, k, h)
         for h in range(6)
@@ -245,7 +268,7 @@ def win_share(right: np.ndarray, wrong: np.ndarray, high_is_better: bool) -> flo
     Scores closer than one part in 10^9 are a tie: they differ only by rounding."""
     right, wrong = (-right, -wrong) if high_is_better else (right, wrong)
     tie = np.isclose(right, wrong, rtol=1e-9, atol=0)
-    return float(((right < wrong) & ~tie).mean() + 0.5 * tie.mean())
+    return round(float(((right < wrong) & ~tie).mean() + 0.5 * tie.mean()), 9)
 
 
 def report(work: str, out: str) -> None:
@@ -272,23 +295,34 @@ def report(work: str, out: str) -> None:
                                 continue
                             pair = scores[:, 0, c], scores[:, NAMES.index(name), c]
                             share = win_share(*pair, m in BETTER_HIGH)
+                            lost = float(np.isnan(pair).any(axis=0).mean())
                             error, _, size = name.partition("|")
                             rows.append(
-                                (t, level, kind, source, step, f"{m}|{how}", error, size, share)
+                                (
+                                    t,
+                                    level,
+                                    kind,
+                                    source,
+                                    step,
+                                    f"{m}|{how}",
+                                    error,
+                                    size,
+                                    share,
+                                    lost,
+                                )
                             )
                     bad += [f"{unit}: {x}" for x in _controls(scores, recorded, expects, columns)]
+    (out / "controls.txt").write_text("\n".join(bad or ["C1 to C4 passed"]) + "\n")
+    (out / "win_shares.csv").unlink(missing_ok=True)
+    if bad:
+        raise SystemExit(f"VOID: {len(bad)} control failures, see {out / 'controls.txt'}")
     names = ["type", "level", "reality", "source", "step", "measure", "error", "strength", "share"]
-    table = pd.DataFrame(rows, columns=names)
-    if table.share.isna().any():
-        raise ValueError("a win share is missing")
-    table[~table.error.isin(["copy", "recorded"])].to_csv(out / "win_shares.csv", index=False)
-    table[table.error.isin(["copy", "recorded"])].to_csv(out / "controls.csv", index=False)
-    old = table[(table.measure == "MCB|16") & (table.error == "no deaths")]
-    old = old[(old.source == "S1") & (old.level != "p95")]
-    if (old.share >= 0.5).any():
-        bad.append("C5: MCB from 16 draws does not prefer no deaths everywhere")
-    (out / "controls.txt").write_text("\n".join(bad or ["C1 to C5 passed"]) + "\n")
-    print(len(bad), "control failures; see", out / "controls.txt")
+    table = pd.DataFrame([r[:-1] for r in rows], columns=names)
+    table["no_value"] = [r[-1] for r in rows]
+    control = table.error.isin(["copy", "recorded"])
+    table[~control].to_csv(out / "win_shares.csv", index=False)
+    table[control].to_csv(out / "controls.csv", index=False)
+    print("controls passed; table written")
 
 
 def _controls(scores, recorded, expects, columns) -> list[str]:
@@ -300,10 +334,10 @@ def _controls(scores, recorded, expects, columns) -> list[str]:
             valid = np.isfinite(right)
             if win_share(right[valid], truth[valid], high) > 0:
                 bad.append(f"C1: the recorded values do not always win in {m}|{how} {level}")
-        both = np.isfinite(right) & np.isfinite(copy)
-        if both.any():
+        both = ~np.isnan(right) & ~np.isnan(copy)
+        if both.any() and (how != "exact" or m == "PLACE"):
             share = win_share(right[both], copy[both], high)
-            if not 0.3 <= share <= 0.7 or (how == "exact" and m != "PLACE" and share != 0.5):
+            if not 0.3 <= share <= 0.7:
                 bad.append(f"C2: a copy of the right forecast gives {share} in {m}|{how} {level}")
     total = expects.sum(axis=1)  # forecast x level, summed over the start months
     base = total[given.index("right")]

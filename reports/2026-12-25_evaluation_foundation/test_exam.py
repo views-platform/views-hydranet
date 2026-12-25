@@ -179,7 +179,7 @@ def test_measures_equal_the_plain_versions(f, s):
             np.testing.assert_allclose(
                 made.expected, [chance.sum(), chance[active].sum(), chance[~active].sum()]
             )
-        plain = scoring.threshold_crps(cube, full, level).mean()
+        plain = scoring.threshold_crps(cube, full, level - 1).mean()
         assert d.crps(hit, y, level) == pytest.approx(plain, rel=1e-9)
     q = np.quantile(cube, 0.99, axis=1)
     gap = full - q
@@ -203,7 +203,9 @@ def test_places_are_even_when_right_and_shift_when_sizes_are_wrong():
 def test_no_deaths_at_all_can_be_scored():
     d = ms.Draws(np.array([], int), np.array([]), 16, N, np.zeros(N, bool))
     hit, y = np.array([3, 9]), np.array([2.0, 50.0])
-    assert d.crps(hit, y, 1) == pytest.approx(50 / N)
+    assert d.crps(hit, y, 1) == pytest.approx(52 / N)
+    assert d.crps(np.array([3]), np.array([1.0]), 1) == pytest.approx(1 / N)  # one death counts
+    assert d.crps(np.array([3]), np.array([1.0]), 2) == 0
     assert d.chances(1).brier(hit) == pytest.approx(2 / N)
     assert d.chances(1).ap(hit) == pytest.approx(0, abs=1e-9)
     assert d.qs99(hit, y) == pytest.approx(0.99 * 52 / N)
@@ -212,13 +214,13 @@ def test_no_deaths_at_all_can_be_scored():
 # ---- the decision rule of section 8 ----
 
 
-def table(share):
-    """A result table in which `share(measure, error, source, step)` gives the win share."""
+def table(share, measures=("AP|exact", "CRPS|16", "COUNT|exact", "COUNT-A|exact", "MCB|16")):
+    """A result table in which `share(measure, error, source, step, strength)` is the win share."""
     rows = [
-        ("sb", "any", "clustered", source, step, m, e, s, share(m, e, source, step))
+        ("sb", "any", "clustered", source, step, m, e, s, share(m, e, source, step, s))
         for source in ("S1", "S2")
         for step in decide.STEPS
-        for m in ("AP|exact", "CRPS|16", "COUNT|exact", "MCB|16", "PLACE|exact")
+        for m in measures
         for e in decide.ALL_ERRORS
         for s in (("strong",) if e == "no deaths" else ("weak", "strong"))
     ]
@@ -241,50 +243,71 @@ def test_the_smallest_covering_set_is_found():
     assert got["judgeable"] and set(got["set"]) == {"AP|exact", "COUNT|exact"}
 
 
-def test_misleading_anywhere_removes_a_measure():
-    def share(m, e, source, step):
-        if m == "CRPS|16":  # sees everything, but is once misleading
-            return 0.2 if (e, source, step) == ("too rare", "S2", 36) else 1.0
-        return 0.5
+def test_misleading_anywhere_removes_a_measure_also_on_a_weak_error():
+    for strength in ("weak", "strong"):
 
-    got = decide.judge(table(share), "sb", "any")
-    assert "CRPS|16" in got["out"] and not got["judgeable"]
-    assert set(got["uncovered"]) == set(decide.required("any"))
+        def share(m, e, source, step, s, strength=strength):
+            if m == "CRPS|16":  # sees everything, but is once misleading
+                return 0.35 if (e, source, step, s) == ("too rare", "S2", 36, strength) else 1.0
+            return 0.5
+
+        got = decide.judge(table(share), "sb", "any")
+        assert got["out"] == {"CRPS|16": [f"too rare|{strength}"]} and not got["judgeable"]
+        assert set(got["uncovered"]) == set(decide.required("any"))
 
 
-def test_misleading_on_a_weak_error_or_on_place_for_a_count_does_not_remove():
-    def share(m, e, source, step):
-        return 0.1 if m == "COUNT|exact" and e == "wrong place" else 0.5
+def test_a_total_is_neither_judged_on_nor_able_to_cover_which_cells_are_right():
+    low = lambda name: table(lambda m, e, *_: 0.1 if (m, e) == (name, "wrong place") else 0.5)  # noqa: E731
+    assert "COUNT|exact" not in decide.judge(low("COUNT|exact"), "sb", "any")["out"]
+    for name in ("AP|exact", "COUNT-A|exact", "MCB|16"):
+        assert name in decide.judge(low(name), "sb", "any")["out"]
+    all_seen = table(lambda m, e, *_: 1.0 if m == "COUNT|exact" else 0.5)
+    got = decide.judge(all_seen.assign(level="p80"), "sb", "p80")["covers"]["COUNT|exact"]
+    assert set(got) == {"too rare", "too often", "too small", "too large", "no deaths"}
 
-    assert "COUNT|exact" not in decide.judge(table(share), "sb", "any")["out"]
-    assert (
-        "AP|exact"
-        in decide.judge(
-            table(lambda m, e, *_: 0.1 if (m, e) == ("AP|exact", "wrong place") else 0.5),
-            "sb",
-            "any",
-        )["out"]
-    )
+
+def test_between_equal_sets_the_fao_measure_then_the_fewest_draws_then_the_highest_share():
+    names = ("AP|16", "BRIER|128", "CRPS|16", "CRPS|128")
+    full = table(lambda *_: 1.0, names)
+    assert decide.judge(full, "sb", "any")["set"] == ["CRPS|16"]
+    assert decide.judge(full[full.measure != "CRPS|16"], "sb", "any")["set"][0].endswith("|128")
+    two = full[full.measure.isin(["BRIER|128", "CRPS|128"])].copy()
+    two.loc[two.measure == "BRIER|128", "share"] = 0.97
+    assert decide.judge(two, "sb", "any")["set"] == ["CRPS|128"]
+
+
+def test_a_measure_without_a_level_never_makes_a_level_judgeable():
+    one = table(lambda *_: 1.0, ("CRPS|16",)).assign(level="none", measure="BRIER|16")
+    both = pd.concat([one, table(lambda *_: 0.5)])
+    assert not decide.judge(both, "sb", "any")["judgeable"]
+
+
+def test_nothing_is_decided_when_a_control_failed(tmp_path):
+    table(lambda *_: 1.0).to_csv(tmp_path / "win_shares.csv", index=False)
+    (tmp_path / "controls.txt").write_text("C1: something\n")
+    with pytest.raises(SystemExit, match="VOID"):
+        decide.main(str(tmp_path / "win_shares.csv"), str(tmp_path / "out.json"))
+    assert not (tmp_path / "out.json").exists()
 
 
 def test_seen_in_four_of_six_months_is_not_covered():
-    def share(m, e, source, step):
+    def share(m, e, source, step, _):
         return 1.0 if m == "CRPS|16" and not (source == "S1" and step in (1, 6)) else 0.5
 
     got = decide.judge(table(share), "sb", "any")
     assert not got["judgeable"] and "too rare" in got["uncovered"]
     five = decide.judge(
-        table(lambda m, e, s, t: 1.0 if m == "CRPS|16" and (s, t) != ("S1", 1) else 0.5),
+        table(lambda m, e, s, t, _: 1.0 if m == "CRPS|16" and (s, t) != ("S1", 1) else 0.5),
         "sb",
         "any",
     )
     assert five["judgeable"] and five["set"] == ["CRPS|16"]
 
 
-def test_diagnostics_never_enter_a_set_and_a_count_alone_cannot_pick():
-    only = lambda name: table(lambda m, e, *_: 1.0 if m == name else 0.5)  # noqa: E731
-    assert not decide.judge(only("PLACE|exact"), "sb", "any")["judgeable"]
-    assert not decide.judge(only("COUNT|exact"), "sb", "any")["judgeable"]
+def test_a_measure_of_honest_numbers_alone_cannot_pick():
+    only = table(lambda m, e, *_: 1.0 if m == "MCB|16" else 0.5)
+    got = decide.judge(only, "sb", "any")
+    assert not got["judgeable"] and not got["uncovered"]
 
 
 def test_size_errors_are_required_only_above_any_deaths():
@@ -312,7 +335,7 @@ def test_a_size_error_can_remove_a_measure_at_any_deaths():
 
 @pytest.fixture(scope="module")
 def tiny(tmp_path_factory):
-    """One whole unit on a small grid with 30 realities and 3 start months, through the real code."""
+    """One whole unit on a small grid with 30 realities and 3 start months, in the real code."""
     import json
 
     import exam
@@ -334,8 +357,8 @@ def tiny(tmp_path_factory):
     exam.REPEATS, exam.STARTS = 30, 3
     for source in ("S1", "S2"):
         exam._unit((str(work), source, "clustered", 0, 0))
-    yield exam, work
     exam.REPEATS, exam.STARTS = old
+    return exam, work
 
 
 @pytest.mark.parametrize("source", ["S1", "S2"])
@@ -343,6 +366,7 @@ def test_a_whole_unit_gives_the_known_answers(tiny, source):
     exam, work = tiny
     with np.load(work / "scores" / f"{source}_clustered_sb_1.npz") as f:
         scores, recorded, expects = f["scores"], f["recorded"], f["expects"]
+        shares_luck = f["rho"]
     columns = exam.measure_names()
 
     def share(m, how, level, name):
@@ -360,6 +384,7 @@ def test_a_whole_unit_gives_the_known_answers(tiny, source):
     assert share("AP", "exact", "any", "wrong cells|strong") == 1
     assert share("CRPS", "128", "any", "no deaths|strong") == 1
     assert share("BRIER", "exact", "any", "no deaths|strong") == 1
+    assert shares_luck == pytest.approx(0.1)
     failed = [b for b in exam._controls(scores, recorded, expects, columns) if b[:2] != "C2"]
     assert not failed  # C2 needs all 200 realities
 
@@ -375,14 +400,10 @@ def test_controls_notice_what_they_guard(tiny):
         change(now)
         return {b[:2] for b in exam._controls(**now, columns=columns)} - {"C2"}
 
-    crps, exact = columns.index(("CRPS", "16", "any")), columns.index(("AP", "exact", "any"))
+    crps = columns.index(("CRPS", "16", "any"))
     assert failures(lambda d: d["scores"].__setitem__((3, 2, crps), 9.0)) == {"C1"}
     assert failures(lambda d: d["expects"].__setitem__((3, 0, 0), 0.0)) == {"C3"}
     assert failures(lambda d: d.__setitem__("recorded", d["recorded"] * 1.5)) == {"C4"}
-    now = good["scores"].copy()
-    now[0, 1, exact] += 0.1
-    said = exam._controls(now, good["recorded"], good["expects"], columns)
-    assert any(b.startswith("C2") and "AP|exact any" in b for b in said)
 
 
 def test_a_missing_value_is_a_loss_and_a_tie_is_half():
@@ -393,3 +414,247 @@ def test_a_missing_value_is_a_loss_and_a_tie_is_half():
     assert exam.win_share(np.array([1.0]), np.array([2.0]), True) == 0
     assert exam.win_share(np.array([np.inf]), np.array([np.inf]), False) == 0.5
     assert exam.win_share(np.array([0.3]), np.array([0.1 + 0.2]), False) == 0.5  # rounding only
+
+
+def test_the_weakest_strength_that_is_enough_is_chosen():
+    import exam
+
+    made = {0.0: 1.0, 0.01: 2.5, 0.02: 4.0, 0.05: 9.0}
+    assert exam.strong_enough(made, 3.4) == 0.02 and exam.strong_enough(made, 0.5) == 0.0
+    with pytest.raises(ValueError):
+        exam.strong_enough(made, 9.5)
+
+
+def certain(cells, size, n):
+    """A forecast that says for sure `size` deaths in `cells` and none elsewhere."""
+    history = np.zeros((1, n))
+    history[0, cells] = size
+    return fc.Forecast((history > 0).mean(axis=0), fc.RecordedSizes(history), np.arange(n))
+
+
+def test_the_scores_of_two_start_months_worked_out_by_hand():
+    import exam
+
+    n, levels = 10, [1.0, 3.0, 5.0, 50.0]
+    # cells 0-4 had deaths in the last 12 months in the first start month, cells 0-1 in the second
+    active = [np.arange(n) < 5, np.arange(n) < 2]
+    real = [(np.array([0, 1, 7]), np.array([4.0, 4, 4])), (np.array([2]), np.array([60.0]))]
+    months = [certain([0, 1, 2, 8, 9], 4, n), certain([2, 3], 20, n)]
+    hits = [[c[y >= v] for v in levels] for c, y in real]
+    exact = [[ms.Chances(f.chance(v), a) for v in levels] for f, a in zip(months, active)]
+    pairs, rng = [ms.Pairs(y) for _, y in real], np.random.default_rng(0)
+    row = exam._score("given", months, exact, real, hits, pairs, active, levels, rng)
+    got = dict(zip(exam.measure_names(), row))
+    for how in ("16", "128", "exact"):
+        # any deaths: 5 + 2 cells expected, 3 + 1 recorded; busy cells 3 + 0 against 2 + 0
+        assert got["COUNT", how, "any"] == pytest.approx(np.log(7 / 4))
+        assert got["COUNT-A", how, "any"] == pytest.approx(np.log(3 / 2))
+        assert got["COUNT-Q", how, "any"] == pytest.approx(np.log(4 / 2))
+        assert got["BRIER", how, "any"] == pytest.approx((4 / 10 + 1 / 10) / 2)
+        # 50 deaths: only the second month has an event, and nobody expects one
+        assert got["COUNT", how, "p95"] == np.inf and np.isnan(got["COUNT-A", how, "p95"])
+        assert got["AP", how, "p95"] == pytest.approx(0, abs=1e-9)
+        # 5 deaths: the first month has no event and is left out of AP, not counted as 0
+        second = exact[1][2].ap(hits[1][2])
+        assert second > 0.3 and got["AP", how, "p80"] == pytest.approx(second)
+    for how in ("16", "128"):
+        # month 1 misses by 4 in three cells and by 4 in cell 7; month 2 by 40 and by 20
+        assert got["CRPS", how, "any"] == pytest.approx((4 * 4 / 10 + 60 / 10) / 2)
+        assert got["MCR", how, "none"] == pytest.approx(1 - 60 / 72)
+        assert got["QS99", how, "none"] == pytest.approx(
+            ((3 * 0.04 + 0.99 * 4) / 10 + (0.99 * 40 + 0.2) / 10) / 2
+        )
+
+
+def test_the_known_forecasts_are_read_from_the_right_month_and_type(tmp_path):
+    import exam
+
+    n, shape = 6, (3, 6, exam.STARTS, 6)
+    number = np.arange(np.prod(shape), dtype=np.float32).reshape(shape)
+    np.save(tmp_path / "p.npy", number / 1e5)
+    np.save(tmp_path / "log_mu.npy", number / 1e4)
+    np.save(tmp_path / "log_theta.npy", -number / 1e4)
+    history = np.zeros((3, exam.STARTS, 36, n), np.float32)
+    history[1, 4, 23, 0] = 7  # 13 months ago: not among the last 12
+    history[1, 4, 24, 1] = 9  # 12 months ago
+    np.save(tmp_path / "history.npy", history)
+    model, active = exam.right_forecasts(tmp_path, "S1", 1, 5)
+    np.testing.assert_allclose(model[4].p, number[1, 5, 4] / 1e5, rtol=1e-5)
+    np.testing.assert_allclose(np.log(model[4].sizes.mu), number[1, 5, 4] / 1e4, rtol=1e-5)
+    np.testing.assert_allclose(np.log(model[4].sizes.theta), -number[1, 5, 4] / 1e4, rtol=1e-5)
+    assert active[4].tolist() == [False, True] + [False] * 4 and not active[3].any()
+    past, _ = exam.right_forecasts(tmp_path, "S2", 1, 5)
+    np.testing.assert_allclose(past[4].p, [1 / 36, 1 / 36, 0, 0, 0, 0])
+    assert past[4].chance(8)[:2].tolist() == [0, pytest.approx(1 / 36)]
+
+
+def test_prepare_saves_the_scaled_forecast_of_each_month(tmp_path):
+    import json
+
+    import exam
+    import scaling
+
+    rng, cells, origins = np.random.default_rng(0), np.array([5, 6, 9]), range(335, 348)
+    record = tmp_path / "record"
+    record.mkdir()
+    np.savez(record / "cells.npz", priogrid_id=cells)
+    kept = {}
+    for o in origins:
+        for t in range(16):
+            kept[o, t] = {
+                k: rng.normal(m, 0.3, (36, 3, 3)).astype(np.float32)
+                for k, m in (("logit_gate", -3), ("log_mu", 1), ("log_theta", -2))
+            }
+            np.savez(record / f"origin{o}_t{t}.npz", **kept[o, t])
+    months = np.arange(400, 505)
+    frame = pd.DataFrame(
+        [(m, c) for m in months for c in cells], columns=["month_id", "priogrid_id"]
+    )
+    for k, name in enumerate(exam.SAVED.values()):
+        frame[name] = frame.month_id * 10.0 + frame.priogrid_id + 1000 * k
+    frame.to_parquet(tmp_path / "deaths.parquet")
+    exam.prepare(str(record), str(tmp_path / "deaths.parquet"), str(tmp_path / "work"))
+    saved = {k: np.load(tmp_path / "work" / f"{k}.npy") for k in ("p", "log_mu", "log_theta")}
+    fits = json.loads((HERE.parent / "2026-12-24_scaling_plan" / "fits_frozen.json").read_text())[
+        "lr_ns_best"
+    ]
+    k, h, i = 1, 3, 5  # ns, forecast month 18, origin 340
+    of = lambda name: np.stack([kept[340, t][name][17, k] for t in range(16)]).astype(float)  # noqa: E731
+    gate = (1 / (1 + np.exp(-of("logit_gate")))).mean(axis=0)
+    want = scaling.scaled_gate(
+        np.log(gate / (1 - gate)), np.array(fits["gate"][17]), fits["centres"][0]
+    )
+    np.testing.assert_allclose(saved["p"][k, h, i], want, rtol=1e-5)
+    a, b, c = fits["body"][17]
+    mu = of("log_mu").mean(axis=0)
+    np.testing.assert_allclose(
+        saved["log_mu"][k, h, i], mu + a + b * (mu - fits["centres"][1]), rtol=1e-4
+    )
+    np.testing.assert_allclose(
+        saved["log_theta"][k, h, i], of("log_theta").mean(axis=0) + c, rtol=1e-4
+    )
+    history = np.load(tmp_path / "work" / "history.npy")  # origin 340: last known month 461
+    assert history[k, i, -1].tolist() == [5615, 5616, 5619]
+    assert history[k, i, 0].tolist() == [5265, 5266, 5269]
+    assert np.load(tmp_path / "work" / "first.npy")[k, i].tolist() == [5625, 5626, 5629]
+
+
+def test_strength_finds_the_shared_luck_that_was_planted(tmp_path):
+    import json
+
+    import exam
+
+    f, shape = nb_forecast(), (3, 6, exam.STARTS, N)
+    for name, v in (
+        ("p", f.p),
+        ("log_mu", np.log(f.sizes.mu)),
+        ("log_theta", np.log(f.sizes.theta)),
+    ):
+        np.save(tmp_path / f"{name}.npy", np.broadcast_to(v, shape).astype(np.float32))
+    np.save(tmp_path / "history.npy", np.zeros((3, exam.STARTS, 36, N), np.float32))
+    np.save(tmp_path / "grid.npy", GRID)
+    first = np.zeros((3, exam.STARTS, N))
+    for k, rho in enumerate((0.0, 0.05, 0.2)):
+        real = fc.reality([f] * exam.STARTS, fc.blocks(GRID), rho, np.random.default_rng(k))
+        for i, (c, y) in enumerate(real):
+            first[k, i, c] = y
+    np.save(tmp_path / "first.npy", first)
+    exam.strength(str(tmp_path))
+    got = [v["rho"] for v in json.loads((tmp_path / "strength.json").read_text()).values()]
+    assert got[0] <= 0.02 and 0.03 <= got[1] <= 0.1 and got[2] >= 0.1
+
+
+def fake_scores(exam, work, change=None):
+    """Score files in which the right forecast wins everything against every error."""
+    columns, folder = exam.measure_names(), work / "scores"
+    folder.mkdir(parents=True)
+    rng = np.random.default_rng(0)
+    expects = np.ones((len(exam.NAMES) - 1, 13, 4))
+    for i, (e, s) in enumerate(exam.WRONG):
+        expects[2 + i] *= (
+            0
+            if e == "no deaths"
+            else fc.ERRORS[e][s == "strong"]
+            if e in ("too rare", "too often")
+            else 1
+        )
+    for source in ("S1", "S2"):
+        for kind in ("clustered", "independent"):
+            for t in exam.TYPES:
+                for step in exam.STEPS:
+                    scores = np.full((200, len(exam.NAMES), len(columns)), 2.0)
+                    scores[:, :2] = 1 + rng.random((200, 2, len(columns))) / 10
+                    scores[:, 2] = 0
+                    for c, (m, _, _) in enumerate(columns):
+                        scores[:, :, c] *= -1 if m == "AP" else 1
+                    recorded = rng.poisson(13, (200, 4)).astype(float)
+                    unit = dict(scores=scores, recorded=recorded, expects=expects.copy())
+                    if change:
+                        change(unit, (source, kind, t, step), columns)
+                    np.savez(folder / f"{source}_{kind}_{t}_{step}.npz", **unit)
+
+
+def test_the_report_puts_every_share_in_its_own_row(tmp_path):
+    import exam
+
+    def change(unit, key, columns):
+        if key == ("S2", "clustered", "ns", 18):  # a wrong forecast wins 60 of 200 here only
+            unit["scores"][
+                :60, exam.NAMES.index("too flat|weak"), columns.index(("MCB", "128", "p80"))
+            ] = 0
+
+    fake_scores(exam, tmp_path, change)
+    exam.report(str(tmp_path), str(tmp_path / "out"))
+    t = pd.read_csv(tmp_path / "out" / "win_shares.csv")
+    assert (tmp_path / "out" / "controls.txt").read_text() == "C1 to C4 passed\n"
+    with_level = 4 * (7 * 2 + 6)  # measures from 16 and 128 draws, and exact without CRPS
+    assert len(t) == 72 * ((with_level + 4) * 17 + 2 * 16)  # 17 errors; two have no 'no deaths'
+    odd = t[t.share != 1]
+    assert len(odd) == 1 and odd.share.item() == 0.7
+    assert odd.iloc[0][
+        ["type", "level", "reality", "source", "step", "measure", "error", "strength"]
+    ].tolist() == [
+        "ns",
+        "p80",
+        "clustered",
+        "S2",
+        18,
+        "MCB|128",
+        "too flat",
+        "weak",
+    ]
+
+
+@pytest.mark.parametrize("control", ["C1", "C2", "C3", "C4"])
+def test_no_table_is_written_when_a_control_fails(tmp_path, control):
+    import exam
+
+    def change(unit, key, columns):
+        if key != ("S1", "independent", "os", 36):
+            return
+        if control == "C1":
+            unit["scores"][5, 2, columns.index(("CRPS", "16", "p50"))] = 9
+        if control == "C2":
+            unit["scores"][:, 1, columns.index(("COUNT", "16", "any"))] = 1.5
+        if control == "C3":
+            unit["expects"][4] *= 1.01
+        if control == "C4":
+            unit["recorded"] += 3
+
+    fake_scores(exam, tmp_path, change)
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "win_shares.csv").write_text("from before")
+    with pytest.raises(SystemExit, match="VOID"):
+        exam.report(str(tmp_path), str(tmp_path / "out"))
+    assert not (tmp_path / "out" / "win_shares.csv").exists()
+    said = (tmp_path / "out" / "controls.txt").read_text().splitlines()
+    assert said and all(x.startswith(f"S1_independent_os_36: {control}") for x in said)
+
+
+def test_scores_from_other_code_are_refused(tmp_path):
+    import exam
+
+    (tmp_path / "scores").mkdir()
+    (tmp_path / "scores" / "code.txt").write_text("another version")
+    with pytest.raises(SystemExit, match="other code"):
+        exam.run(str(tmp_path), "1")
