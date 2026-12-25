@@ -1,0 +1,46 @@
+history months 527 562 rows 2330712
+
+sb, levels (1, 4, 16, 63)
+                             gate    any    p50   p80   p95    total
+model            gate rule                                          
+purple_alien     soft       552.0  159.0   86.0  40.0   8.0   2389.0
+pink_pirate      soft       581.0  178.0   98.0  42.0  11.0   2942.0
+blue_stranger    soft       676.0  234.0  121.0  48.0   8.0   2889.0
+bold_comet       thr 0.14   716.0  386.0  192.0  80.0  13.0   4730.0
+blazing_meteor   thr 0.16   626.0  328.0  137.0  47.0   9.0   3222.0
+heavy_freighter  soft       823.0  201.0  127.0  59.0  14.0   4158.0
+bright_starship  soft       640.0  174.0  103.0  37.0   4.0   2313.0
+violet_visitor   thr 0.20   700.0  317.0  164.0  46.0   5.0   2848.0
+ALL EIGHT                   664.0  247.0  128.0  50.0   9.0   3186.0
+RECORDED last 12              NaN  566.0  255.0  94.0  31.0  11869.0
+RECORDED last 36              NaN  492.0  223.0  84.0  30.0  12826.0
+
+ns, levels (1, 2, 9, 41)
+                             gate    any    p50   p80  p95   total
+model            gate rule                                        
+purple_alien     soft       202.0   32.0   22.0   8.0  2.0   302.0
+pink_pirate      soft       207.0   30.0   21.0   8.0  1.0   269.0
+blue_stranger    soft       230.0   41.0   26.0   9.0  2.0   345.0
+bold_comet       thr 0.14   222.0   58.0   41.0  16.0  4.0   629.0
+blazing_meteor   thr 0.16   214.0   82.0   58.0  25.0  5.0   875.0
+heavy_freighter  soft       372.0   57.0   44.0  19.0  4.0   708.0
+bright_starship  soft       224.0   15.0   11.0   5.0  1.0   208.0
+violet_visitor   thr 0.20   164.0   36.0   28.0  14.0  3.0   571.0
+ALL EIGHT                   229.0   44.0   31.0  13.0  3.0   488.0
+RECORDED last 12              NaN  195.0  115.0  29.0  3.0  1051.0
+RECORDED last 36              NaN  186.0  116.0  32.0  6.0  1295.0
+
+os, levels (1, 2, 5, 25)
+                             gate    any    p50   p80   p95   total
+model            gate rule                                         
+purple_alien     soft       235.0   30.0   19.0   8.0   1.0   274.0
+pink_pirate      soft       208.0   25.0   15.0   6.0   1.0   145.0
+blue_stranger    soft       270.0   48.0   27.0   9.0   1.0   173.0
+bold_comet       thr 0.14   324.0   89.0   58.0  27.0   4.0   761.0
+blazing_meteor   thr 0.16   166.0   46.0   25.0   9.0   1.0   213.0
+heavy_freighter  soft       345.0   33.0   26.0  18.0   6.0   665.0
+bright_starship  soft       278.0   31.0   21.0  11.0   2.0   222.0
+violet_visitor   thr 0.20   363.0  111.0   82.0  48.0   8.0   971.0
+ALL EIGHT                   274.0   52.0   34.0  17.0   3.0   428.0
+RECORDED last 12              NaN  221.0  113.0  48.0  10.0  2574.0
+RECORDED last 36              NaN  195.0  104.0  46.0  10.0  3409.0

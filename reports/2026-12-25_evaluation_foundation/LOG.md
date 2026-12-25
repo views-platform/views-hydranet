@@ -35,3 +35,6 @@
 - 2026-12-25: findings written into the evaluation document (`../2026-09-30_evaluation_learning_report.md` section 9f), with dated notes at
   the older statements they change. Two sentences in `part1/RESULT.md` were too broad and are corrected there. The list of measures is
   not yet accepted by Simon.
+- 2026-12-25: Simon asked directly whether gate and body can be scaled for the next FAO forecast. `../2026-12-25_fao_too_low/README.md` answers it
+  with an exploratory comparison in both directions. It used exact Brier before Simon accepted the list of measures, and it saw the numbers part 3
+  was to be pre-registered on. Part 3 on these two runs can therefore only confirm, not test.
