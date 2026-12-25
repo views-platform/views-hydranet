@@ -115,6 +115,16 @@ BODY_NAMES: dict[str, BodyName] = {
             output_estimates_target=True,
             forecast_in_target_units=True,
         ),
+        # Added 2026-12-25 (owner, views-hydranet#860): the negative binomial with mean =
+        # exp(raw) instead of softplus(raw), for one experiment arm. Everything else is the
+        # negative binomial body's.
+        BodyName(
+            "nll_exp_nb",
+            "exp_nb",
+            None,
+            output_estimates_target=True,
+            forecast_in_target_units=True,
+        ),
     )
 }
 

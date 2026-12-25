@@ -40,7 +40,9 @@ def _fwd(m, seed=11):
 # ── family head width: 3 targets × n_params reg channels; cls (feedback) stays 3 ──
 
 
-@pytest.mark.parametrize("fam,n_params", [("nb", 2), ("truncated_nb", 2), ("mixture_nb", 5)])
+@pytest.mark.parametrize(
+    "fam,n_params", [("nb", 2), ("truncated_nb", 2), ("mixture_nb", 5), ("exp_nb", 2)]
+)
 def test_family_head_reg_width_is_targets_times_n_params(fam, n_params):
     out = _fwd(_build(fam))
     assert out.reg.shape[1] == 3 * n_params  # 3 targets × n_params

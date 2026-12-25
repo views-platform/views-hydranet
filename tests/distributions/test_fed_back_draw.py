@@ -30,7 +30,7 @@ def _params(fam, b=2, h=4, w=5, n_reg=3, seed=0):
     )
 
 
-@pytest.mark.parametrize("fam_name", ["nb", "truncated_nb", "mixture_nb"])
+@pytest.mark.parametrize("fam_name", ["nb", "truncated_nb", "mixture_nb", "exp_nb"])
 def test_draw_per_target_draws_each_target_from_its_own_numbers(fam_name):
     fam = resolve_family(fam_name)
     params = _params(fam)
