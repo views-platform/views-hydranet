@@ -27,6 +27,8 @@ EXPECTED = {
     "nll_softplus_mixture_nb": ("mixture_nb", None),
     # Added 2026-12-21 (owner, #800 and #801): the size of an event as a lognormal (#802).
     "nll_softplus_lognormal": ("lognormal", None),
+    # Added 2026-12-25 (owner, #860): the negative binomial with mean = exp(raw), one arm.
+    "nll_exp_nb": ("exp_nb", None),
 }
 
 # The five combinations the 37 views-models configs wrote before #633 (ADR-081 §2 rename table).

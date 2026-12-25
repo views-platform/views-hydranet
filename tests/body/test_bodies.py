@@ -56,6 +56,7 @@ LIVE = {
     "nb": {"body": "nll_softplus_nb"},
     "truncated_nb": {"body": "nll_softplus_truncated_nb"},
     "mixture_nb": {"body": "nll_softplus_mixture_nb"},
+    "exp_nb": {"body": "nll_exp_nb"},  # #860
 }
 
 
@@ -114,7 +115,7 @@ def test_the_body_loss_on_raw_outputs_equals_todays_loss_bit_for_bit(name):
         assert g_old.abs().sum() > 0, "a zero gradient would make the equality vacuous"
 
 
-@pytest.mark.parametrize("name", ["mse", "nb", "truncated_nb", "mixture_nb"])
+@pytest.mark.parametrize("name", ["mse", "nb", "truncated_nb", "mixture_nb", "exp_nb"])
 def test_the_masked_body_loss_equals_todays_masked_loss_bit_for_bit(name):
     cfg, model, criterion, out, target = _setup(name, seed=11)
     body = build_body(cfg, criterion)
@@ -157,6 +158,7 @@ def test_the_mse_body_does_not_score_the_raw_output():
         ("nb", DistributionBody, 2, True, True, True, False, ()),
         ("truncated_nb", DistributionBody, 2, True, False, True, False, ()),
         ("mixture_nb", DistributionBody, 5, True, True, True, False, ()),
+        ("exp_nb", DistributionBody, 2, True, True, True, False, ()),
     ],
 )
 def test_each_body_states_the_facts_of_the_adr_table(
@@ -337,6 +339,7 @@ def test_a_body_on_a_model_built_for_another_activation_is_refused_at_the_first_
         ("nb", DistributionBody),
         ("truncated_nb", DistributionBody),
         ("mixture_nb", DistributionBody),
+        ("exp_nb", DistributionBody),
     ],
 )
 def test_each_config_in_use_names_its_body_class(name, expected):

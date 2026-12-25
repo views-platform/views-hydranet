@@ -487,6 +487,7 @@ _COUNT_BODIES = (
     "nll_softplus_truncated_nb",
     "nll_softplus_mixture_nb",
     "nll_softplus_lognormal",
+    "nll_exp_nb",
 )
 _RANKING_BODIES = ("listwise_softplus_point", "listwise_loggain_softplus_point")
 

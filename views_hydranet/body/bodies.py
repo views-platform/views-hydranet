@@ -64,6 +64,7 @@ _LIVE_DISTRIBUTIONS: dict[str, bool] = {
     "mixture_nb": True,
     "truncated_nb": False,
     "lognormal": False,
+    "exp_nb": True,  # #860: a negative binomial, so it puts probability on zero
 }
 
 
