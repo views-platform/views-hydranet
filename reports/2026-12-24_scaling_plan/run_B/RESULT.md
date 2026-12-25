@@ -1,5 +1,9 @@
 # Validation result (run B, origins 383-395, months 505 onward), scored once, 2026-12-25
 
+> **VERDICTS WITHDRAWN 2026-12-25.** The calibration measure (MCB from 16 draws) prefers a forecast
+> of no deaths anywhere over a right one, and the rule used it. Every MCB statement below is void.
+> See `../ruler_exam/README.md`.
+
 One model (copper_kettle configuration, NB body, 300 lessons). Fits, ranking and rule were committed
 before scoring (e1bccc9; edge-case fix 923d1ff). Nothing was refitted.
 
