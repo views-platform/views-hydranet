@@ -51,3 +51,36 @@ This was thought of after the result was read, so it is a proposal, not a tested
 - Months of one trajectory are drawn independently after the forecast: only single months may be read, not paths.
 - `compose.py` leaves the sizes out in cells with a gate chance below 1e-5; `compose2.py` does not. They differ by at most 0.5% in the composed chances;
   the anchored "sizes only" rows of ns are up to 19% too low in `compose.py`.
+
+## Corrections of 2026-12-25, after the code audit, the corrected re-scoring and the independent method review
+
+Nothing above is removed. Where it is wrong or too strong, it is said here.
+
+**The re-scoring** (`compose2.py`, with the package's floor of 1e-6 on the body's mean and shape, and with the two gates `base36` and
+`base12`; `compose2_on_A.csv`, `compose2_on_B.csv`; the rule applied again by `choose2.py`, outcome `choice2.txt`):
+
+- The outcome of the rule stands: **no way is eligible.** `anchored_base36` and `anchored_base12` break no limit on cells and 8 of the 18 limits
+  on deaths each (sb 18 to 38%, ns 48%, os 237% and 15%). They win 89 of 96 comparisons against `delivered` and 96 of 96 against `soft`.
+  They were added after the first result was read, so this is not a pre-registered choice.
+- **Point 3 was overstated by my missing floor.** With the floor the plain hurdle's expected deaths for os are, at months 1 / 18 / 36,
+  672 / 850 / 441% of recorded with the gate as it is and 355 / 437 / 227% with the odds halved (run A); not "up to 22 times". For sb in run A
+  they are 108 / 88 / 24% with the odds halved; not 2.6 times.
+- The anchored ways and the number of cells are unchanged by the floor (the same counts of wins and the same broken limits as in `choice.txt`).
+
+**Point 4 ("Anchored sizes do not do that") is too strong.** It was shown for the world total of deaths only. By location it is not true:
+- the independent review reports that the anchored mean size does not rise with the chance of deaths as recorded sizes do, and that cells with no
+  deaths in 36 months get 1.1 to 2.2 times the recorded number of events at the 95th-percentile size (read from the review; 5 of 13 start months per run);
+- checked by me (`by_kind_of_cell.py`, `by_kind_A.csv`, `by_kind_B.csv`, all 13 start months): at month 1 the body's mean summed over cells without
+  deaths in the last 36 months is 188 to 1,111% of the deaths recorded there, and over cells with recent deaths 21 to 130%; the `base36` gate expects
+  138 to 300% of the recorded cells with deaths in the first group and 65 to 93% in the second.
+
+**Point 5 was too mild.** At the 95th-percentile level the anchored ways are worse than `delivered` in the mean Brier score in most cases of run A
+(sb, ns and os at months 1, 18 and 36: 8 of 9 for `anchored_base36`), and better only for sb in run B. That level was found not judgeable in the
+exam of the measures, so this is recorded, not used.
+
+**A comparison that was not in the plan** (same gate, odds halved; only the sizes differ): at the 80th-percentile level for sb and ns the plain
+hurdle has a mean Brier score as good as or better than the anchored sizes in 11 of 12 cases (months 1, 18, 36; two runs). Read after the fact.
+
+**The split "92 of 96" and the like** count comparisons that are not independent: one model, one seed, 13 consecutive start months per run.
+
+The formal description of all rules, with proofs and these measurements, is `FORMAL.md`.
