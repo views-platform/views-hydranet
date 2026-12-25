@@ -15,6 +15,7 @@ gate chance p (averaged over the 16 passes), body X ~ NB(mu_t, theta_t), q_t = P
 """
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -86,7 +87,7 @@ def main(folder, deaths, levels, fits, out):
     levels, fits = json.load(open(levels)), json.load(open(fits))
     recorded = Recorded(deaths, run.last_known(run.origins[0]) - 35)
     rows = []
-    for origin in run.origins:
+    for origin in run.origins[int(os.environ.get('FROM', 0)) :]:
         logit_mean, mu, theta = run.load(origin)
         own = []
         for t in range(DRAWS):
