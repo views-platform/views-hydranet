@@ -4,16 +4,16 @@ A part is done only when every line is true and can be checked by someone else. 
 
 ## Part 1. Examine the measures
 
-- [ ] `PREREGISTRATION_1.md` and the exam code were committed and pushed before the exam ran. The freeze commit is in `LOG.md`.
-- [ ] An independent reader checked both before the freeze. Each finding is fixed or answered in `LOG.md`.
-- [ ] Every measure and every wrong forecast has a test with a known answer, and each test was seen to fail when
+- [x] `PREREGISTRATION_1.md` and the exam code were committed and pushed before the exam ran. The freeze commit is in `LOG.md`.
+- [x] An independent reader checked both before the freeze. Each finding is fixed or answered in `LOG.md`.
+- [x] Every measure and every wrong forecast has a test with a known answer, and each test was seen to fail when
       the code it guards was broken.
-- [ ] Controls C1 to C4 passed, or the exam is declared VOID.
-- [ ] The result table has every combination: 3 types, 6 forecast months, 2 sources, 2 kinds of reality, all measures,
+- [x] Controls C1 to C4 passed, or the exam is declared VOID.
+- [x] The result table has every combination: 3 types, 6 forecast months, 2 sources, 2 kinds of reality, all measures,
       all wrong forecasts, weak and strong. No gap; a missing value is an error.
-- [ ] The rule of section 8 was applied by code, and its output is committed.
-- [ ] Each prediction P1 to P8 is marked right or wrong.
-- [ ] Simon has one table: for each type and level, which errors the chosen measures see, and which nobody sees.
+- [x] The rule of section 8 was applied by code, and its output is committed.
+- [x] Each prediction P1 to P8 is marked right or wrong.
+- [x] Simon has one table: for each type and level, which errors the chosen measures see, and which nobody sees.
 - [ ] Simon has accepted the closed list of measures (stop 1).
 
 ## Part 2. One page with the numbers

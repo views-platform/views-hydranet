@@ -1,0 +1,305 @@
+rows 105120, units 72, rows per unit [1460], duplicates 0, empty False
+
+BRIER|exact, strong errors, lowest win share in %
+error       too rare  too often  too small  too large  wrong place  wrong cells  too flat  wrong sizes  no deaths
+type level                                                                                                       
+sb   any         100        100         50         50          100          100       100           50        100
+     p50         100        100        100        100          100          100       100          100        100
+     p80          99        100        100        100          100          100        98          100        100
+     p95          89         96        100        100          100          100        71          100        100
+ns   any         100        100         50         50          100          100       100           50        100
+     p50         100        100        100        100          100          100       100          100        100
+     p80          99        100        100        100          100          100        96          100        100
+     p95          83         93         98        100          100          100        80           98         99
+os   any          99        100         50         50          100          100       100           50        100
+     p50          96        100         96         98          100          100        98           93        100
+     p80          92         99         98        100          100          100        94          100        100
+     p95          78         95         92        100          100          100        76          100         96
+
+BRIER|exact, weak errors, lowest win share in %
+error       too rare  too often  too small  too large  wrong place  wrong cells  too flat  wrong sizes
+type level                                                                                            
+sb   any         100        100         50         50          100          100        98           50
+     p50          98         99         98         96          100          100        90          100
+     p80          86         87         98         99          100          100        74          100
+     p95          64         68         96        100          100          100        52          100
+ns   any          88         94         50         50          100          100        90           50
+     p50          86         90         82         91          100          100        86           88
+     p80          79         81         92         94          100          100        72           95
+     p95          58         69         87         96          100          100        56           80
+os   any          78         84         50         50          100          100        80           50
+     p50          75         82         81         98          100          100        78           83
+     p80          66         74         77         86          100          100        65          100
+     p95          59         67         70         80           99           99        58           85
+
+BRIER|128, strong errors, lowest win share in %
+error       too rare  too often  too small  too large  wrong place  wrong cells  too flat  wrong sizes  no deaths
+type level                                                                                                       
+sb   any         100        100         42         46          100          100       100           42        100
+     p50         100        100        100        100          100          100       100          100        100
+     p80          99        100        100        100          100          100        95          100        100
+     p95           0         96         42        100          100          100        55          100         20
+ns   any         100        100         46         46          100          100       100           46        100
+     p50         100        100        100        100          100          100       100           99        100
+     p80          94        100        100        100          100          100        96          100        100
+     p95          50         98         86        100          100          100        75           87         92
+os   any          96        100         48         46          100          100       100           46        100
+     p50          87        100         92         99          100          100        98           92        100
+     p80          35         99         70        100          100          100        90          100         90
+     p95           0         96          4        100          100          100        70          100          2
+
+BRIER|128, weak errors, lowest win share in %
+error       too rare  too often  too small  too large  wrong place  wrong cells  too flat  wrong sizes
+type level                                                                                            
+sb   any          98        100         44         40          100          100        98           40
+     p50          91         99         95         91          100          100        78           86
+     p80          47         84         96         99          100          100        57          100
+     p95           6         56         21        100          100           77        46          100
+ns   any          80         93         44         43          100          100        90           43
+     p50          70         94         70         92          100          100        82           76
+     p80          49         80         78         96          100          100        62           81
+     p95          34         67         52         97          100           73        46           59
+os   any          64         91         46         44          100          100        78           44
+     p50          49         83         64         99          100          100        71           64
+     p80          20         73         40         93          100           97        60           97
+     p95           7         58          6         90           90           64        50           77
+
+BRIER|16, strong errors, lowest win share in %
+error       too rare  too often  too small  too large  wrong place  wrong cells  too flat  wrong sizes  no deaths
+type level                                                                                                       
+sb   any         100        100         42         44          100          100       100           42        100
+     p50          90        100         99        100          100          100       100          100        100
+     p80           0        100         73        100          100          100        74          100         94
+     p95           0         92          0        100           98           94        41          100          0
+ns   any          84        100         42         44          100          100       100           44        100
+     p50          48        100         59        100          100          100       100           81        100
+     p80           4        100         24        100          100          100        88           87         81
+     p95           2         98          0        100          100           93        44           22          0
+os   any           4        100         46         46          100          100        99           46         88
+     p50           0        100          6        100          100          100        98           90         10
+     p80           0        100          0        100          100          100        82          100          0
+     p95           0         96          0        100           73           87        59           98          0
+
+BRIER|16, weak errors, lowest win share in %
+error       too rare  too often  too small  too large  wrong place  wrong cells  too flat  wrong sizes
+type level                                                                                            
+sb   any          44        100         44         42          100          100        96           46
+     p50           8        100         47         94          100          100        72           76
+     p80           0         85         10        100          100          100        49           94
+     p95           0         56          0        100           88           58        46           96
+ns   any          22         99         44         44          100          100        86           46
+     p50          14         98         10         98          100          100        73           56
+     p80           8         82          7         99          100           90        54           52
+     p95          17         64          0         98          100           56        41           40
+os   any           2         98         44         46          100          100        79           47
+     p50           1         95          5        100          100           98        68           56
+     p80           0         80          0        100           98           71        54           89
+     p95           0         68          0         96           70           60        49           64
+
+CRPS|128, strong errors, lowest win share in %
+error       too rare  too often  too small  too large  wrong place  wrong cells  too flat  wrong sizes  no deaths
+type level                                                                                                       
+sb   any         100        100        100        100          100          100        97          100        100
+     p50         100        100        100        100          100          100        89          100        100
+     p80          90         98         99        100           98          100        68          100        100
+     p95          56         78         82         99           86           86        52          100         98
+ns   any          99        100        100        100          100          100        92          100        100
+     p50          97         99        100        100          100          100        84          100        100
+     p80          86         96        100        100          100          100        72          100        100
+     p95          64         78         92        100          100           98        56           85         94
+os   any          83         90         82         95           98          100        87          100        100
+     p50          73         88         82         95           96           98        86          100        100
+     p80          56         83         61         94           89           94        77          100         96
+     p95          48         78         49         86           72           82        52          100         78
+
+CRPS|128, weak errors, lowest win share in %
+error       too rare  too often  too small  too large  wrong place  wrong cells  too flat  wrong sizes
+type level                                                                                            
+sb   any          82         86         96         98          100          100        60          100
+     p50          68         74         95         98          100           98        56          100
+     p80          54         60         92         96           97           94        52          100
+     p95          41         52         54         82           84           55        46           96
+ns   any          71         77         92         96          100          100        56           85
+     p50          64         73         93         96          100          100        52           86
+     p80          56         63         91         95          100           99        46           78
+     p95          49         55         72         88          100           65        43           58
+os   any          52         57         53         72           98           79        57           97
+     p50          50         55         52         72           95           64        53           97
+     p80          46         52         46         65           76           49        49           92
+     p95          41         51         42         60           61           45        43           66
+
+CRPS|16, strong errors, lowest win share in %
+error       too rare  too often  too small  too large  wrong place  wrong cells  too flat  wrong sizes  no deaths
+type level                                                                                                       
+sb   any          99         98         99        100          100          100        74          100        100
+     p50          90         97         99        100          100          100        64          100        100
+     p80          69         82         98        100           96           99        52          100        100
+     p95          50         56         68         96           72           69        45          100         80
+ns   any          96        100        100        100          100          100        82           98        100
+     p50          90         98        100        100          100          100        76           99        100
+     p80          77         86         99        100          100          100        60           95        100
+     p95          58         61         86        100           99           82        52           76         90
+os   any          72         84         72         88           98           96        84          100         99
+     p50          64         80         72         88           96           95        76          100         98
+     p80          54         76         60         86           83           81        66           99         84
+     p95          49         65         52         77           66           68        50           90         62
+
+CRPS|16, weak errors, lowest win share in %
+error       too rare  too often  too small  too large  wrong place  wrong cells  too flat  wrong sizes
+type level                                                                                            
+sb   any          55         61         90         92          100           99        50          100
+     p50          50         56         89         91          100           98        48          100
+     p80          46         48         81         89           96           88        48           98
+     p95          46         46         50         74           75           49        46           84
+ns   any          58         60         79         86          100           99        46           60
+     p50          53         56         80         85          100           96        45           61
+     p80          48         52         74         84          100           78        43           60
+     p95          44         48         60         74           99           55        42           52
+os   any          45         57         49         60           92           70        49           82
+     p50          44         55         50         60           86           64        48           83
+     p80          40         50         48         58           70           56        47           75
+     p95          41         49         44         54           59           50        46           61
+
+AP|exact, strong errors, lowest win share in %
+error       too rare  too often  too small  too large  wrong place  wrong cells  too flat  wrong sizes  no deaths
+type level                                                                                                       
+sb   any          50         50         50         50          100          100        50           50        100
+     p50          56         67         92         70          100          100        61          100        100
+     p80          56         82         99         80          100          100        68          100        100
+     p95          57         68         94         75          100          100        56           99        100
+ns   any          50         50         50         50          100          100        50           50        100
+     p50          53         67         93         92          100          100        66           98        100
+     p80          52         65         93         82          100          100        64          100        100
+     p95          53         50         79         73          100          100        58           92        100
+os   any          50         50         50         50          100          100        50           50        100
+     p50          46         50         84         78          100          100        56           89        100
+     p80          54         50         82         77          100          100        68           98        100
+     p95          48         42         64         76          100          100        58           98        100
+
+AP|exact, weak errors, lowest win share in %
+error       too rare  too often  too small  too large  wrong place  wrong cells  too flat  wrong sizes
+type level                                                                                            
+sb   any          50         50         50         50          100          100        50           50
+     p50          52         50         66         58          100          100        53           96
+     p80          52         56         72         62          100          100        50          100
+     p95          50         54         61         56           98          100        44          100
+ns   any          50         50         50         50          100          100        50           50
+     p50          46         54         62         64          100          100        46           80
+     p80          50         52         64         61          100          100        48           86
+     p95          48         46         56         56          100          100        46           65
+os   any          50         50         50         50          100          100        50           50
+     p50          44         44         64         78          100          100        44           76
+     p80          48         46         58         64          100          100        47           94
+     p95          46         38         50         62           86           99        44           80
+
+AP|16, strong errors, lowest win share in %
+error       too rare  too often  too small  too large  wrong place  wrong cells  too flat  wrong sizes  no deaths
+type level                                                                                                       
+sb   any         100          0         46         44          100          100       100           44        100
+     p50         100         14        100          0          100          100       100           40        100
+     p80          88         36        100          0          100          100        94           20        100
+     p95          54         32         94         15           80           82        50           38        100
+ns   any         100          0         45         44          100          100       100           45        100
+     p50          99          3        100          2          100          100       100           93        100
+     p80          89         22        100          8          100          100        97           98        100
+     p95          58         34         90         30           98           84        76           75        100
+os   any         100          0         47         48          100          100       100           46        100
+     p50          99          3         99          2          100          100       100           24        100
+     p80          74         20         92         12          100           97        97           30        100
+     p95          59         33         67         26           80           72        78           66        100
+
+AP|16, weak errors, lowest win share in %
+error       too rare  too often  too small  too large  wrong place  wrong cells  too flat  wrong sizes
+type level                                                                                            
+sb   any          98          1         48         44          100          100        67           47
+     p50          73         18         89         11          100          100        70           56
+     p80          55         38         94          3          100          100        60           70
+     p95          50         42         66         24           71           54        52           61
+ns   any          92          6         44         40          100          100        84           45
+     p50          78         19         76         14          100          100        74           58
+     p80          62         32         79         20          100           86        65           60
+     p95          50         38         62         28           98           52        53           46
+os   any          87          6         44         40          100          100        90           48
+     p50          75         18         86          2          100           94        81           44
+     p80          55         33         70         20           90           59        67           50
+     p95          50         42         56         38           64           56        55           61
+
+COUNT|exact, strong errors, lowest win share in %
+error       too rare  too often  too small  too large  wrong place  wrong cells  too flat  wrong sizes  no deaths
+type level                                                                                                       
+sb   any         100        100         50         50           50           50        50           50        100
+     p50         100        100        100        100           52           50        76           75        100
+     p80         100        100        100        100           55           50        50          100        100
+     p95          84         84        100        100           50           50        62           98        100
+ns   any         100        100         50         50           50           50        50           50        100
+     p50         100        100        100        100           46           50        66           66        100
+     p80         100        100        100        100           51           50        66           76        100
+     p95          93         95        100        100           44           50        53           76        100
+os   any         100        100         50         50           50           50        50           50        100
+     p50         100        100        100         98           45           50        58           60        100
+     p80          98         98        100        100           44           50        58           56        100
+     p95          87         90         99        100           41           50        50           50        100
+
+COUNT|exact, weak errors, lowest win share in %
+error       too rare  too often  too small  too large  wrong place  wrong cells  too flat  wrong sizes
+type level                                                                                            
+sb   any         100        100         50         50           50           50        50           50
+     p50         100        100         98         96           46           50        54           50
+     p80          86         86        100        100           47           50        60           68
+     p95          62         63         99        100           48           50        48           66
+ns   any          94         96         50         50           50           50        50           50
+     p50          91         94         88         94           50           50        55           52
+     p80          82         88         96         96           49           50        53           52
+     p95          65         67         93         95           45           50        46           52
+os   any          89         88         50         50           50           50        50           50
+     p50          83         88         88         98           44           50        49           46
+     p80          70         76         88         91           44           50        48           46
+     p95          59         68         80         84           42           50        47           47
+
+COUNT-A|exact, strong errors, lowest win share in %
+error       too rare  too often  too small  too large  wrong place  wrong cells  too flat  wrong sizes  no deaths
+type level                                                                                                       
+sb   any         100        100         50         50          100          100        96           50        100
+     p50         100        100        100        100          100          100        98           53        100
+     p80         100        100        100        100          100          100        87           98        100
+     p95          82         84        100        100           72           98        64           98        100
+ns   any         100        100         50         50          100          100        75           50        100
+     p50         100        100        100        100          100          100        88           74        100
+     p80         100        100        100        100          100          100        79           78        100
+     p95          90         92        100        100           95           92        72           76        100
+os   any         100        100         50         50          100          100        72           50        100
+     p50          99        100        100         98          100           99        82           60        100
+     p80          96         96        100         99           99           96        73           54        100
+     p95          82         87         97        100           86           80        63           46        100
+
+COUNT-A|exact, weak errors, lowest win share in %
+error       too rare  too often  too small  too large  wrong place  wrong cells  too flat  wrong sizes
+type level                                                                                            
+sb   any         100        100         50         50          100           96        70           50
+     p50          98         98         98         95          100           89        72           46
+     p80          84         84         99         99           96           80        64           63
+     p95          60         62         99        100           70           60        50           64
+ns   any          92         94         50         50           98           73        56           50
+     p50          87         92         85         92           98           76        62           54
+     p80          79         84         96         94           98           65        56           54
+     p95          64         66         92         94           76           55        54           50
+os   any          82         84         50         50           94           64        53           50
+     p50          78         80         84         98           92           62        57           46
+     p80          67         72         84         89           81           56        54           50
+     p95          53         62         76         84           70           48        52           46
+
+QS99 and MCR, strong errors, lowest win share in %
+error          too rare  too often  too small  too large  wrong place  wrong cells  too flat  wrong sizes  no deaths
+type measure                                                                                                        
+ns   MCR|128         97         98        100        100           48           42        56           73        100
+     MCR|16          96         98        100        100           42           43        53           72        100
+     QS99|128       100          1        100        100          100          100        44          100        100
+     QS99|16        100          0        100         62          100          100        74          100        100
+os   MCR|128         66         87         74         94           41           46        52           52         92
+     MCR|16          66         86         74         92           44           44        52           54         91
+     QS99|128         8          2          6         96           98           97        44          100         38
+     QS99|16          0          2          0         78           48           56        62           99          0
+sb   MCR|128         80         96         86         96           48           45        65           98         98
+     MCR|16          80         96         84         96           46           44        66           98         98
+     QS99|128        60          7        100        100          100          100        60          100        100
+     QS99|16          0          0          0         55           57           74        69          100          0

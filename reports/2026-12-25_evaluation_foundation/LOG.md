@@ -29,3 +29,6 @@
   `decide.py` changes after it, except by a dated amendment made before the exam is read.
 - 2026-12-25 02:19: first start with 8 workers was stopped for lack of memory (about 2.2 GB per worker). No score file existed.
   Restarted 02:21 with 3 workers. Same code, same random seeds.
+- 2026-12-25 08:28: exam finished, 72 of 72 units, 3 workers. Read 10:45: frozen files unchanged against dfffac4, controls passed.
+  Result in `part1/RESULT.md`. P2 and P8 wrong, the other six right. `part1/predictions.py` and `part1/tables.py` were written
+  after the exam and only read its output.

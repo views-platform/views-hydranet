@@ -1,0 +1,8 @@
+P1: RIGHT  {('sb', 'any'): 0.0, ('sb', 'p50'): 0.0, ('sb', 'p80'): 0.0, ('ns', 'any'): 0.0, ('ns', 'p50'): 0.0, ('ns', 'p80'): 0.0, ('os', 'any'): 0.0, ('os', 'p50'): 0.0, ('os', 'p80'): 0.0}
+P2: WRONG  [('sb', 'too flat'), ('ns', 'too flat'), ('os', 'too flat')]
+P3: RIGHT  []
+P4: RIGHT  {'sb': True, 'ns': True, 'os': True}
+P5: RIGHT  {'sb': False, 'ns': True, 'os': False}
+P6: RIGHT  False
+P7: RIGHT  {'sb': True, 'ns': True, 'os': True}
+P8: WRONG  {'sb': ['BRIER|16'], 'ns': ['BRIER|128'], 'os': ['BRIER|128']}

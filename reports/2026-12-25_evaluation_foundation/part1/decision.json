@@ -1,0 +1,1792 @@
+{
+ "sb any": {
+  "judgeable": true,
+  "set": [
+   "BRIER|16"
+  ],
+  "covers": {
+   "AP|exact": [
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "BRIER|128": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "BRIER|16": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "BRIER|exact": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-A|128": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-A|16": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-A|exact": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-Q|128": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-Q|16": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-Q|exact": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT|128": [
+    "too rare",
+    "too often",
+    "no deaths"
+   ],
+   "COUNT|16": [
+    "too rare",
+    "too often",
+    "no deaths"
+   ],
+   "COUNT|exact": [
+    "too rare",
+    "too often",
+    "no deaths"
+   ],
+   "CRPS|128": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "CRPS|16": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ]
+  },
+  "uncovered": [],
+  "out": {
+   "AP|128": [
+    "too often|weak",
+    "too often|strong"
+   ],
+   "AP|16": [
+    "too often|weak",
+    "too often|strong"
+   ],
+   "MCB|128": [
+    "no deaths|strong"
+   ],
+   "MCB|16": [
+    "too rare|weak",
+    "too flat|weak",
+    "no deaths|strong"
+   ],
+   "MCB|exact": [
+    "no deaths|strong"
+   ]
+  }
+ },
+ "sb p50": {
+  "judgeable": true,
+  "set": [
+   "BRIER|128"
+  ],
+  "covers": {
+   "AP|exact": [
+    "too small",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "BRIER|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "BRIER|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-A|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-A|16": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-A|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-Q|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-Q|16": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-Q|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|16": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "CRPS|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "CRPS|16": [
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ]
+  },
+  "uncovered": [],
+  "out": {
+   "AP|128": [
+    "too often|weak",
+    "too large|weak",
+    "too large|strong"
+   ],
+   "AP|16": [
+    "too often|weak",
+    "too often|strong",
+    "too large|weak",
+    "too large|strong"
+   ],
+   "BRIER|16": [
+    "too rare|weak"
+   ],
+   "MCB|128": [
+    "no deaths|strong"
+   ],
+   "MCB|16": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong",
+    "too flat|weak",
+    "no deaths|strong"
+   ],
+   "MCB|exact": [
+    "no deaths|strong"
+   ]
+  }
+ },
+ "sb p80": {
+  "judgeable": true,
+  "set": [
+   "BRIER|128"
+  ],
+  "covers": {
+   "AP|exact": [
+    "too small",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "BRIER|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "BRIER|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-A|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|16": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-Q|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-Q|16": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-Q|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|16": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "CRPS|128": [
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "CRPS|16": [
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ]
+  },
+  "uncovered": [],
+  "out": {
+   "AP|128": [
+    "too large|weak",
+    "too large|strong"
+   ],
+   "AP|16": [
+    "too large|weak",
+    "too large|strong",
+    "wrong sizes|strong"
+   ],
+   "BRIER|16": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak"
+   ],
+   "MCB|128": [
+    "too rare|weak",
+    "wrong sizes|strong",
+    "no deaths|strong"
+   ],
+   "MCB|16": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong",
+    "too flat|weak",
+    "too flat|strong",
+    "no deaths|strong"
+   ],
+   "MCB|exact": [
+    "wrong cells|weak",
+    "no deaths|strong"
+   ]
+  }
+ },
+ "sb p95": {
+  "judgeable": false,
+  "set": [],
+  "covers": {
+   "AP|exact": [
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "BRIER|exact": [
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|128": [
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|16": [
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|exact": [
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-Q|128": [],
+   "COUNT-Q|16": [],
+   "COUNT-Q|exact": [],
+   "COUNT|128": [
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|16": [
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|exact": [
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "CRPS|128": [
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "CRPS|16": [
+    "too large",
+    "wrong sizes"
+   ]
+  },
+  "uncovered": [
+   "too flat",
+   "too rare"
+  ],
+  "out": {
+   "AP|128": [
+    "too large|weak"
+   ],
+   "AP|16": [
+    "too often|strong",
+    "too large|weak",
+    "too large|strong"
+   ],
+   "BRIER|128": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "no deaths|strong"
+   ],
+   "BRIER|16": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong",
+    "no deaths|strong"
+   ],
+   "MCB|128": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong",
+    "wrong sizes|weak",
+    "wrong sizes|strong",
+    "wrong place|weak",
+    "wrong cells|strong",
+    "no deaths|strong"
+   ],
+   "MCB|16": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong",
+    "wrong sizes|strong",
+    "no deaths|strong"
+   ],
+   "MCB|exact": [
+    "too small|strong",
+    "wrong sizes|weak",
+    "wrong sizes|strong",
+    "wrong place|weak",
+    "wrong place|strong",
+    "wrong cells|weak",
+    "wrong cells|strong",
+    "no deaths|strong"
+   ]
+  }
+ },
+ "ns any": {
+  "judgeable": true,
+  "set": [
+   "BRIER|128"
+  ],
+  "covers": {
+   "AP|exact": [
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "BRIER|128": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "BRIER|exact": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-A|128": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|16": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|exact": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-Q|128": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-Q|16": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-Q|exact": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT|128": [
+    "too rare",
+    "too often",
+    "no deaths"
+   ],
+   "COUNT|16": [
+    "too rare",
+    "too often",
+    "no deaths"
+   ],
+   "COUNT|exact": [
+    "too rare",
+    "too often",
+    "no deaths"
+   ],
+   "CRPS|128": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "CRPS|16": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ]
+  },
+  "uncovered": [],
+  "out": {
+   "AP|128": [
+    "too often|weak",
+    "too often|strong"
+   ],
+   "AP|16": [
+    "too often|weak",
+    "too often|strong"
+   ],
+   "BRIER|16": [
+    "too rare|weak"
+   ],
+   "MCB|128": [
+    "no deaths|strong"
+   ],
+   "MCB|16": [
+    "too rare|weak",
+    "too rare|strong",
+    "too flat|weak",
+    "no deaths|strong"
+   ],
+   "MCB|exact": [
+    "no deaths|strong"
+   ]
+  }
+ },
+ "ns p50": {
+  "judgeable": true,
+  "set": [
+   "BRIER|128"
+  ],
+  "covers": {
+   "AP|exact": [
+    "too small",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "BRIER|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "BRIER|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-A|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|16": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-Q|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-Q|16": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-Q|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|16": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "CRPS|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "CRPS|16": [
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ]
+  },
+  "uncovered": [],
+  "out": {
+   "AP|128": [
+    "too often|weak",
+    "too often|strong",
+    "too large|weak"
+   ],
+   "AP|16": [
+    "too often|weak",
+    "too often|strong",
+    "too large|weak",
+    "too large|strong"
+   ],
+   "BRIER|16": [
+    "too rare|weak",
+    "too small|weak"
+   ],
+   "MCB|128": [
+    "no deaths|strong"
+   ],
+   "MCB|16": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong",
+    "wrong sizes|weak",
+    "wrong sizes|strong",
+    "too flat|weak",
+    "too flat|strong",
+    "no deaths|strong"
+   ],
+   "MCB|exact": [
+    "wrong cells|weak",
+    "no deaths|strong"
+   ]
+  }
+ },
+ "ns p80": {
+  "judgeable": true,
+  "set": [
+   "BRIER|128"
+  ],
+  "covers": {
+   "AP|exact": [
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "BRIER|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "BRIER|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-A|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|16": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-Q|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-Q|16": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-Q|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|16": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "CRPS|128": [
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "CRPS|16": [
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ]
+  },
+  "uncovered": [],
+  "out": {
+   "AP|128": [
+    "too often|strong"
+   ],
+   "AP|16": [
+    "too often|weak",
+    "too often|strong",
+    "too large|weak",
+    "too large|strong"
+   ],
+   "BRIER|16": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong"
+   ],
+   "MCB|128": [
+    "wrong sizes|weak",
+    "wrong sizes|strong",
+    "no deaths|strong"
+   ],
+   "MCB|16": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong",
+    "wrong sizes|weak",
+    "wrong sizes|strong",
+    "too flat|weak",
+    "too flat|strong",
+    "no deaths|strong"
+   ],
+   "MCB|exact": [
+    "wrong sizes|weak",
+    "wrong sizes|strong",
+    "wrong cells|weak",
+    "no deaths|strong"
+   ]
+  }
+ },
+ "ns p95": {
+  "judgeable": false,
+  "set": [],
+  "covers": {
+   "AP|128": [
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "AP|exact": [
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "BRIER|exact": [
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|128": [
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|16": [
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|exact": [
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-Q|128": [
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-Q|16": [
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-Q|exact": [
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT|128": [
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|16": [
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|exact": [
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "CRPS|128": [
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "CRPS|16": [
+    "too large",
+    "wrong place"
+   ]
+  },
+  "uncovered": [
+   "too flat",
+   "too rare"
+  ],
+  "out": {
+   "AP|16": [
+    "too often|strong",
+    "too large|weak",
+    "too large|strong"
+   ],
+   "BRIER|128": [
+    "too rare|weak"
+   ],
+   "BRIER|16": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong",
+    "wrong sizes|strong",
+    "no deaths|strong"
+   ],
+   "MCB|128": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong",
+    "wrong sizes|weak",
+    "wrong sizes|strong",
+    "wrong place|weak",
+    "wrong place|strong",
+    "wrong cells|weak",
+    "wrong cells|strong",
+    "too flat|strong",
+    "no deaths|strong"
+   ],
+   "MCB|16": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong",
+    "wrong sizes|weak",
+    "wrong sizes|strong",
+    "too flat|weak",
+    "too flat|strong",
+    "no deaths|strong"
+   ],
+   "MCB|exact": [
+    "too small|strong",
+    "wrong sizes|weak",
+    "wrong sizes|strong",
+    "wrong place|weak",
+    "wrong place|strong",
+    "wrong cells|weak",
+    "wrong cells|strong",
+    "no deaths|strong"
+   ]
+  }
+ },
+ "os any": {
+  "judgeable": true,
+  "set": [
+   "BRIER|128"
+  ],
+  "covers": {
+   "AP|exact": [
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "BRIER|128": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "BRIER|exact": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-A|128": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|16": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|exact": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-Q|128": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-Q|16": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-Q|exact": [
+    "too rare",
+    "too often",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT|128": [
+    "too rare",
+    "too often",
+    "no deaths"
+   ],
+   "COUNT|16": [
+    "too rare",
+    "too often",
+    "no deaths"
+   ],
+   "COUNT|exact": [
+    "too rare",
+    "too often",
+    "no deaths"
+   ],
+   "CRPS|128": [
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "CRPS|16": [
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ]
+  },
+  "uncovered": [],
+  "out": {
+   "AP|128": [
+    "too often|weak",
+    "too often|strong"
+   ],
+   "AP|16": [
+    "too often|weak",
+    "too often|strong"
+   ],
+   "BRIER|16": [
+    "too rare|weak",
+    "too rare|strong"
+   ],
+   "MCB|128": [
+    "no deaths|strong"
+   ],
+   "MCB|16": [
+    "too rare|weak",
+    "too rare|strong",
+    "too flat|weak",
+    "too flat|strong",
+    "no deaths|strong"
+   ],
+   "MCB|exact": [
+    "wrong cells|weak",
+    "no deaths|strong"
+   ]
+  }
+ },
+ "os p50": {
+  "judgeable": true,
+  "set": [
+   "BRIER|exact",
+   "CRPS|16"
+  ],
+  "covers": {
+   "AP|exact": [
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "BRIER|128": [
+    "too often",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "BRIER|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "too flat",
+    "no deaths"
+   ],
+   "COUNT-A|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|16": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-Q|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "no deaths"
+   ],
+   "COUNT-Q|16": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "no deaths"
+   ],
+   "COUNT-Q|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "no deaths"
+   ],
+   "COUNT|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|16": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "CRPS|128": [
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "CRPS|16": [
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ]
+  },
+  "uncovered": [],
+  "out": {
+   "AP|128": [
+    "too often|weak",
+    "too often|strong",
+    "too large|weak",
+    "too large|strong"
+   ],
+   "AP|16": [
+    "too often|weak",
+    "too often|strong",
+    "too large|weak",
+    "too large|strong",
+    "wrong sizes|strong"
+   ],
+   "BRIER|16": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong",
+    "no deaths|strong"
+   ],
+   "MCB|128": [
+    "too rare|weak",
+    "too small|weak",
+    "no deaths|strong"
+   ],
+   "MCB|16": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong",
+    "too flat|weak",
+    "too flat|strong",
+    "no deaths|strong"
+   ],
+   "MCB|exact": [
+    "wrong cells|weak",
+    "no deaths|strong"
+   ]
+  }
+ },
+ "os p80": {
+  "judgeable": false,
+  "set": [],
+  "covers": {
+   "AP|exact": [
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "BRIER|exact": [
+    "too often",
+    "too small",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|16": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-Q|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT-Q|16": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT-Q|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|128": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|16": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|exact": [
+    "too rare",
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "CRPS|128": [
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "CRPS|16": [
+    "wrong sizes",
+    "wrong place"
+   ]
+  },
+  "uncovered": [
+   "too flat"
+  ],
+  "out": {
+   "AP|128": [
+    "too often|strong",
+    "too large|weak"
+   ],
+   "AP|16": [
+    "too often|weak",
+    "too often|strong",
+    "too large|weak",
+    "too large|strong",
+    "wrong sizes|strong"
+   ],
+   "BRIER|128": [
+    "too rare|weak",
+    "too rare|strong"
+   ],
+   "BRIER|16": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong",
+    "no deaths|strong"
+   ],
+   "MCB|128": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong",
+    "wrong sizes|weak",
+    "wrong sizes|strong",
+    "wrong place|weak",
+    "too flat|strong",
+    "no deaths|strong"
+   ],
+   "MCB|16": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong",
+    "too flat|weak",
+    "too flat|strong",
+    "no deaths|strong"
+   ],
+   "MCB|exact": [
+    "wrong sizes|weak",
+    "wrong sizes|strong",
+    "wrong place|weak",
+    "wrong place|strong",
+    "wrong cells|weak",
+    "wrong cells|strong",
+    "no deaths|strong"
+   ]
+  }
+ },
+ "os p95": {
+  "judgeable": false,
+  "set": [],
+  "covers": {
+   "AP|exact": [
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "BRIER|exact": [
+    "too often",
+    "too large",
+    "wrong sizes",
+    "wrong place",
+    "wrong cells",
+    "no deaths"
+   ],
+   "COUNT-A|128": [
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT-A|16": [
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT-A|exact": [
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT-Q|128": [
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT-Q|16": [
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT-Q|exact": [
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|128": [
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|16": [
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "COUNT|exact": [
+    "too often",
+    "too small",
+    "too large",
+    "no deaths"
+   ],
+   "CRPS|128": [
+    "wrong sizes"
+   ],
+   "CRPS|16": []
+  },
+  "uncovered": [
+   "too flat",
+   "too rare"
+  ],
+  "out": {
+   "AP|128": [
+    "too often|strong"
+   ],
+   "AP|16": [
+    "too often|strong",
+    "too large|strong"
+   ],
+   "BRIER|128": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong",
+    "no deaths|strong"
+   ],
+   "BRIER|16": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong",
+    "no deaths|strong"
+   ],
+   "MCB|128": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong",
+    "wrong sizes|weak",
+    "wrong sizes|strong",
+    "wrong place|weak",
+    "wrong place|strong",
+    "wrong cells|weak",
+    "wrong cells|strong",
+    "too flat|weak",
+    "too flat|strong",
+    "no deaths|strong"
+   ],
+   "MCB|16": [
+    "too rare|weak",
+    "too rare|strong",
+    "too small|weak",
+    "too small|strong",
+    "too flat|weak",
+    "too flat|strong",
+    "no deaths|strong"
+   ],
+   "MCB|exact": [
+    "too small|weak",
+    "too small|strong",
+    "wrong sizes|weak",
+    "wrong sizes|strong",
+    "wrong place|weak",
+    "wrong place|strong",
+    "wrong cells|weak",
+    "wrong cells|strong",
+    "no deaths|strong"
+   ]
+  }
+ }
+}
