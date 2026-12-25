@@ -1,0 +1,20 @@
+comparisons: 96. wins against delivered | against soft | limits broken (of 36)
+anchored_raw     80 |  87 | 14
+hurdle_raw       76 |  83 | 13
+anchored_pw      89 |  96 | 17
+hurdle_pw        93 |  96 | 17
+anchored_fit     90 |  96 |  9
+hurdle_fit       92 |  96 | 12
+soft              6 |   0 | 36
+body             84 |  90 | 17
+last_36_months   49 |  61 |  2
+
+anchored_raw breaks: A sb m1 cells 168%; A sb m36 deaths 18%; A ns m18 cells 66%; A ns m18 deaths 48%; A ns m36 cells 55%; A ns m36 deaths 48%; A os m1 cells 162%; A os m1 deaths 238%; B sb m1 cells 151%; B sb m1 deaths 27%; B sb m18 deaths 38%; B sb m36 deaths 38%; B os m1 cells 169%; B os m36 deaths 15%
+hurdle_raw breaks: A sb m1 cells 168%; A sb m1 deaths 260%; A sb m18 deaths 246%; A ns m18 cells 66%; A ns m36 cells 55%; A os m1 cells 162%; A os m1 deaths 2209%; A os m18 deaths 2276%; A os m36 deaths 1174%; B sb m1 cells 151%; B os m1 cells 169%; B os m1 deaths 561%; B os m18 deaths 537%
+anchored_pw breaks: A sb m36 deaths 18%; A ns m1 cells 55%; A ns m18 cells 37%; A ns m18 deaths 48%; A ns m36 cells 31%; A ns m36 deaths 48%; A os m1 deaths 237%; A os m18 cells 65%; A os m36 cells 54%; B sb m1 deaths 27%; B sb m18 deaths 38%; B sb m36 deaths 38%; B ns m1 cells 54%; B ns m18 cells 40%; B ns m36 cells 49%; B os m36 cells 66%; B os m36 deaths 15%
+hurdle_pw breaks: A sb m36 deaths 38%; A ns m1 cells 55%; A ns m18 cells 37%; A ns m36 cells 31%; A os m1 deaths 1123%; A os m18 cells 65%; A os m18 deaths 1150%; A os m36 cells 54%; A os m36 deaths 593%; B sb m18 deaths 34%; B sb m36 deaths 33%; B ns m1 cells 54%; B ns m18 cells 40%; B ns m36 cells 49%; B os m1 deaths 304%; B os m18 deaths 277%; B os m36 cells 66%
+anchored_fit breaks: A sb m36 deaths 18%; A ns m18 deaths 49%; A ns m36 cells 66%; A ns m36 deaths 48%; A os m1 deaths 237%; B sb m1 deaths 27%; B sb m18 deaths 38%; B sb m36 deaths 38%; B os m36 deaths 15%
+hurdle_fit breaks: A sb m18 deaths 209%; A ns m36 cells 66%; A os m1 deaths 835%; A os m18 deaths 1202%; A os m36 deaths 982%; B sb m18 deaths 35%; B sb m36 deaths 44%; B ns m1 deaths 244%; B ns m18 deaths 241%; B ns m36 deaths 484%; B os m1 deaths 323%; B os m18 deaths 413%
+soft breaks: A sb m1 cells 49%; A sb m1 deaths 43%; A sb m18 cells 39%; A sb m18 deaths 33%; A sb m36 cells 37%; A sb m36 deaths 9%; A ns m1 cells 14%; A ns m1 deaths 17%; A ns m18 cells 8%; A ns m18 deaths 10%; A ns m36 cells 7%; A ns m36 deaths 10%; A os m1 cells 18%; A os m1 deaths 31%; A os m18 cells 9%; A os m18 deaths 18%; A os m36 cells 8%; A os m36 deaths 10%; B sb m1 cells 43%; B sb m1 deaths 12%; B sb m18 cells 40%; B sb m18 deaths 16%; B sb m36 cells 34%; B sb m36 deaths 16%; B ns m1 cells 19%; B ns m1 deaths 27%; B ns m18 cells 13%; B ns m18 deaths 16%; B ns m36 cells 16%; B ns m36 deaths 20%; B os m1 cells 22%; B os m1 deaths 27%; B os m18 cells 14%; B os m18 deaths 14%; B os m36 cells 13%; B os m36 deaths 3%
+body breaks: A sb m36 deaths 18%; A ns m1 cells 46%; A ns m18 cells 35%; A ns m18 deaths 48%; A ns m36 cells 29%; A ns m36 deaths 48%; A os m1 deaths 237%; A os m36 cells 58%; B sb m1 deaths 27%; B sb m18 deaths 38%; B sb m36 deaths 38%; B ns m1 cells 50%; B ns m18 cells 38%; B ns m36 cells 47%; B os m18 cells 55%; B os m36 cells 50%; B os m36 deaths 15%
+last_36_months breaks: A sb m36 deaths 42%; B os m36 deaths 14%
