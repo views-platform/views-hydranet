@@ -74,8 +74,8 @@ Nothing above is removed. Where it is wrong or too strong, it is said here.
   deaths in the last 36 months is 188 to 1,111% of the deaths recorded there, and over cells with recent deaths 21 to 130%; the `base36` gate expects
   138 to 300% of the recorded cells with deaths in the first group and 65 to 93% in the second.
 
-**Point 5 was too mild.** At the 95th-percentile level the anchored ways are worse than `delivered` in the mean Brier score in most cases of run A
-(sb, ns and os at months 1, 18 and 36: 8 of 9 for `anchored_base36`), and better only for sb in run B. That level was found not judgeable in the
+**Point 5 was too mild.** At the 95th-percentile level the anchored ways are worse than `delivered` in the mean Brier score in all 9 cases of run A
+(sb, ns and os at months 1, 18 and 36, `anchored_base36`) and in 6 of 9 in run B; they are better only for sb in run B. That level was found not judgeable in the
 exam of the measures, so this is recorded, not used.
 
 **A comparison that was not in the plan** (same gate, odds halved; only the sizes differ): at the 80th-percentile level for sb and ns the plain
