@@ -13,6 +13,11 @@ shape. Three arms, same data, same training:
 Written down before running: softplus_nb gives well under half the recorded deaths where last month had 100
 or more, and its 36-month forecast (each month's draw fed back) falls far below the truth; exp_nb does
 neither and does not explode. softplus_poisson tells whether the loss or the link is the cause.
+
+Changed after the markov session's review (2026-12-25): the 36-month totals were first compared with the one
+realised world, which is itself very noisy. They are now compared with the exact expected total given the
+last training month, E[total at t] = 0.95^t * total(0) + 0.01 * cells * (1 - 0.95^t) / 0.05, from 64
+trajectories, and the realised world and 64 continuations of the true process are shown beside them.
 """
 
 import sys
@@ -23,6 +28,7 @@ import torch
 EDGES = np.array([0.5, 9.5, 99.5, 999.5])
 NAMES = ("0", "1-9", "10-99", "100-999", "1000+")
 CELLS, MONTHS, SHAPE = 40_000, 48, 2.0
+TRAJECTORIES, SHOWN = 64, (1, 6, 12, 18, 24, 36)
 
 
 def world(rng):
@@ -72,6 +78,15 @@ def train(link, kind, before, after, seed):
     return net
 
 
+def against(totals, expected):
+    """[months, trajectories] totals as text: mean over trajectories and the 5th to 95th percentile of single ones."""
+    out = []
+    for t in SHOWN:
+        one = 100 * totals[t - 1] / expected[t - 1]
+        out.append(f"month {t}: {one.mean():.0f}% ({np.percentile(one, 5):.0f}-{np.percentile(one, 95):.0f})")
+    return ", ".join(out)
+
+
 def main(seed=0):
     rng = np.random.default_rng(seed)
     y = world(rng)
@@ -79,6 +94,15 @@ def main(seed=0):
     before = torch.tensor(fit[:-1].ravel(), dtype=torch.float32)
     after = torch.tensor(fit[1:].ravel(), dtype=torch.float32)
     print(f"seed {seed}. training pairs with 100 or more deaths last month: {(fit[:-1] >= 100).sum()} of {before.numel()}")
+    months = np.arange(1, 37)
+    expected = 0.95**months * fit[-1].sum() + 0.01 * CELLS * (1 - 0.95**months) / 0.05
+    realised = ", ".join(f"month {t}: {100 * test[t - 1].sum() / expected[t - 1]:.0f}%" for t in SHOWN)
+    print(f"the realised world, total in % of the exact expected total: {realised}")
+    state, truth = np.tile(fit[-1], TRAJECTORIES), []
+    for _ in range(36):
+        state = rng.poisson(rng.gamma(SHAPE, (0.01 + 0.95 * state) / SHAPE))
+        truth.append(state.reshape(TRAJECTORIES, CELLS).sum(1))
+    print(f"64 continuations of the true process, same measure, mean (5th-95th percentile of single ones): {against(np.array(truth), expected)}")
     for link, kind in (("softplus", "nb"), ("softplus", "poisson"), ("exp", "nb")):
         net = train(link, kind, before, after, seed)
         with torch.no_grad():
@@ -89,23 +113,22 @@ def main(seed=0):
                 f"{n}: {100 * mean[group == g].sum() / nxt[group == g].sum():.0f}%"
                 for g, n in enumerate(NAMES) if (group == g).any() and nxt[group == g].sum() > 0
             )  # fmt: skip
-            state = torch.tensor(fit[-1], dtype=torch.float32)
+            state = torch.tensor(np.tile(fit[-1], TRAJECTORIES), dtype=torch.float32)
             draw = torch.Generator().manual_seed(seed + 1)
             totals, largest = [], 0.0
             for t in range(36):
-                m, s = net(state)
+                m, sh = net(state)
                 if kind == "poisson":
                     state = torch.poisson(m, generator=draw)
                 else:
-                    state = torch.poisson(torch._standard_gamma(s, generator=draw) * m / s, generator=draw)
-                totals.append(float(state.sum()))
+                    state = torch.poisson(torch._standard_gamma(sh, generator=draw) * m / sh, generator=draw)
+                totals.append(state.reshape(TRAJECTORIES, CELLS).sum(1).numpy())
                 largest = max(largest, float(state.max()))
-        want = test.sum(1)
-        roll = ", ".join(f"month {t}: {100 * totals[t - 1] / want[t - 1]:.0f}%" for t in (1, 6, 12, 18, 24, 36))
+        roll = against(np.array(totals), expected)
         print(f"\n{link}_{kind}")
         print(f"  one month ahead, mean in % of recorded deaths, by deaths last month: {one}")
         print(f"  largest mean given: {mean.max():.0f} (largest recorded count: {test.max():.0f})")
-        print(f"  36 months, draws fed back, total deaths in % of the truth: {roll}")
+        print(f"  36 months, draws fed back, total in % of the exact expected total: {roll}")
         print(f"  largest draw in the 36 months: {largest:.0f}")
 
 

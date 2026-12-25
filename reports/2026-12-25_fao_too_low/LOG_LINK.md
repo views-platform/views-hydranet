@@ -274,20 +274,34 @@ with a lognormal size. A small network (one input $\log(1+Y_{t-1})$, two hidden 
 three arms. Written down before running: the softplus arm with the negative binomial loss gives well under half of recorded deaths
 where last month had 100 or more, and its 36-month forecast falls far below the truth; the log-link arm does neither and does not explode.
 
-**Simulated**, mean in % of recorded deaths one month ahead, and total deaths in % of the truth with draws fed back (range over months 1, 6, 12, 18, 24, 36):
+**Simulated**, one month ahead: mean in % of recorded deaths, three seeds:
 
-| arm | last month 100–999 | last month 1,000+ | largest mean / largest recorded | 36 months, total | largest draw |
-|---|---|---|---|---|---|
-| softplus, negative binomial (today) | 28, 30, 36 | 7, 6, 6 | 155/6,795; 133/8,737; 242/22,371 | 38–73; 30–84; 25–105 | 328; 1,142; 715 |
-| softplus, Poisson loss | 106, 127, 133 | 55, 66, 53 | 1,489; 1,949; 2,699 | 112–417; 102–627; 101–727 | 1,099; 1,926; 1,982 |
-| log link, negative binomial | 89, 103, 107 | 94, 101, 105 | 5,339/6,795; 7,095/8,737; 18,718/22,371 | 66–136; 96–191; 106–256 | 4,820; 10,109; 12,965 |
+| arm | last month 100–999 | last month 1,000+ | largest mean / largest recorded |
+|---|---|---|---|
+| softplus, negative binomial (today) | 28, 30, 36 | 7, 6, 6 | 155/6,795; 133/8,737; 242/22,371 |
+| softplus, Poisson loss | 106, 127, 133 | 55, 66, 53 | 1,489; 1,949; 2,699 |
+| log link, negative binomial | 89, 103, 107 | 94, 101, 105 | 5,339/6,795; 7,095/8,737; 18,718/22,371 |
 
-- The prediction held for the softplus arm and for the log-link arm one month ahead, in all three seeds.
-- The log-link arm did not explode, but its 36-month total is up to 2.6 times the truth. That is Proposition 4, case 2, at $\rho = 0.95$.
-- Changing only the loss (softplus with Poisson) repairs part of the mean and overshoots the 36-month total by up to 7 times.
-  In this simulation the link is sufficient and the loss alone is not.
-- Limits: one input, no recurrent state, no neighbours, no gate, no batch normalisation, a true process that is exactly linear. It shows that the
-  mechanism of section 3 exists and has the measured shape. It does not show what HydraNet will do.
+**Simulated**, 36 months with draws fed back: mean total over 64 trajectories in % of the exact expected total
+$E[\text{total}_t] = 0.95^{t}\,\text{total}_0 + 0.01\,N\,(1-0.95^{t})/0.05$, at months 1 / 6 / 12 / 18 / 24 / 36 (`link_simulation.txt`):
+
+| arm | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|
+| softplus, negative binomial (today) | 48 / 36 / 36 / 38 / 43 / 51 | 29 / 21 / 22 / 25 / 29 / 37 | 41 / 31 / 34 / 39 / 44 / 56 |
+| softplus, Poisson loss | 96 / 127 / 160 / 189 / 217 / 263 | 80 / 122 / 162 / 197 / 232 / 303 | 94 / 155 / 218 / 277 / 336 / 453 |
+| log link, negative binomial | 95 / 72 / 59 / 53 / 47 / 53 | 94 / 73 / 68 / 60 / 60 / 62 | 104 / 119 / 117 / 127 / 121 / 125 |
+| the one realised world | 86 / 86 / 72 / 100 / 98 / 65 | 78 / 70 / 63 / 48 / 48 / 46 | 93 / 113 / 113 / 48 / 45 / 57 |
+
+- The prediction held one month ahead for the softplus arm and for the log-link arm, in all three seeds.
+- With draws fed back, the log-link arm starts at 94–104% and ends between 47% and 127% of the expected total; today's arm starts at 29–48% and ends at 37–56%.
+  It neither explodes nor keeps the level exactly: a small error in the learned ratio compounds in either direction (Proposition 4).
+- **Withdrawn:** the first version of this section compared the totals with the one realised world and read "up to 2.6 times the truth" as an overshoot.
+  The realised world is itself 45–113% of the expected total, and single continuations of the true process range from about 35% to 350%. That reading was noise (markov review).
+- Changing only the loss (softplus with Poisson) repairs part of the mean and then grows to 2.6 to 4.5 times the expected total in every seed.
+  In this simulation the link is sufficient at month 1 and the loss alone is not.
+- Limits: one input, no recurrent state, no neighbours, no gate, no batch normalisation, and a true process that only knows last month with a ratio of 0.95.
+  The record has a one-month ratio near 0.75 with the rest carried by the history (section 3.1). So the 36-month rows say little about HydraNet (baseline review).
+  The simulation shows that the mechanism of section 3 exists and has the measured shape at month 1.
 
 ## 7. Pseudocode
 
