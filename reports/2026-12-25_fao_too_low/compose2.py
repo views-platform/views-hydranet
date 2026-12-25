@@ -4,8 +4,11 @@
 
 `<rule>` is the model's own `forecast_composition`: `soft_gate` or `threshold_gate:<threshold>`; it defines the
 `delivered` arm. `<levels.json>`: {"lr_sb_best": {"any": 1, "p50": ...}, ...}. Without gate fits the `_fit` arms
-are left out. The arms and columns are those of compose.py; see there. One difference: the sizes are worked
-out for every cell, with no smallest chance.
+are left out. The arms and columns are those of compose.py; see there. Differences:
+- the sizes are worked out for every cell, with no smallest chance;
+- the recorded body is floored as the package floors it before drawing (`bodies.NB.as_drawn`);
+- two more gates: base36 and base12, one shift of all log-odds so that the expected number of cells equals the
+  average number recorded per month in the last 36 / 12 known months. The plain hurdle is not scored for them.
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.optimize import brentq
 from scipy.special import expit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -28,6 +32,7 @@ from score_run import FIRST_MONTH, TARGETS, Recorded  # noqa: E402
 STEPS = (1, 6, 12, 18, 24, 36)
 DRAWS = 16
 POS_WEIGHT = 2.0
+PLAIN = ("raw", "pw", "fit")  # gates for which the plain hurdle is scored too
 PARTS = {
     "nb": ("log_mu", "log_theta"),
     "mixture_nb": ("logit_w", "log_mu1", "log_theta1", "log_mu2", "log_theta2"),
@@ -49,6 +54,8 @@ class Record:
 
     def load(self, origin: int) -> dict[str, np.ndarray]:
         """Every saved array as [trajectory, month, type, cell], float16."""
+        if len(list(self.folder.glob(f"origin{origin}_t*.npz"))) != DRAWS:
+            raise ValueError(f"origin {origin}: expected {DRAWS} trajectories")
         out = {n: [] for n in ("logit_gate", *PARTS[self.kind])}
         for t in range(DRAWS):
             with np.load(self.folder / f"origin{origin}_t{t}.npz") as f:
@@ -59,9 +66,11 @@ class Record:
     def body(self, saved, h: int, k: int):
         x = {n: saved[n][:, h, k].astype(np.float64) for n in PARTS[self.kind]}
         if self.kind == "nb":
-            return NB(x["log_mu"], x["log_theta"])
+            return NB.as_drawn(x["log_mu"], x["log_theta"])
         return Mixture(
-            x["logit_w"], NB(x["log_mu1"], x["log_theta1"]), NB(x["log_mu2"], x["log_theta2"])
+            x["logit_w"],
+            NB.as_drawn(x["log_mu1"], x["log_theta1"]),
+            NB.as_drawn(x["log_mu2"], x["log_theta2"]),
         )
 
 
@@ -69,9 +78,26 @@ def scaled_gate(logit, coef, centre):
     return expit(logit + coef[0] + coef[1] * (logit - centre))
 
 
+def matched(z, wanted):
+    """The one shift of all log-odds with which the expected number of cells is `wanted`."""
+    return expit(z + brentq(lambda a: expit(z + a).sum() - wanted, -40, 40))
+
+
+def threshold_of(rule: str) -> float:
+    """0 for soft_gate, the threshold for threshold_gate:<threshold>; anything else is refused."""
+    kind, _, value = rule.partition(":")
+    if kind == "soft_gate" and not value:
+        return 0.0
+    if kind == "threshold_gate" and value and 0 < float(value) < 1:
+        return float(value)
+    raise ValueError(
+        f"rule must be soft_gate or threshold_gate:<threshold between 0 and 1>, got {rule!r}"
+    )
+
+
 def one_origin(args):
     folder, deaths, levels, rule, fits, origin = args
-    record, limit = Record(folder), float(rule.partition(":")[2] or 0)
+    record, limit = Record(folder), threshold_of(rule)
     last = origin + FIRST_MONTH
     recorded = Recorded(deaths, last - 35)
     saved, rows = record.load(origin), []
@@ -85,7 +111,13 @@ def one_origin(args):
             p_t = expit(saved["logit_gate"][:, h, k].astype(np.float64))
             mean_gate = p_t.mean(0)
             z = np.log(mean_gate) - np.log1p(-mean_gate)
-            gates = {"raw": mean_gate, "pw": expit(z - np.log(POS_WEIGHT))}
+            was = past > 0  # cells with deaths in each of the last 36 known months
+            gates = {
+                "raw": mean_gate,
+                "pw": expit(z - np.log(POS_WEIGHT)),
+                "base36": matched(z, was.sum(1).mean()),
+                "base12": matched(z, was[-12:].sum(1).mean()),
+            }
             if fits:
                 f = fits[target]
                 gates["fit"] = scaled_gate(z, np.array(f["gate"][h]), f["centres"][0])
@@ -110,11 +142,12 @@ def one_origin(args):
                     "last_36_months": (past >= level).mean(0),
                 }
                 for g, c in gates.items():
-                    said[f"hurdle_{g}"] = c * cut
                     reach = sizes[g].given(level).mean(0)
                     said[f"anchored_{g}"] = c * reach
                     put(f"anchored_{g}", **{f"body_exp_{name}": reach[hit].sum()})
-                    put(f"hurdle_{g}", **{f"body_exp_{name}": cut[hit].sum()})
+                    if g in PLAIN:
+                        said[f"hurdle_{g}"] = c * cut
+                        put(f"hurdle_{g}", **{f"body_exp_{name}": cut[hit].sum()})
                 for arm, c in said.items():
                     put(
                         arm,
@@ -129,8 +162,9 @@ def one_origin(args):
             put("body", exp_total=mu.mean(0).sum())
             put("last_36_months", exp_total=past.mean(0).sum())
             for g, c in gates.items():
-                put(f"hurdle_{g}", exp_total=(c * (mu / q).mean(0)).sum())
                 put(f"anchored_{g}", exp_total=(c * sizes[g].cond_mean()).mean(0).sum())
+                if g in PLAIN:
+                    put(f"hurdle_{g}", exp_total=(c * (mu / q).mean(0)).sum())
             # 16 draws, one per trajectory: the world's deaths and number of cells with deaths per draw
             fire, place, pick, zero = rng.random((4, DRAWS, len(y)))
             made = {}
@@ -140,9 +174,10 @@ def one_origin(args):
             ]
             for g, c in gates.items():
                 on = [np.flatnonzero(fire[t] < c) for t in range(DRAWS)]
-                made[f"hurdle_{g}"] = [
-                    body.take((t, i)).sizes(place[t, i], pick[t, i]) for t, i in enumerate(on)
-                ]
+                if g in PLAIN:
+                    made[f"hurdle_{g}"] = [
+                        body.take((t, i)).sizes(place[t, i], pick[t, i]) for t, i in enumerate(on)
+                    ]
                 full = sizes[g]
                 made[f"anchored_{g}"] = [
                     np.where(
@@ -172,9 +207,7 @@ def one_origin(args):
 
 
 def main(folder, deaths, levels, rule, fits, out, workers="1"):
-    kind = rule.partition(":")[0]
-    if kind not in ("soft_gate", "threshold_gate") or (kind == "threshold_gate") != (":" in rule):
-        sys.exit(f"rule must be soft_gate or threshold_gate:<threshold>, got {rule!r}")
+    threshold_of(rule)
     levels = json.load(open(levels))
     fits = None if fits == "-" else json.load(open(fits))
     jobs = [(folder, deaths, levels, rule, fits, o) for o in Record(folder).origins]
@@ -182,6 +215,11 @@ def main(folder, deaths, levels, rule, fits, out, workers="1"):
     with ProcessPoolExecutor(int(workers)) as pool:
         for part in pool.map(one_origin, jobs):
             rows += part
+            bad = pd.DataFrame(part).filter(regex="^(exp|brier|body_exp)_").isna()
+            if bad.any().any():
+                raise ValueError(
+                    f"origin {part[0]['origin']}: a score has no value: {list(bad.columns[bad.any()])[:5]}"
+                )
             print("origin", part[0]["origin"], flush=True)
             pd.DataFrame(rows).to_csv(out, index=False)
 

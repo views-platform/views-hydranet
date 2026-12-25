@@ -17,6 +17,12 @@ from scipy.special import betainc, expit
 from scipy.stats import nbinom
 
 
+# views_hydranet never uses a mean or a shape below this: both are raised to it when a body is drawn
+# and when it is scored (`nb_core._clamp`, v0.3.1). `NB.as_drawn` builds a body from saved values that
+# way. A body rescaled here (`scaled`, `anchor`) is not floored again: it is no longer the package's.
+LOG_FLOOR = np.log(1e-6)
+
+
 def _log_positive(log_mu, log_theta):
     """log P(X > 0) of a negative binomial, exact also when that chance is tiny."""
     theta = np.exp(log_theta)
@@ -30,9 +36,19 @@ class NB:
         self.log_mu = np.asarray(log_mu, np.float64)
         self.log_theta = np.asarray(log_theta, np.float64)
 
+    @classmethod
+    def as_drawn(cls, log_mu, log_theta):
+        """The body the package draws from when the network said these values: both floored."""
+        return cls(
+            np.maximum(np.asarray(log_mu, np.float64), LOG_FLOOR),
+            np.maximum(np.asarray(log_theta, np.float64), LOG_FLOOR),
+        )
+
     def reach(self, k):
         """`k` is one level, or one level per cell."""
         k = np.asarray(k, np.float64)
+        if (k < 1).any():
+            raise ValueError("a level is a number of deaths from 1 up")
         any_deaths = np.exp(_log_positive(self.log_mu, self.log_theta))
         if (k <= 1).all():
             return any_deaths

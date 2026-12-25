@@ -7,18 +7,19 @@ Nothing in the package or in the forecast changes: the script reads the inputs o
     cd <views-models>/models/<model>        # trained model in artifacts/, data downloaded
     RECORD_OUT=/workspace/record WANDB_MODE=offline <venv>/bin/python \
         <path>/record_forecast2.py -r validation -e -sa
-    <venv>/bin/python <path>/record_forecast2.py --check /workspace/record <draws folder> <rule>
+    <venv>/bin/python <path>/record_forecast2.py --check /workspace/record <draws folder>
 
-`<rule>` is the model's `forecast_composition`: `soft_gate`, or `threshold_gate:<threshold>`.
-
-Files: `cells.npz` (priogrid_id, row and column in the grid), `body.txt` (`nb` or `mixture_nb`), and
+Files: `cells.npz` (priogrid_id, row and column in the grid), `model.json` (the body, the rule that combines
+gate and body, its threshold, the gate loss's weight on events: read from the running model, not typed), and
 `origin<o>_t<k>.npz`, one per trajectory, with [month, type, cell] float16 arrays:
   nb          logit_gate, log_mu, log_theta
   mixture_nb  logit_gate, logit_w, log_mu1, log_theta1, log_mu2, log_theta2
-`--check` must pass before the pod is shut down.
+`--check` must pass before the pod is shut down. `<draws folder>` holds `origin_*/lr_*_best/` and
+`origin_*/by_*_best/`, each with identifiers.npz and y_pred.npy.
 """
 
 import glob
+import json
 import os
 import re
 import runpy
@@ -32,18 +33,16 @@ GRID_H = 360
 WHERE = re.compile(r"^forecast, origin (\d+), pass (\d+), trajectory (\d+), month (\d+)$")
 # channel order per type, as views_hydranet's families activate them; True = a share, kept as logit
 BODIES = {
-    2: ("nb", (("log_mu", False), ("log_theta", False))),
-    5: (
-        "mixture_nb",
-        (
-            ("logit_w", True),
-            ("log_mu1", False),
-            ("log_theta1", False),
-            ("log_mu2", False),
-            ("log_theta2", False),
-        ),
+    "nb": (("log_mu", False), ("log_theta", False)),
+    "mixture_nb": (
+        ("logit_w", True),
+        ("log_mu1", False),
+        ("log_theta1", False),
+        ("log_mu2", False),
+        ("log_theta2", False),
     ),
 }
+RULES = ("soft_gate", "threshold_gate")
 
 
 def land_cells(parquet):
@@ -57,31 +56,38 @@ def land_cells(parquet):
 
 
 class Recorder:
-    def __init__(self, out, h, w, months, trajectories_per_pass):
+    def __init__(self, out, h, w, months, trajectories_per_pass, model: dict):
+        """`model`: body, composition, gate_threshold and whatever else should be kept with the record."""
+        if model.get("body") not in BODIES:
+            raise RuntimeError(
+                f"body {model.get('body')!r}: only {sorted(BODIES)} can be recorded"
+            )
+        if model.get("composition") not in RULES:
+            raise RuntimeError(
+                f"composition {model.get('composition')!r}: only {RULES} can be recorded"
+            )
+        if (model["composition"] == "threshold_gate") != (model.get("gate_threshold") is not None):
+            raise RuntimeError("a threshold goes with threshold_gate, and only with it")
         self.out, self.h, self.w = Path(out), h, w
         self.months, self.per_pass = months, trajectories_per_pass
-        self.now, self.open, self.body = None, None, None
+        self.parts = BODIES[model["body"]]
+        self.now, self.open = None, None
+        self.out.mkdir(parents=True, exist_ok=True)
+        (self.out / "model.json").write_text(json.dumps(model, indent=1))
 
     def add(self, context, reg, gate):
         """`reg` [1, parameters * types, H, W], the parameters of one type after the other;
-        `gate` [1, >= types, H, W]."""
+        `gate` [1, >= types, H, W], gate j belongs to type j."""
         found = WHERE.match(context)
         if found is None:
             raise RuntimeError(f"unknown forecast label: {context!r}")
         origin, pass_, k, month = map(int, found.groups())
         key = (origin, pass_ * self.per_pass + k)
-        per_type, rest = divmod(reg.shape[1], len(TYPES))
-        if rest or per_type not in BODIES:
+        per_type = len(self.parts)
+        if reg.shape[1] != per_type * len(TYPES):
             raise RuntimeError(
-                f"{reg.shape[1]} body channels for {len(TYPES)} types: unknown body"
+                f"{reg.shape[1]} body channels, expected {per_type} for each of {len(TYPES)} types"
             )
-        name, parts = BODIES[per_type]
-        if self.body not in (None, name):
-            raise RuntimeError(f"the body changed from {self.body} to {name}")
-        if self.body is None:
-            self.out.mkdir(parents=True, exist_ok=True)
-            (self.out / "body.txt").write_text(name + "\n")
-            self.body = name
         if month == 1:
             if self.open is not None:
                 raise RuntimeError(f"{self.now} ended before month {self.months}")
@@ -89,7 +95,7 @@ class Recorder:
             self.now = key
             self.open = {
                 n: np.full(shape, np.nan, np.float16)
-                for n in ("logit_gate", *(p for p, _ in parts))
+                for n in ("logit_gate", *(p for p, _ in self.parts))
             }
         if key != self.now:
             raise RuntimeError(f"month {month} of {key} arrived inside {self.now}")
@@ -97,7 +103,7 @@ class Recorder:
         g = gate[0][: len(TYPES), self.h, self.w].astype(np.float64)
         with np.errstate(divide="ignore"):  # exactly 0 or 1 is kept as an infinity
             self.open["logit_gate"][month - 1] = np.log(g) - np.log1p(-g)
-            for j, (part, share) in enumerate(parts):
+            for j, (part, share) in enumerate(self.parts):
                 x = reg[j::per_type]
                 self.open[part][month - 1] = np.log(x) - np.log1p(-x) if share else np.log(x)
         if month == self.months:
@@ -114,8 +120,11 @@ def chance_of_a_draw_above_zero(saved, body, v):
     """P(body draw > 0) [month, cell] of one type, from one trajectory's saved parameters."""
 
     def positive(log_mu, log_theta):
-        theta = np.exp(log_theta.astype(np.float64))
-        return -np.expm1(-theta * np.log1p(np.exp(log_mu.astype(np.float64)) / theta))
+        floor = np.log(1e-6)  # the package raises both to this before it draws (nb_core._clamp)
+        theta = np.exp(np.maximum(log_theta.astype(np.float64), floor))
+        return -np.expm1(
+            -theta * np.log1p(np.exp(np.maximum(log_mu.astype(np.float64), floor)) / theta)
+        )
 
     if body == "nb":
         return positive(saved["log_mu"][:, v], saved["log_theta"][:, v])
@@ -134,11 +143,11 @@ def body_of(saved, body, v, at):
         return saved[name][:, v][at].astype(np.float64)
 
     if body == "nb":
-        return NB(part("log_mu"), part("log_theta"))
+        return NB.as_drawn(part("log_mu"), part("log_theta"))
     return Mixture(
         part("logit_w"),
-        NB(part("log_mu1"), part("log_theta1")),
-        NB(part("log_mu2"), part("log_theta2")),
+        NB.as_drawn(part("log_mu1"), part("log_theta1")),
+        NB.as_drawn(part("log_mu2"), part("log_theta2")),
     )
 
 
@@ -174,22 +183,49 @@ def sizes_fit(saved, body, v, fired, y, t, c, rng):
     return p, max(others) - likelihood(saved)
 
 
-def check(record, draws, rule):
-    """The record must belong to the draws, trajectory by trajectory and cell by cell.
+def same_gate(saved_logit, delivered):
+    """Number of places where the recorded gate is not the gate the forecast itself wrote out.
 
-    A cell has deaths with chance gate * P(body > 0) under soft_gate, and P(body > 0) where the gate is at
-    or above the threshold under threshold_gate. The number of cells with deaths must be within 6 standard
-    deviations of what the record expects, and the record must explain the cells with deaths better than the
-    same record moved by one cell or by one month. The sizes of the non-zero draws must follow the recorded
-    body (`sizes_fit`). Under threshold_gate, also: no non-zero draw below the threshold."""
-    kind, _, value = rule.partition(":")
-    if kind not in ("soft_gate", "threshold_gate") or (kind == "threshold_gate") != bool(value):
-        raise SystemExit(f"rule must be soft_gate or threshold_gate:<threshold>, got {rule!r}")
-    record = Path(record)
-    cells, body = (
-        np.load(record / "cells.npz")["priogrid_id"],
-        (record / "body.txt").read_text().strip(),
+    The record keeps the log-odds in float16, so they agree to about one part in a thousand."""
+    with np.errstate(divide="ignore"):
+        want = np.log(delivered) - np.log1p(-delivered)
+    far = np.abs(saved_logit - want) > 0.02 + 0.002 * np.abs(want)
+    return int(
+        (far & np.isfinite(want)).sum() + (~np.isfinite(want) & (np.abs(saved_logit) < 12)).sum()
     )
+
+
+def check(record, draws, rule=None):
+    """The record must belong to the draws, trajectory by trajectory, type by type and cell by cell.
+
+    1. The recorded gate equals the gate the forecast wrote out itself (`by_*`), everywhere.
+    2. A cell has deaths with chance gate * P(body > 0) under soft_gate, and P(body > 0) where the gate is at or
+       above the threshold under threshold_gate. The number of cells with deaths must be within 6 standard
+       deviations of what the record expects, and the record must explain the cells with deaths better than the
+       same record moved by one cell or by one month.
+    3. The sizes of the non-zero draws must follow the recorded body (`sizes_fit`).
+    4. Under threshold_gate: no non-zero draw below the threshold.
+    `rule` is only for a record without model.json: `soft_gate` or `threshold_gate:<threshold>`."""
+    record = Path(record)
+    if (record / "model.json").exists():
+        model = json.loads((record / "model.json").read_text())
+        body, kind, limit = model["body"], model["composition"], model.get("gate_threshold")
+        if rule is not None:
+            raise SystemExit("this record names its own rule; do not give one")
+    else:
+        kind, _, value = (rule or "").partition(":")
+        named = record / "body.txt"
+        body = named.read_text().strip() if named.exists() else "nb"
+        limit = float(value) if value else None
+    if (
+        kind not in RULES
+        or (kind == "threshold_gate") != (limit is not None)
+        or body not in BODIES
+    ):
+        raise SystemExit(f"unknown body or rule: {body!r}, {kind!r}, threshold {limit!r}")
+    if limit is not None and not 0 < limit < 1:
+        raise SystemExit(f"threshold {limit!r} is not between 0 and 1")
+    cells = np.load(record / "cells.npz")["priogrid_id"]
     origins = sorted(
         {
             int(re.search(r"origin(\d+)_t", f).group(1))
@@ -204,23 +240,46 @@ def check(record, draws, rule):
         for v, target in enumerate(TYPES):
             ids = np.load(folder / target / "identifiers.npz")
             y = np.load(folder / target / "y_pred.npy", mmap_mode="r")
+            by = folder / target.replace("lr_", "by_")
+            own = np.load(by / "y_pred.npy", mmap_mode="r")
+            other = np.load(by / "identifiers.npz")
+            if not (
+                np.array_equal(other["time"], ids["time"])
+                and np.array_equal(other["unit"], ids["unit"])
+            ):
+                raise SystemExit(
+                    f"{folder}: {target} and its gate output are not in the same order"
+                )
             months, t = np.unique(ids["time"], return_inverse=True)
-            c = np.searchsorted(cells, ids["unit"])
-            if not np.array_equal(cells[c], ids["unit"]):
+            if not np.isin(ids["unit"], cells).all():
                 raise SystemExit(f"{folder}: forecast cells missing from the record")
+            c = np.searchsorted(cells, ids["unit"])
+            if len(list(record.glob(f"origin{origin}_t*.npz"))) != y.shape[1]:
+                raise SystemExit(
+                    f"origin {origin}: the record and the forecast differ in the number of draws"
+                )
             for k in range(y.shape[1]):
                 with np.load(record / f"origin{origin}_t{k}.npz") as f:
                     saved = {n: f[n] for n in f.files}
+                where = f"origin {origin} {target} draw {k}"
+                if saved["logit_gate"].shape[0] != len(months):
+                    raise SystemExit(
+                        f"FAIL {where}: {saved['logit_gate'].shape[0]} recorded months, {len(months)} forecast"
+                    )
+                gate = saved["logit_gate"][:, v].astype(np.float64)
+                wrong = same_gate(gate[t, c], np.asarray(own[:, k], np.float64))
+                if wrong:
+                    raise SystemExit(
+                        f"FAIL {where}: the recorded gate differs from the forecast's own in {wrong} places"
+                    )
                 fired = np.zeros((len(months), len(cells)), bool)
                 fired[t, c] = np.asarray(y[:, k]) > 0
-                where = f"origin {origin} {target} draw {k}"
                 if not fired.any():
                     raise SystemExit(f"FAIL {where}: no cell with deaths")
-                gate = saved["logit_gate"][:, v].astype(np.float64)
                 above = chance_of_a_draw_above_zero(saved, body, v)
                 near = 0
                 if kind == "threshold_gate":
-                    cut = np.log(float(value) / (1 - float(value)))
+                    cut = np.log(limit / (1 - limit))
                     below = int((gate[fired] < cut - 0.01).sum())
                     if below:
                         raise SystemExit(
@@ -251,9 +310,25 @@ def check(record, draws, rule):
                         f"(p = {p_value:.1e}; exchanged parameters lead by {lead:.0f})"
                     )
         print(f"origin {origin}: record and draws agree", flush=True)
+    said = kind if limit is None else f"{kind} {limit}"
     print(
-        f"CHECK PASSED: {body}, {rule}, {len(origins)} origins, {len(months)} months, {y.shape[1]} draws"
+        f"CHECK PASSED: {body}, {said}, {len(origins)} origins, {len(months)} months, {y.shape[1]} draws"
     )
+
+
+def model_of(inference) -> dict:
+    """What the running model is, read from the object that draws the forecast (views-hydranet 0.3.1)."""
+    config = inference.config
+    return {
+        "body": inference._emit_distribution,
+        "trained_body": inference.output_distribution,
+        "composition": inference._composition,
+        "gate_threshold": config.get("gate_threshold"),
+        "pos_weight": config.get("loss_class_pos_weight"),
+        "trajectories_per_pass": inference._trajectories_per_pass,
+        "months": int(config["time_steps"]),
+        "name": config.get("name"),
+    }
 
 
 def install(out, parquet):
@@ -266,8 +341,9 @@ def install(out, parquet):
 
     def draw_month(self, reg, prob, generator, *, context):
         if "recorder" not in state:
+            model = model_of(self)
             state["recorder"] = Recorder(
-                out, h, w, int(self.config["time_steps"]), self._trajectories_per_pass
+                out, h, w, model["months"], model["trajectories_per_pass"], model
             )
         state["recorder"].add(context, reg.detach().cpu().numpy(), prob.detach().cpu().numpy())
         return original(self, reg, prob, generator, context=context)
@@ -277,7 +353,7 @@ def install(out, parquet):
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--check"]:
-        check(*sys.argv[2:5])
+        check(*sys.argv[2:5])  # record, draws, and a rule only for a record without model.json
     else:
         run_type = sys.argv[sys.argv.index("-r") + 1]
         install(os.environ["RECORD_OUT"], f"data/raw/{run_type}_datafactory_df.parquet")

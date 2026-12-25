@@ -151,3 +151,57 @@ def test_anchor_holds_over_many_random_bodies():
         wanted = 1 + np.exp(rng.normal(0, 3, n))
         got = body.scaled(anchor(body, wanted)).cond_mean()
         assert got == pytest.approx(wanted, rel=1e-6)
+
+
+def test_as_drawn_floors_mean_and_shape_like_the_package():
+    """views_hydranet draws mu = 10, theta = 1e-8 as theta = 1e-6: P(X > 0) is then 1.6e-5, not 2.1e-7."""
+    body = NB.as_drawn(np.log([10.0, 1e-9]), np.log([1e-8, 0.5]))
+    assert body.reach(1)[0] == pytest.approx(1 - (1e-6 / (1e-6 + 10)) ** 1e-6, rel=1e-9)
+    assert body.mean()[1] == pytest.approx(1e-6)
+    assert make(10.0, 1e-8).reach(1)[0] == pytest.approx(
+        2.07e-7, rel=1e-2
+    )  # unfloored, for contrast
+
+
+def test_levels_between_whole_numbers_count_from_the_next_whole_number():
+    body, p = make(2.5, 0.05), pmf(2.5, 0.05)
+    assert body.reach(2.5)[0] == pytest.approx(p[3:].sum(), rel=1e-6)
+    assert body.given(8.4)[0] == pytest.approx(p[9:].sum() / p[1:].sum(), rel=1e-6)
+    assert body.given(2)[0] == pytest.approx(p[2:].sum() / p[1:].sum(), rel=1e-6)
+
+
+def test_a_level_below_one_is_refused():
+    with pytest.raises(ValueError):
+        make(2.5, 1.0).reach(0)
+
+
+def test_take_picks_the_same_cells_of_every_part():
+    rng = np.random.default_rng(2)
+    nb = NB(rng.normal(0, 2, (4, 6)), rng.normal(-3, 2, (4, 6)))
+    mix = Mixture(
+        rng.normal(0, 2, (4, 6)),
+        NB(rng.normal(-1, 2, (4, 6)), rng.normal(-3, 2, (4, 6))),
+        NB(rng.normal(2, 2, (4, 6)), rng.normal(-3, 2, (4, 6))),
+    )
+    where = (2, np.array([0, 3, 5]))
+    for body in (nb, mix):
+        for level in (1, 3, 40):
+            assert body.take(where).reach(level) == pytest.approx(
+                body.reach(level)[where], rel=1e-12
+            )
+        assert body.take(where).mean() == pytest.approx(body.mean()[where], rel=1e-12)
+
+
+def test_a_size_is_never_zero_even_at_the_very_end_of_the_uniform():
+    assert make(2.5, 0.05).sizes(np.array([1 - 2**-53]))[0] == 1
+
+
+def test_anchor_refuses_if_any_cell_wants_a_mean_of_one_or_less():
+    body = NB(np.log([1.0, 1.0]), np.log([1.0, 1.0]))
+    with pytest.raises(ValueError):
+        anchor(body, np.array([1.0, 2.0]))
+
+
+def test_anchored_with_a_wanted_mean_of_exactly_one_is_size_one():
+    a = Anchored(make(0.2, 0.01), np.array([1.0]))
+    assert a.cond_mean()[0] == 1 and a.given(2)[0] == 0
