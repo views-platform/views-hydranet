@@ -123,7 +123,7 @@ def test_a_mean_that_is_not_finite_gives_a_loss_that_is_not_finite_and_stops_the
         fam.sample(params, 4, torch.Generator().manual_seed(0))
 
 
-# ── added after the independent audit of 2026-12-25: each was a change to the code that no test saw ──
+# ── added after the audit of 2026-12-25: each was a change to the code that no test saw ──
 
 
 def test_a_very_small_raw_value_is_not_raised_to_a_lower_limit():
