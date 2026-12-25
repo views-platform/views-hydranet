@@ -43,6 +43,8 @@ BODIES = {
     ),
 }
 RULES = ("soft_gate", "threshold_gate")
+# a family whose activated parameters are another family's: recorded and checked as that one (#860)
+SAME_PARAMETERS = {"exp_nb": "nb"}
 
 
 def land_cells(parquet):
@@ -318,9 +320,10 @@ def check(record, draws, rule=None):
 
 def model_of(inference) -> dict:
     """What the running model is, read from the object that draws the forecast (views-hydranet 0.3.1)."""
-    config = inference.config
+    config, family = inference.config, inference._emit_distribution
     return {
-        "body": inference._emit_distribution,
+        "body": SAME_PARAMETERS.get(family, family),
+        "family": family,
         "trained_body": inference.output_distribution,
         "composition": inference._composition,
         "gate_threshold": config.get("gate_threshold"),

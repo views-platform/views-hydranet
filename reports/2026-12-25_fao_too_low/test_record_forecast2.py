@@ -512,3 +512,23 @@ def test_install_hands_row_and_column_to_the_recorder_in_that_order(tmp_path, mo
     with np.load(tmp_path / "rec/origin1_t0.npz") as f:
         assert np.exp(f["log_mu"][0, 0].astype(float)) == pytest.approx([1.0, 7.0], rel=2e-3)
     assert json.loads((tmp_path / "rec/model.json").read_text())["composition"] == "soft_gate"
+
+
+def test_the_log_link_negative_binomial_is_recorded_as_a_negative_binomial_and_keeps_its_name():
+    """Its activated parameters are a mean and a shape, as the negative binomial's (#860)."""
+
+    class Running:
+        _emit_distribution = "exp_nb"
+        output_distribution = "exp_nb"
+        _composition = "threshold_gate"
+        _trajectories_per_pass = 4
+        config = {"gate_threshold": 0.2, "loss_class_pos_weight": 2.0, "time_steps": 36}
+
+    model = new.model_of(Running())
+    assert (model["body"], model["family"], model["trained_body"]) == ("nb", "exp_nb", "exp_nb")
+    assert model["body"] in new.BODIES
+
+    Running._emit_distribution = "mixture_nb"
+    assert new.model_of(Running())["body"] == "mixture_nb"
+    Running._emit_distribution = "lognormal"
+    assert new.model_of(Running())["body"] == "lognormal"  # still refused by Recorder
