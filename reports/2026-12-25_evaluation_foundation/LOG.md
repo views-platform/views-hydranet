@@ -27,3 +27,5 @@
 - Strength of shared luck chosen by the rule of section 6: sb 0.02, ns 0.05, os 0.1.
 - **FREEZE:** the commit that adds this line. Nothing in `PREREGISTRATION_1.md`, `forecasts.py`, `measures.py`, `exam.py` or
   `decide.py` changes after it, except by a dated amendment made before the exam is read.
+- 2026-12-25 02:19: first start with 8 workers was stopped for lack of memory (about 2.2 GB per worker). No score file existed.
+  Restarted 02:21 with 3 workers. Same code, same random seeds.
