@@ -31,6 +31,10 @@ everywhere**. This is a choice made after reading the exam, and is Simon's to ac
 | shown beside it, no verdict alone | CRPS; exact AP; expected against recorded number of cells (all, recently active, quiet) |
 | out | AP from draws; Brier from 16 draws; MCB in every form; QS99 |
 
+PLACE (where the recorded size falls in the forecast's own size distribution, cells with deaths only) looks at the body alone. It sees
+sizes too small or too large, weak and strong, in at least 99% of realities, and strong wrong sizes in 88% or more. By the
+pre-registration it is a diagnosis and never picks a winner.
+
 MCR is never misleading, but blind to several errors; it stays a reported number, as pre-registered.
 
 ## How small an error the exact Brier score sees (weak errors, lowest win share)
@@ -45,8 +49,12 @@ in how often are seen reliably only for sb, at any deaths and at p50.
 ## Why the sessions contradicted each other
 
 - MCB prefers "no deaths anywhere" to the right forecast, in 100% of realities from 16 draws (P1). It also fails from exact chances.
-- AP from 16 draws prefers a forecast with twice too many cells with deaths to the right one, in nearly every reality at any deaths.
-- QS99 from 16 draws prefers "too often" to the right forecast for all three types, and "no deaths" for sb and os.
+- AP from 16 draws prefers a forecast with twice too many cells with deaths to the right one, at any deaths: in nearly every
+  reality for os, and for ns in S1; in most for ns in S2 and sb in S1; **not** for sb in S2.
+- QS99 from 16 draws prefers "too often" to the right forecast for all three types in S2, and in S1 for ns and in most months for sb,
+  not for os. It prefers "no deaths" in S1 in some months for sb and most for os.
+
+(Corrected 2026-12-25, same day: the first version said "in nearly every reality" and "for all three types" without naming the source.)
 
 ## Predictions
 

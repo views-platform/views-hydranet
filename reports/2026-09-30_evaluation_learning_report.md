@@ -13,7 +13,7 @@
 > standing in for a measurement we hold is the same error class as
 > `2026-10-20_d3_static_channel_ceiling.md`'s three self-inflicted ones.
 
-**Date:** 2026-09-30 · **Last revised 2026-10-27; §9e added 2026-12-05** · **Status:** ⛔ **LIVING DOCUMENT — expected to carry open rows; not a verdict and not finished.** Consolidation only: **no new measurement by this document** (§0.2 and §5.0 carry tables measured 2026-09-30 by the `models` session, attributed there) ·
+**Date:** 2026-09-30 · **Last revised 2026-10-27; §9e added 2026-12-05 · §9f added 2026-12-25** · **Status:** ⛔ **LIVING DOCUMENT — expected to carry open rows; not a verdict and not finished.** Consolidation only: **no new measurement by this document** (§0.2 and §5.0 carry tables measured 2026-09-30 by the `models` session, attributed there) ·
 **Supersedes as the living document:** `reports/2026-08-13_evaluation_pitfalls_and_metric_battery_DRAFT.md`
 (retained as dated provenance; its taxonomy letters A1–I4 are preserved here unrenumbered).
 
@@ -117,6 +117,10 @@ stale, miscounted, badly cited or incomplete. The cheapest high-value items:
   can do. ⛔ Nothing in §0–§8 was edited to agree with the literature; each collision is stated as two
   positions and left standing.
 - **2026-10-19/20** — fifteen falsification audits. `Appendix F`.
+- **2026-12-25** — the measures themselves were examined on artificial realities where the right forecast is known
+  (**§9f**). The Brier score from stated chances passes. **MCB, QS99, the size ratio, and AP and Brier from 16 draws do not.**
+  Dated notes were added at every place found where an older statement is affected: §1, §2.2, §2.4, §3.2, §4.3, §5.0, §8.3,
+  §9.2, §9.3, §9.4b, §9c N1, N4, N11, §9e X2, X7, and Appendices A and B. ⛔ Nothing deleted.
 - **2026-10-25** — `/falsify` on the sharpness-ceiling measurement: **3 hard + 1 soft**, two of them
   retractions of numbers this project had held for about an hour. ⭐ The first audit in this history
   whose findings are mostly **about the report's own subject matter rather than its prose** — see
@@ -389,7 +393,7 @@ in it. They are right. The evidence supports **four specific amendments** — th
 **1. ⛔ CRPS cannot be the primary ranking metric on this field.** Not "is imperfect" — cannot. Four arms
 inside **0.0007** at h18 while gate AP across the same four spans **13×** (M9); across the roster,
 identical to **three decimals** from step 6 while MCR spanned 10×. A metric whose dynamic range across
-the model set is smaller than the noise cannot rank that set. **Amendment: rank on AP; report CRPS.**
+the model set is smaller than the noise cannot rank that set. **Amendment: rank on AP; report CRPS.** ⛔ **[2026-12-25: OUTDATED IN PART. AP computed from 16 draws can prefer a forecast that fires twice too often; AP from the model's stated chances does not. CRPS per type and month recognises most strong errors. See §9f Y4, Y5.]**
 
 **2. ⛔ QS99 is a tail guardrail that never reaches the tail.** The 99th percentile of a 99.7%-zero field
 **is zero**, so the guardrail sits inside the zero mass (C-224, **Tier 1**). ⚠️ **Read that precisely,
@@ -402,7 +406,7 @@ and it is ONE arm-vs-baseline pair — "sb τ.8 CRPS 5.14 = 18× white_ranger (Q
 independent historical readings.]**
 (`2026-07-02_t0_calibration_screen_dossier`). The claim is that **τ=0.99 lands on the zero/positive onset
 boundary rather than on large-event magnitude**, because the real tail begins above the 99.7th percentile.
-It is a well-behaved score answering the wrong question. And it is not merely a bad choice here:
+It is a well-behaved score answering the wrong question. ⛔ **[2026-12-25: TOO KIND. In a known-answer exam QS99 prefers wrong forecasts to the right one, from 16 and from 128 draws. The amendment to drop it is strengthened. See §9f Y5.]** And it is not merely a bad choice here:
 C-224 cites Taillardat2023 and Brehmer & Strokorb for the claim that
 **no proper-score *expectation*** separates different tail shapes — ⚠️ a citation whose status is
 qualified in §3.2 and which the amendment does **not** need. **Amendment: drop QS99, or replace the tail
@@ -493,6 +497,8 @@ learnable from the data — that is the amount-ceiling question, §4.
 
 ### 2.2 AP, because it has dynamic range where CRPS does not
 
+⚠️ **[2026-12-25: holds for AP from the model's stated chances. From 16 draws AP can mislead, and its larger range is then partly an effect of how often the forecast fires. See §9f Y4.]**
+
 - **M9:** four arms score `crps_all` **0.1353 / 0.1352 / 0.1350 / 0.1346** at h18 — a span of
   **0.0007** — while gate AP across the same four spans **13×**. MEASUREMENT.
 - Across the 8-model roster, CRPS was identical to **three decimals** from ~step 6 while MCR spanned
@@ -525,7 +531,7 @@ rank levels. Persistence scored at S=1 against arms at S>1 violates it — see �
 ### 2.4 The two ratios that made the original disaster legible
 
 - **`act_ratio`** — how often the model fires versus how often reality does.
-- **`size_ratio`** — the **median** of guess ÷ truth on conflict cells.
+- **`size_ratio`** — the **median** of guess ÷ truth on conflict cells. ⛔ **[2026-12-25: WRONG AS A MEASURE OF SIZE. A right forecast does not read 1 here but far below it (0.06 to 0.33 in a first test). Only a value of 0, an empty map, can be read directly. See §9f Y6.]**
 
 In #258 these were the only numbers that saw the defect: activation **4–115× wrong**, compensated by
 over-magnitude, so MCR read ≈1.0 and looked calibrated. In §0.1 they are what makes "promoted an empty
@@ -887,11 +893,11 @@ this report.
 
 ### 3.2 The metrics themselves
 
-⛔ **`crps_all` on a 99.7%-zero field ranks the zeros, not the model.** Four arms inside **0.0007** at
+⛔ **`crps_all` on a 99.7%-zero field ranks the zeros, not the model.** ⚠️ **[2026-12-25: TOO STRONG. Per type and month, CRPS over all cells sees most errors of a factor 2 to 3 for sb and ns. It is weak for small errors and for os. See §9f Y5.]** Four arms inside **0.0007** at
 h18 while gate AP spans **13×** (M9). Across the roster, CRPS identical to **three decimals** from step
 6 while MCR spanned **10×** — *"ranking these models on CRPS ranks noise"* (#258). (DRAFT A3/A4.)
 
-⛔ **QS99 cannot work on this target, structurally.** **C-224 (Tier 1):** the 99th percentile of a
+⛔ **QS99 cannot work on this target, structurally.** ✅ **[2026-12-25: CONFIRMED by a known-answer exam, §9f Y5.]** **C-224 (Tier 1):** the 99th percentile of a
 99.7%-zero field **is zero** — the guardrail sits *inside* the zero mass. And it is worse than a bad
 choice: C-224 cites Taillardat2023 and Brehmer & Strokorb for the claim that **no proper-score
 *expectation*** — including the banned twCRPS — separates different tail shapes ξ. **This is a guardrail
@@ -920,7 +926,7 @@ conflict. **✅ RESOLVED 2026-09-30, and the loop is worth recording.** This rep
 *"unresolved in the documents"*; the `views-evaluation` session then asked whether the edit had actually
 been made, which is what produced it. C-167 now carries a dated `SUPERSEDED IN PART by C-224` note
 striking the `[proper, selects]` clause and stating that the rest of the rule — `size_ratio`→1 and the
-FSS@1/conc1% spatial guard — stands. Register integrity tests green (54 passed).
+FSS@1/conc1% spatial guard — stands. ⛔ **[2026-12-25: the `size_ratio`→1 part does NOT stand: a right forecast does not read 1. See §9f Y6.]** Register integrity tests green (54 passed).
 
 ⚠️ **Why it mattered more than a tidy:** C-167's was the one instance of the conflict wired into a
 **pre-registered decision rule**, not merely into prose. It had stood for two months.
@@ -1125,7 +1131,7 @@ disagree.]** C-323 makes the hidden-freeze null structurally guaranteed. The ear
 | ⚠️ 9 | **Is the architecture bake-off attributable?** DualStream replaces the identity top-skip; WideMemory silently drops `state_channels`; MaxBlurPool2d needs an 8×8 grid and dies at the repo's own `window_dim=4`; arms matched on parameters but **not compute** (+5% to +20% wall-clock) | four open issues, no re-run | **#366–#369** |
 | ⛔ 12 | **Does AP@h18 predict anything about the served product?** ⚠️ **PARTLY ANSWERED 2026-09-30 and the answer is bad:** across seven collapses of one cube, **AP spans 18.9×**, and the delivered `tower_point` is **last**. So the optimisation target and the deliverable are connected by a transform with a larger effect than most interventions we have tested, and until 2026-09-30 nobody had scored it. ✅ **CLOSED 2026-10-01, and this row did not say so — corrected 2026-10-19 (open finding 5).** Both of the clauses that stood here as open are answered by §5.0's own resolution: run `20261001_012905`, **8/8 models, 300 lessons, pooled**, at the delivered **128 draws**. ⛔ **The row read "still open … queued" while the section 120 lines below it read "RESOLVED".** ⚠️ **What remains genuinely open is narrower:** AP is not computable on the *forecast* months (no truth), so a reading on the **delivered forecast frame** — as opposed to the validation partition — still does not exist | — | **#337, #388** |
 | ⛔ 11 | **Has long-horizon training ever been tried?** Aceituno2025 Thm 4.6: minima found on short horizons do not generalise to long ones, gap `O(e^{λ(T_h−T_l)})`. ⚠️ **Scope caveat added 2026-09-30: the theorem is derived for feedforward MLPs with smooth loss and ergodic dynamics; extension to RNNs is discussed as plausible and not proven — and the HydraNet is an RNN.** The mechanism, exponential gradient scaling in a chaotic autoregressive system, is generic, so I believe it transfers; that is INFERENCE. Scheduled sampling, increased teacher forcing and `truncated_nb` all changed **what the model is fed**; **none changed what is optimised** | so three experiments resembled long-horizon training and none was it. ⚠️ INFERENCE, and the sharpest unexamined direction in the record | — |
-| ⚠️ 10 | **Should QS99 be in the protocol at all?** C-224 is **Tier 1** and its governance ask is recorded as *unchanged, still open* | requires amending a framework that is not in the repo | C-224 |
+| ⚠️ 10 | **Should QS99 be in the protocol at all?** ⚠️ **[2026-12-25: new evidence says no, §9f Y5. The governance question is still open.]** C-224 is **Tier 1** and its governance ask is recorded as *unchanged, still open* | requires amending a framework that is not in the repo | C-224 |
 
 ### 4.4 Closed-by-exhaustion — flagged honestly
 
@@ -1213,6 +1219,8 @@ the code** — a reading of the apparatus as of 2026-09-30, by grep and by traci
 measurement about a model. Where a claim rests on someone else's run, it says whose.
 
 ### 5.0 ⛔ The delivered product is not scored, and the predictive distribution is not calibrated
+
+⚠️ **[2026-12-25: "not calibrated" is too vague to be right or wrong. The network's own chances and the delivered forecast err in opposite directions for sb and os. The figures below were not recomputed. See §9f Y8.]**
 
 Two holes, and they are the largest in the report because they are about the output rather than the
 research.
@@ -1903,7 +1911,7 @@ apparatus, **two of the three proposed metrics already exist and nothing gates o
 
 | proposed | status in this repo | location |
 |---|---|---|
-| **M1 — activation calibration ratio** `R_A = Σ1(Ŷ>0) / Σ1(Y>0)` | ⚠️ **implemented as the DRAW-AVERAGED form**, not identically — see the naming note below. *(An earlier version of this cell said "identical definition", contradicting that note 130 lines later; corrected 2026-10-20.)* | `2026-07-29_v2_scoreboard_dossier/tools/activation_metrics.py:28-40`, as **`act_ratio`** |
+| **M1 — activation calibration ratio** `R_A = Σ1(Ŷ>0) / Σ1(Y>0)` | ⚠️ **implemented as the DRAW-AVERAGED form**, not identically — see the naming note below. *(An earlier version of this cell said "identical definition", contradicting that note 130 lines later; corrected 2026-10-20.)* ✅ **[2026-12-25: expected against recorded number of cells passed a known-answer exam; it is blind to which cells. See §9f Y5.]** | `2026-07-29_v2_scoreboard_dossier/tools/activation_metrics.py:28-40`, as **`act_ratio`** |
 | **M2 — total magnitude ratio** `R_T = Σ E[Y] / Σ Y` | ✅ **in use as a diagnostic**, as **`mass_ratio`** | §5.0's collapse table, this report |
 | **M3 — conditional magnitude distance** `W₁(F₊, F̂₊)` | ⚠️ **`EMD` ships in views-evaluation but POINT-ONLY**; `pEMDiv` and Sinkhorn are listed *not implemented* | `reports/guides/eval_lib_implementation_details.md:184` |
 
@@ -2134,6 +2142,7 @@ statement about **redundancy**, which is what "minimal" means. Of the twenty col
 | reads | how many | which |
 |---|---|---|
 | the gate only | **2** | AP, Brier |
+| ⚠️ **[2026-12-25]** | | true only for events of any deaths. At a percentile of deaths AP and Brier read the body too, §9f Y2 |
 | the ensemble beyond its row mean | **4** | crps_all / crps_events / crps_none, QS99 |
 | **the mean field alone** | **14** | size_ratio, pos_mcr, MCR_field, FSS × 7, AFSS, hit_rate, act_freq, Gini |
 
@@ -2151,13 +2160,13 @@ column should be held to before it enters a minimal set — redundancy **measure
 themselves — placement held byte-identical — moves AP, Brier, FSS1, FSS9, AFSS and hit_rate by exactly
 `0.000e+00` at every permuted fraction, while `placement_rho` falls 1.000000 → −0.030036 monotonically.
 ⇒ A minimal sufficient battery **must** contain a magnitude-ranking column, and this is the first
-proof of that by construction rather than by appeal.
+proof of that by construction rather than by appeal. ⚠️ **[2026-12-25: OUTDATED IN PART. It was shown with AP and Brier at any deaths only. The Brier score at the 50th and 80th percentile sees sizes put in the wrong cells for sb and ns. See §9f Y1, Y2.]**
 
 ### 9.3 ⛔ The missing piece, and it is the next piece of work
 
 **There is no declared ground-truth ranking of the eleven forecasts.** Verified, not assumed: the only
 ordering constraint anywhere in the harness is `separation_matrix.py:47`'s **G-1 — every column must
-rank `oracle (raw truth)` FIRST**. Nothing declares whether `climatology` should beat `persistence`,
+rank `oracle (raw truth)` FIRST**. ⛔ **[2026-12-25: G-1 IS TOO WEAK. The recorded deaths as a forecast have no uncertainty, so G-1 cannot expose a measure that mishandles chances. MCB passes G-1 and fails on a right forecast with real chances. See §9f Y3, Y8.]** Nothing declares whether `climatology` should beat `persistence`,
 or where `blurred-truth r=1` belongs relative to the delivered model, or whether `spiky-1/30` is worse
 than `all-zero`.
 
@@ -2199,6 +2208,8 @@ draw count this project's record was built on (m = 16) the gap between plug-in a
 wins.
 
 ### 9.4b ⭐⭐⭐ A SECOND criterion the paper needs, and the synthetic population CANNOT supply it
+
+⚠️ **[2026-12-25: OUTDATED IN PART. The noise of which events happen can be supplied artificially, and now is: §9f draws 200 realities from a known forecast. The noise of training with another seed still cannot.]**
 
 **Found 2026-10-28, by RP-2, immediately after RP-1 built the population.** The two results do not
 overlap and together they close a hole either one alone would leave open.
@@ -2808,6 +2819,8 @@ order events well and be badly calibrated (ours), or be calibrated and order not
 ⛔ Any sentence about "magnitude" that does not say which of the three it means is unsafe, and three
 withdrawn claims are the evidence.
 
+⚠️ **[2026-12-25: in the table above, the Brier score stands as an instrument, from stated chances. Its MCB part must not be used to say which forecast is better, §9f Y3.]**
+
 ⭐ The cheapest usable form of this: **a model 30× too small everywhere scores 1.0 on ordering and
 fails calibration completely.** Ours is that model. ⇒ The two axes are not just conceptually
 separate, they are separate *in our own forecast*, which is why collapsing them produced
@@ -2952,7 +2965,7 @@ Two instruments on this day reported a quantity whose value **under a perfect mo
   signal from a shuffled index.
 
 ⇒ Both now carry a floor computed **on their own population and tie structure** — Bernoulli
-resampling for MCB, permutation for concordance. ⛔ Without it:
+resampling for MCB, permutation for concordance. ⛔ **[2026-12-25: A FLOOR DOES NOT MAKE MCB FIT FOR COMPARING FORECASTS. MCB prefers "no deaths anywhere" to the right forecast, also without draw noise. See §9f Y3.]** ⛔ Without it:
 
 | row | raw figure | floor | honest reading |
 |---|---|---|---|
@@ -2967,7 +2980,7 @@ rate is **measured by a test** rather than asserted. ⇒ A verdict that flips on
 indistinguishable, to a reader, from a verdict that is wrong.
 
 ⭐ Hence the standing phrasing this report should use from now on: **`CALIBRATED` means *not
-detectably miscalibrated at this sample size*, never *right*.** Our own `t ≥ 50` rows rest on 6–213
+detectably miscalibrated at this sample size*, never *right*.** ⛔ **[2026-12-25: REPLACED. Do not use the word alone. Say expected against recorded number of cells, with level, type, month and which forecast. See §9f Y8.]** Our own `t ≥ 50` rows rest on 6–213
 events with floors running 1.2%–13.6% of `UNC`.
 
 ---
@@ -3064,7 +3077,7 @@ floor and a bootstrap interval on its own population is not a result.** Same rul
 #### Why this matters to the rank-coupled design
 
 ⭐⭐ The `MCB` / `DSC` split is not only a score here — **it is the repair plan.** `v1` keeps the
-ordering and replaces the magnitudes from an empirical distribution, which is `MCB → 0` at fixed `DSC`.
+ordering and replaces the magnitudes from an empirical distribution, which is `MCB → 0` at fixed `DSC`. ⛔ **[2026-12-25: `MCB → 0` IS NOT A SAFE GOAL: "no deaths anywhere" comes very close to it. See §9f Y3.]**
 ⇒ If `DSC_ISO` on the ordering source (`mu`, the regression output) is near zero, `v1` is preserving
 something that is not there. ⛔ **That number has never been measured**, and §2.3 of
 `reports/2026-11-04_rank_coupled_body_programme.md` sets its deadline as *"before the first fit"*.
@@ -3354,6 +3367,8 @@ that dominates the pair count is the population the statistic reports on.
 
 ### X2 ⭐⭐ AP at percentiles of the non-zero events: a threshold family that follows each target
 
+⚠️ **[2026-12-25: CANNOT TELL whether the differences below hold. They are AP from 16 draws, ranked by their mean. AP ranked by the share of 16 draws was found misleading; ranking by the mean was not examined. The percentile levels themselves stand and are used in §9f. See §9f Y4.]**
+
 **The construction:**
 - For each target, pool all cell-months with deaths in the window and take the 50th, 80th and 95th
   percentile of deaths as thresholds.
@@ -3550,6 +3565,8 @@ need a careful reading: a stable map is not a right map.
 
 ### X7 What the rest of the battery added (recorded at its weight: post-hoc, one window)
 
+⚠️ **[2026-12-25: the AP rows below carry the same doubt as X2, §9f Y4.]**
+
 | Measure | Result |
 |---|---|
 | Occurrence, chance-corrected AP over all cells | ranker better, 4/4 on every target (sb +0.011, ns +0.015, os +0.027). The counter body is worse than its own gate; the ranker body is level with its gate. |
@@ -3590,6 +3607,138 @@ different objectives.
 
 ---
 
+## §9f — 2026-12-25: we examined the measures themselves, and several statements above are wrong or outdated
+
+**Additive.** Nothing above is deleted. Every statement above that this section changes carries a short note dated
+2026-12-25 that points here.
+
+**Why it was done.** Three sessions had told Simon in turn that the forecasts were badly calibrated and that they were
+fine. The cause was looked for in the forecasts. Part of it was in the measures.
+
+**Source:** `reports/2026-12-25_evaluation_foundation/`. Rules `PREREGISTRATION_1.md`, frozen in commit dfffac4 before the exam
+ran; result `part1/RESULT.md`; every number `part1/win_shares.csv`; the lowest ones `part1/tables.txt`. An independent
+reader checked rules and code before the freeze. All controls passed.
+
+**How the exam works.**
+- "Recorded" deaths are drawn at random **from a known forecast**. That forecast is therefore right by construction.
+- It is scored against copies with one known error each: too rare, too often, sizes too small, sizes too large, wrong
+  place, wrong cells, too flat, wrong sizes, and no deaths anywhere. Each error has a weak and a strong form, except the last.
+- This is repeated 200 times. The **win share** is how often the measure prefers the right forecast. 95% or more: it sees
+  the error. 35% or less: it is misleading, it prefers the wrong forecast.
+- sb, ns and os apart; months 1, 6, 12, 18, 24, 36 apart; events of any deaths, and at the 50th, 80th and 95th percentile
+  of recorded non-zero deaths. Two known forecasts: S1, model-like, and S2, each cell's own last 36 months.
+- "Exact" below means computed from the chance the model states. "16 draws" means from the share of 16 random draws.
+
+---
+
+### Y1 ⭐⭐⭐ The Brier score from exact chances is the one measure that sees every kind of strong error
+
+| type | any deaths | 50th percentile | 80th percentile | 95th percentile |
+|---|---|---|---|---|
+| sb | can be judged | can be judged | can be judged | no: too rare, too flat go unseen |
+| ns | can be judged | can be judged | can be judged | no: too rare, too flat go unseen |
+| os | can be judged | can be judged, with CRPS for wrong sizes | no: too flat goes unseen | no: too rare, too flat go unseen |
+
+- It is never misleading, for any type, level or error.
+- **From 16 draws it is misleading** everywhere except sb at any deaths. It then favours forecasts that are too rare.
+- ⚠️ Strong means a factor of 2 to 3. Errors of 20 to 25% in how often are seen reliably only for sb, at any deaths and at
+  the 50th percentile.
+- 💬 Which measures are used from here on is Simon's decision and is open on this date.
+
+### Y2 ⭐⭐ The same score judges the body, if the level is above "any deaths"
+
+At level k the stated chance is: (chance of any deaths) × (chance that the size reaches k, given deaths). The first part is
+the gate, the second is the body. So the Brier score at the 50th or 80th percentile contains both.
+
+- **To judge the body alone:** give two forecasts the same chances of any deaths and different sizes. Every difference in the
+  Brier score then comes from the body. The exam did exactly this: its three errors of size leave the chance of any deaths
+  untouched. Strong ones are seen in at least 5 of 6 months in both sources for sb and ns at all three percentiles, and
+  for os at the 80th. Exceptions for os: wrong sizes at the 50th (CRPS sees it), too small at the 95th.
+- **At "any deaths" it says nothing about sizes.** With a negative binomial body that can itself draw 0, as in the
+  delivered forecast, the body does change the chance of any deaths, and there the two parts cannot be told apart.
+- **One Brier number for a forecast cannot say which part is at fault.** That needs the swap above, or the next point.
+- **PLACE looks at the body only:** where does each recorded size fall in the forecast's own size distribution? Evenly
+  spread is right. It sees sizes too small and too large by a factor 1.5 in at least 99% of realities, and strong wrong sizes in 88% or more. It uses
+  only cells with deaths, so by the pre-registration it is a diagnosis and never picks a winner.
+- ⚠️ Not covered: how large the very largest events get. All of this stops at the 95th percentile.
+
+### Y3 ⛔ MCB must not be used to compare forecasts
+
+- It prefers "no deaths anywhere" to the right forecast in at least 99% of realities at any deaths, the 50th and the 80th
+  percentile, for all types. **This holds from exact chances too**, so more draws do not repair it.
+- Reason: a constant 0 is wrong by only (share of events)², which is almost nothing for a rare event.
+- ⚠️ §9c N4 asks for a noise floor. The floor answers another question, "is this one forecast off by more than chance?".
+  It does not make MCB fit for saying which of two forecasts is better. The floor itself was not examined.
+- **This voids our own result of 25 December**: Y7.
+
+### Y4 ⛔ AP from 16 draws can prefer a forecast that fires twice too often. AP from exact chances does not
+
+| win share of the right forecast against "twice too often", any deaths, median over months | S1 | S2 |
+|---|---|---|
+| sb | 12% | 98% |
+| ns | 0% | 16% |
+| os | 0% | 0% |
+
+- Reason: 16 draws give only 17 possible values. A cell with a chance of 1% mostly gets 0. Doubling all chances lifts more cells off 0,
+  so the order becomes finer, without the forecast knowing more.
+- It fits M66 (§7 S7), where AP rose with the number of draws.
+- From exact chances AP is never misleading, but it sees only wrong place, wrong cells and, mostly, wrong sizes. It cannot see
+  too rare or too often at any deaths, because the order of the cells is unchanged.
+- ⚠️ Examined: cells ranked by the share of draws that reach the level. **Not examined:** cells ranked by the mean of the
+  draws, which is what §9e X2 used. Whether X2 and other tables of AP from draws hold is open.
+
+### Y5 Verdicts on the other measures
+
+| measure | verdict |
+|---|---|
+| CRPS, per type, month and level, 16 draws | Never misleading. At any deaths it sees most strong errors for sb and ns; misses "too flat" for all types; for os it also misses too rare, too often, too small and too large. |
+| QS99 (FAO specification), 16 or 128 draws | **Misleading.** Prefers "twice too often" in nearly every reality of S2 for all types; from 16 draws also in S1 for ns and in most months for sb. From 16 draws it prefers "no deaths" in some months for sb and in most for os (S1). |
+| MCR (FAO specification) | Never misleading. Blind to where the deaths are. Misses strong "too rare" for sb and os. |
+| Expected against recorded number of cells | Never misleading. Sees too rare, too often, too small and too large up to the 80th percentile. Blind to which cells. Split into cells with and without deaths in the last 12 months it also sees wrong place, and wrong cells in most cases. |
+| Size ratio (median of forecast ÷ recorded, cells with deaths) | **Does not read 1 for a right forecast.** See Y6. |
+
+### Y6 ⛔ A size ratio far below 1 is not by itself evidence of a timid body
+
+- In a first test (`reports/2026-12-24_scaling_plan/ruler_exam/`; three start months, one reality each, so rough) the right
+  forecast read **0.06 to 0.33**, and an sb forecast with sizes three times too large read **0.99**.
+- Reason, by arithmetic: the forecast mean includes the chance that nothing happens. The ratio looks only at cells where something did.
+  A right forecast must read below 1 there, and the rarer the event the lower.
+- ⇒ "size ratio towards 1" is not a goal. ⇒ Statements above that the body is too small, **where they rest on this
+  ratio alone**, are not established. They are not shown to be false either: the size may be too small, but this number
+  cannot tell. Values of exactly 0, an empty map, remain meaningful.
+
+### Y7 What we withdrew this month
+
+| said | what it was | how it was found |
+|---|---|---|
+| 25 December: the scaling worked for sb and ns and did not work for os | the rule used MCB from 16 draws. Withdrawn for all three; **not** replaced by the opposite | Simon refused it, because it contradicted what he had been told; then a known-answer test |
+| 24 and 25 December: every CRPS number of the scaling runs | the code counted from the level instead of from level − 1. "Any deaths" ignored single deaths; other levels started one death too high. AP and cell counts are not affected | the independent reader, before the exam froze |
+| 25 December, first test: "CRPS from the 95th percentile FAILS" | one reality per case, and the same error by one death. In the exam it is never misleading there; it is mostly too weak to see anything | the exam |
+| 25 December, first version of the exam's result: AP and QS99 prefer the wrong forecast "in nearly every reality" and "for all three types" | true for some types and sources only (Y4, Y5) | recomputed per source before writing this section |
+
+### Y8 ⭐ Lessons
+
+1. **"Calibrated" is not a statement.** Say: expected against recorded number of cells, at which level, type and month. This
+   replaces the standing phrase in §9c N4.
+2. **Say which forecast.** The network's own chances and the delivered forecast (after the 0.20 threshold on the gate) are different
+   forecasts. At any deaths on the validation period, month 1, the network expected 148% of the recorded number of cells
+   for sb and 180% for os; the delivered forecast 70% and 39%. (Medians over 13 start months; `reports/2026-12-24_scaling_plan/ruler_exam/network_counts.py` and `counts_B.csv`.) "Too many" and "far too few" were both true. This is a main
+   source of the contradictions.
+3. **A forecast that equals the recorded deaths cannot test a measure of calibration.** §9.3 asks only that the recorded deaths rank
+   first. MCB passes that. It fails when the right forecast has chances between 0 and 1, as every real forecast does.
+4. **Examine a measure on a known answer before it decides anything**, with the same number of draws, the same rarity and the same amount of data.
+
+### Y9 What §9f does not establish
+
+- Right here means right by construction. A measure that passes can still fail on real data for a reason we did not build in.
+- Two wrong forecasts were never compared with each other. In practice both are wrong.
+- Exact chances do not judge the extra noise a user gets from 16 draws.
+- Noise from training with another seed (§9.4b) is not covered.
+- It says nothing yet about whether the scaling is worth continuing. That is part 3 of that plan.
+- Earlier statements about calibration elsewhere in this document (§5.0, §9c N1) were **not** recomputed. Part 2 lists them one by one.
+
+---
+
 ## Appendix A — The instrument inventory
 
 **Where the ruler lives.** ⚠️ **No forecast metric is computed anywhere in `views_hydranet/` ⛔ **CORRECTED 2026-10-20: FALSE.** `views_hydranet/utils/training_forensics.py:344,359,364` computes `average_precision_score` and `roc_auc_score`, with **AP the default** (`:32`), reachable and imported by `train/training_engine.py:38`. ⛔ **The metric this universal negative misses is this report's own primary metric.**.** The
@@ -3601,7 +3750,7 @@ evaluation artifact written in-package is the body-mean dump.
 
 | instrument | measures | scope | note |
 |---|---|---|---|
-| `reports/2026-07-17_lodestar_eval_dossier/tools/lodestar_score.py` | AP, Brier, crps all/events/none, `size_ratio` (median), `pos_mcr` (mean) | **T=0 only**; all-cell; support intersected across models | **FROZEN.** `--selftest` is the freeze gate. Every later ruler imports it. ⚠️ Its one soft check (support coverage, tol 0.20) **cannot fail** — warns, continues, no flag in the CSV |
+| `reports/2026-07-17_lodestar_eval_dossier/tools/lodestar_score.py` | AP, Brier, crps all/events/none, `size_ratio` (median), `pos_mcr` (mean) | **T=0 only**; all-cell; support intersected across models | ⚠️ **[2026-12-25: its `size_ratio` does not read 1 for a right forecast, and AP and Brier mislead if fed 16 draws, §9f.]** **FROZEN.** `--selftest` is the freeze gate. Every later ruler imports it. ⚠️ Its one soft check (support coverage, tol 0.20) **cannot fail** — warns, continues, no flag in the CSV |
 | `.../2026-07-29_v2_scoreboard_dossier/tools/score_v2_horizons.py` | the 21-column headline row | h∈{1,18,36}; all-cell | the current headline scorer; h=1 pinned byte-equal to lodestar |
 | `.../2026-07-25_t0_rollout_skill_dossier/tools/rollout_skill_score.py` | the lodestar row indexed by horizon, h=1..36 | all-cell | hardcoded `/home/simon` path; `block_bootstrap_crps` single-arm support = **C-277**, `xfail(strict=True)` |
 | `scripts/rollout_ruler_core.py` | `zero_share`, `crps_skill_score`, `climatology_resample`, `verdict_token`, `assert_sample_cube`, `reference_sample_width` | horizon-agnostic pure fns | **the current ruler contract**; 53 tests, never skips. `verdict_token` is the strongest guard in the repo. ⛔ `assert_sample_cube` / `reference_sample_width` are **called by no scorer** |
@@ -3618,6 +3767,7 @@ evaluation artifact written in-package is the body-mean dump.
 | `.../2026-09-03_drivers_and_dynamics_dossier/tools/subset_ap.py` | AP on an onset universe vs a continuation universe | partition, not subset | the **only** instrument that separates onset from continuation |
 | `.../2026-09-02_silence_vs_fade_dossier/tools/decompose.py` | the exact identity `mean(g·μ) = mean(g) × [Σgμ/Σg]` | all cells, nothing conditioned | the fix for C-318 (a conditional mean on a vanishing denominator, twice) |
 | `reports/2026-10-10_delivery_frame_measurements/delivery_frame_audit.py` | integrity, frame ordering (`II,III ≥ I`), collapse mass-ratios, per-step mass **and** step-to-step L1 churn, member distinctness on the union support | a **delivered handover folder**; no truth, so no AP/CRPS/calibration | ⚠️ **NEW 2026-10-10, ungated lab code, no tests.** The only instrument that reads the *delivered* product rather than a sample cube — a partial answer to §5.0(a). Its (e) section exists because the first version of that measurement was wrong: whole-field agreement on a 99%-zero field measures shared zeros (Appendix C) |
+| `reports/2026-12-25_evaluation_foundation/exam.py`, `measures.py`, `decide.py` | does a measure prefer a forecast that is right by construction to one with a known error | sb, ns, os; 6 months; 4 levels; 16, 128 draws and exact chances; 200 realities | 50 tests; result in §9f |
 | `reports/2026-10-25_sharpness_ceiling/ceiling.py` | **split-half variogram reliability** of the TRUTH: `gamma_A`, `gamma_B` and `gamma_cross` in one pass, over 2 split schemes × 3 transforms × 3 targets × {E–W, isotropic} | the 64,818-cell land grid, months 121–456; **no model artifact is read** | ⭐ **NEW 2026-10-25.** The **first instrument in the apparatus pointed at the target rather than the model** (§5.5). Free: 78.0 s, 4.76 GiB, $0, no GPU. ⛔ Reports an **amplitude** fraction (0.498 at `d=1`); the **shape** fraction that actually bounds B-1 (~1.0) needs the variance normalisation added — see §5.5 L2, and do not quote one for the other. ⛔ Its `c_full()` half→full correction is **WITHDRAWN** (§5.5 L3). Committed before it ran; no tests
 
 ### A.2 Superseded or dead
@@ -3718,7 +3868,7 @@ the audit tool". **Nothing tests that they still match.**
 
 ## Appendix B — The retraction log
 
-31 traceable retractions or overturns, 2026-05 → 2026-09. ⛔ **[UPDATED 2026-11-06: **39**, through 2026-11. The six added on 2026-11-06 are tabulated in §9c's `N5` rather than below, with what each one actually was and what caught it; five of the six were stated before they were caught, and the sixth — *"ranking peaks at 10 fatalities"* — was caught by a pre-committed arithmetic falsifier **before** it reached Simon. ⚠️ Three of the six were made and withdrawn on the SAME DAY. ⛔ The prose counts in this paragraph are NOT re-derived.]** ⛔ **[UPDATED 2026-10-25: **33**, through
+31 traceable retractions or overturns, 2026-05 → 2026-09. ⛔ **[UPDATED 2026-12-25: four more are tabulated in §9f Y7 rather than below. The counts in this paragraph are not re-derived.]** ⛔ **[UPDATED 2026-11-06: **39**, through 2026-11. The six added on 2026-11-06 are tabulated in §9c's `N5` rather than below, with what each one actually was and what caught it; five of the six were stated before they were caught, and the sixth — *"ranking peaks at 10 fatalities"* — was caught by a pre-committed arithmetic falsifier **before** it reached Simon. ⚠️ Three of the six were made and withdrawn on the SAME DAY. ⛔ The prose counts in this paragraph are NOT re-derived.]** ⛔ **[UPDATED 2026-10-25: **33**, through
 2026-10. The two added are the last two rows of the table below and are dated there. The prose counts in
 this paragraph are NOT re-derived — they are the 2026-09 figures and are left as measured.]** **≥14 concern a published ledger row or a
 delivered verdict.** Two independent internal estimates of the base rate exist and both are lower

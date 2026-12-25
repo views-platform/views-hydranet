@@ -32,3 +32,6 @@
 - 2026-12-25 08:28: exam finished, 72 of 72 units, 3 workers. Read 10:45: frozen files unchanged against dfffac4, controls passed.
   Result in `part1/RESULT.md`. P2 and P8 wrong, the other six right. `part1/predictions.py` and `part1/tables.py` were written
   after the exam and only read its output.
+- 2026-12-25: findings written into the evaluation document (`../2026-09-30_evaluation_learning_report.md` section 9f), with dated notes at
+  the older statements they change. Two sentences in `part1/RESULT.md` were too broad and are corrected there. The list of measures is
+  not yet accepted by Simon.
