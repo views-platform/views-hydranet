@@ -206,6 +206,21 @@ def one_origin(args):
     return rows
 
 
+def without_value(rows) -> list[str]:
+    """`arm: column` for every score that is not a number. The expected number and the Brier score
+    are owed by every arm; the size-only number (`body_exp_`) only by the arms that change sizes."""
+    frame = pd.DataFrame(rows)
+    sized = frame["arm"].str.startswith(("anchored_", "hurdle_"))
+    bad = []
+    for col in frame.filter(regex="^(exp|brier|body_exp)_").columns:
+        owed = sized if col.startswith("body_exp_") else pd.Series(True, index=frame.index)
+        lacking = owed & ~np.isfinite(frame[col].astype(float))
+        bad += [f"{a}: {col}" for a in frame.loc[lacking, "arm"].unique()]
+        if (frame.loc[~owed, col].notna()).any():
+            bad.append(f"unexpected: {col}")
+    return bad
+
+
 def main(folder, deaths, levels, rule, fits, out, workers="1"):
     threshold_of(rule)
     levels = json.load(open(levels))
@@ -215,11 +230,9 @@ def main(folder, deaths, levels, rule, fits, out, workers="1"):
     with ProcessPoolExecutor(int(workers)) as pool:
         for part in pool.map(one_origin, jobs):
             rows += part
-            bad = pd.DataFrame(part).filter(regex="^(exp|brier|body_exp)_").isna()
-            if bad.any().any():
-                raise ValueError(
-                    f"origin {part[0]['origin']}: a score has no value: {list(bad.columns[bad.any()])[:5]}"
-                )
+            bad = without_value(part)
+            if bad:
+                raise ValueError(f"origin {part[0]['origin']}: a score has no value: {bad[:5]}")
             print("origin", part[0]["origin"], flush=True)
             pd.DataFrame(rows).to_csv(out, index=False)
 
