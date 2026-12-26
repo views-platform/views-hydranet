@@ -285,3 +285,64 @@ def test_recalibration_reads_between_a_cells_own_sizes():
     # recorded sizes in the upper half only: the lower draw moves up, the upper one is at the top
     out = Recalibration((0.5, 1.0)).correct(draws)
     assert out[0, 7] > 2 and out[0, 2] == pytest.approx(8)
+
+
+# --- added 2026-12-26 after three independent reviews; each failed before its repair ---
+
+
+def test_each_draw_is_non_zero_on_its_own_not_the_first_ones():
+    # PLAN.md section 2: each of the 16 draws is non-zero independently. Packing them into the
+    # first columns makes every total over cells (a country, the world) wrong.
+    rng = np.random.default_rng(11)
+    draws = np.zeros((4000, S))
+    draws[:, :3] = [2.0, 5.0, 9.0]
+    out = redraw(draws, np.full(4000, 0.10), np.array([4.0]), rng)
+    per_draw = (out > 0).sum(axis=0)  # of 4000 cells; independent gives 400, sd 19
+    assert per_draw.min() > 320 and per_draw.max() < 480
+    totals = out.sum(axis=0)
+    assert totals.max() / totals.min() < 1.6
+
+
+def _right_forecast(n, seed, tail=1.5):
+    """A forecast that is exactly right, with a heavy tail: the recorded size is one more draw."""
+    rng = np.random.default_rng(seed)
+    centre = 1 + 2 * rng.pareto(tail, n)
+    x = np.ceil(centre[:, None] * rng.exponential(1, (n, S + 1)))
+    return x[:, :S], x[:, S]
+
+
+def test_one_huge_recorded_size_does_not_move_the_mapping_of_large_draws():
+    draws, y = _right_forecast(1400, 7, tail=2.0)
+    huge = y.copy()
+    huge[17] = 113_395.0
+    top = np.array([draws.max(), 10 * draws.max()])
+    before = QuantileMap.fit(draws, y, None).map(top)
+    after = QuantileMap.fit(draws, huge, None).map(top)
+    np.testing.assert_allclose(after / before, 1.0, atol=0.15)
+
+
+def test_the_mapping_of_a_right_forecast_does_not_pull_its_largest_draws_down():
+    ratios = []
+    for seed in range(30):
+        draws, y = _right_forecast(300, seed)
+        top = np.array([draws.max()])
+        ratios.append(QuantileMap.fit(draws, y, None).map(top)[0] / top[0])
+    assert 0.8 < np.median(ratios) < 1.25
+
+
+@pytest.mark.parametrize("name", ["a", "b", "c"])
+def test_a_missing_draw_is_refused_not_read_as_zero(name):
+    draws, y, rng = _cells(n=300)
+    fit = METHODS[name](draws, y, rng)
+    draws[5, 0] = np.nan
+    with pytest.raises(ValueError, match="missing"):
+        fit.correct(draws)
+    with pytest.raises(ValueError, match="missing"):
+        METHODS[name](draws, y, rng)
+
+
+def test_redraw_refuses_a_missing_draw():
+    draws = np.ones((4, S))
+    draws[2, 3] = np.nan
+    with pytest.raises(ValueError, match="missing"):
+        redraw(draws, np.full(4, 0.5), np.array([4.0]), np.random.default_rng(0))
