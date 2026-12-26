@@ -1,0 +1,81 @@
+
+== lr_sb_best month 1: origins E 13, N 13
+  level >100 last month  today    0.11 [0.03 to 0.94] n=13 | loglink    0.57 [0.07 to 4.73] n=13 | confl    0.76 [0.18 to 2.21] n=13
+  level 10 largest       today    0.28 [0.04 to 0.61] n=13 | loglink    1.00 [0.11 to 3.25] n=13 | confl    2.33 [0.68 to 6.22] n=13
+  level next 90          today    0.45 [0.31 to 0.60] n=13 | loglink    0.85 [0.61 to 1.05] n=13 | confl    1.43 [1.05 to 2.23] n=13
+  level world            today    0.55 [0.43 to 0.69] n=13 | loglink    0.82 [0.55 to 1.14] n=13 | confl    1.57 [1.17 to 1.72] n=13
+  CRPS cells with deaths loglink/today    0.91 [0.88 to 1.04] n=13; loglink lower than today in 12, than confl in 12, than persistence in 12 of 13; today lower than confl in 11
+  CRPS all cells         loglink/today    0.90 [0.88 to 1.04] n=13; loglink lower than today in 12, than confl in 12, than persistence in 12 of 13; today lower than confl in 12
+  world q95 of draws' totals / recorded: today    0.67 [0.51 to 0.90] n=13 | loglink    1.05 [0.67 to 1.83] n=13
+
+== lr_sb_best month 18: origins E 13, N 13
+  level >100 last month  today    0.40 [0.10 to 1.50] n=13 | loglink    0.79 [0.30 to 4.97] n=13 | confl    3.50 [0.89 to 13.05] n=13
+  level 10 largest       today    0.24 [0.06 to 0.94] n=13 | loglink    0.86 [0.19 to 3.35] n=13 | confl    3.92 [1.47 to 19.06] n=13
+  level next 90          today    0.41 [0.25 to 0.57] n=13 | loglink    0.77 [0.43 to 1.07] n=13 | confl    1.86 [1.16 to 2.58] n=13
+  level world            today    0.46 [0.33 to 0.62] n=13 | loglink    0.67 [0.45 to 1.11] n=13 | confl    1.60 [1.26 to 2.08] n=13
+  CRPS cells with deaths loglink/today    1.00 [0.96 to 1.03] n=13; loglink lower than today in 7, than confl in 13, than persistence in 13 of 13; today lower than confl in 12
+  CRPS all cells         loglink/today    1.00 [0.96 to 1.03] n=13; loglink lower than today in 7, than confl in 13, than persistence in 13 of 13; today lower than confl in 13
+  world q95 of draws' totals / recorded: today    0.54 [0.38 to 0.71] n=13 | loglink    0.89 [0.56 to 1.85] n=13
+
+== lr_sb_best month 36: origins E 13, N 13
+  level >100 last month  today    0.32 [0.08 to 2.45] n=12 | loglink    0.82 [0.14 to 6.60] n=12 | confl    5.05 [0.76 to 17.02] n=12
+  level 10 largest       today    0.95 [0.08 to 4.52] n=13 | loglink    3.45 [0.25 to 19.30] n=13 | confl   13.55 [1.72 to 44.97] n=13
+  level next 90          today    0.34 [0.15 to 8.75] n=13 | loglink    0.73 [0.30 to 17.21] n=13 | confl    1.54 [0.70 to 43.71] n=13
+  level world            today    0.18 [0.04 to 0.54] n=13 | loglink    0.28 [0.06 to 0.76] n=13 | confl    0.60 [0.16 to 1.85] n=13
+  CRPS cells with deaths loglink/today    1.00 [0.97 to 1.01] n=13; loglink lower than today in 6, than confl in 10, than persistence in 13 of 13; today lower than confl in 10
+  CRPS all cells         loglink/today    1.00 [0.98 to 1.02] n=13; loglink lower than today in 5, than confl in 13, than persistence in 13 of 13; today lower than confl in 13
+  world q95 of draws' totals / recorded: today    0.21 [0.05 to 0.64] n=13 | loglink    0.40 [0.10 to 1.46] n=13
+
+== lr_ns_best month 1: origins E 13, N 13
+  level >100 last month  today    0.07 [0.01 to 0.39] n=12 | loglink    0.90 [0.30 to 13.80] n=12 | confl    0.27 [0.11 to 3.88] n=12
+  level 10 largest       today    0.08 [0.04 to 0.40] n=13 | loglink    0.75 [0.31 to 6.83] n=13 | confl    0.57 [0.36 to 3.92] n=13
+  level next 90          today    0.39 [0.25 to 1.14] n=13 | loglink    1.10 [0.79 to 2.39] n=13 | confl    0.92 [0.56 to 2.33] n=13
+  level world            today    0.30 [0.20 to 0.74] n=13 | loglink    0.82 [0.60 to 2.44] n=13 | confl    0.87 [0.53 to 2.14] n=13
+  CRPS cells with deaths loglink/today    0.87 [0.81 to 1.00] n=13; loglink lower than today in 13, than confl in 7, than persistence in 9 of 13; today lower than confl in 0
+  CRPS all cells         loglink/today    0.89 [0.82 to 1.10] n=13; loglink lower than today in 12, than confl in 10, than persistence in 13 of 13; today lower than confl in 4
+  world q95 of draws' totals / recorded: today    0.41 [0.30 to 1.14] n=13 | loglink    1.75 [1.05 to 4.87] n=13
+
+== lr_ns_best month 18: origins E 13, N 13
+  level >100 last month  today    0.09 [0.02 to 0.20] n=11 | loglink    0.56 [0.07 to 10.70] n=11 | confl    0.82 [0.43 to 5.16] n=11
+  level 10 largest       today    0.07 [0.02 to 0.12] n=13 | loglink    0.43 [0.08 to 5.20] n=13 | confl    1.07 [0.61 to 1.56] n=13
+  level next 90          today    0.29 [0.17 to 0.63] n=13 | loglink    1.09 [0.71 to 6.41] n=13 | confl    1.52 [0.87 to 3.01] n=13
+  level world            today    0.17 [0.11 to 0.24] n=13 | loglink    0.68 [0.39 to 2.31] n=13 | confl    1.08 [0.87 to 1.41] n=13
+  CRPS cells with deaths loglink/today    0.93 [0.88 to 0.97] n=13; loglink lower than today in 13, than confl in 0, than persistence in 13 of 13; today lower than confl in 0
+  CRPS all cells         loglink/today    0.95 [0.91 to 0.99] n=13; loglink lower than today in 13, than confl in 7, than persistence in 13 of 13; today lower than confl in 2
+  world q95 of draws' totals / recorded: today    0.31 [0.18 to 0.48] n=13 | loglink    1.48 [0.73 to 8.44] n=13
+
+== lr_ns_best month 36: origins E 13, N 13
+  level >100 last month  today    0.08 [0.04 to 0.30] n=11 | loglink    0.35 [0.12 to 1.20] n=11 | confl    1.02 [0.59 to 2.21] n=11
+  level 10 largest       today    0.07 [0.05 to 0.16] n=13 | loglink    0.43 [0.18 to 1.29] n=13 | confl    1.26 [0.92 to 1.58] n=13
+  level next 90          today    0.33 [0.21 to 0.69] n=13 | loglink    1.32 [0.81 to 3.84] n=13 | confl    1.51 [1.28 to 3.49] n=13
+  level world            today    0.18 [0.11 to 0.22] n=13 | loglink    0.62 [0.37 to 1.23] n=13 | confl    1.13 [0.92 to 1.49] n=13
+  CRPS cells with deaths loglink/today    0.93 [0.89 to 0.95] n=13; loglink lower than today in 13, than confl in 0, than persistence in 10 of 13; today lower than confl in 0
+  CRPS all cells         loglink/today    0.95 [0.90 to 0.98] n=13; loglink lower than today in 13, than confl in 3, than persistence in 13 of 13; today lower than confl in 1
+  world q95 of draws' totals / recorded: today    0.27 [0.18 to 0.44] n=13 | loglink    1.71 [0.61 to 2.80] n=13
+
+== lr_os_best month 1: origins E 13, N 13
+  level >100 last month  today    0.46 [0.46 to 0.46] n=1 | loglink    8.03 [8.03 to 8.03] n=1 | confl    2.71 [2.71 to 2.71] n=1
+  level 10 largest       today    0.63 [0.08 to 2.57] n=13 | loglink    1.79 [0.11 to 6.17] n=13 | confl    2.72 [0.39 to 35.55] n=13
+  level next 90          today    0.80 [0.22 to 2.63] n=13 | loglink    1.51 [0.37 to 4.74] n=13 | confl    1.68 [0.31 to 4.59] n=13
+  level world            today    0.53 [0.25 to 0.92] n=13 | loglink    1.11 [0.45 to 1.62] n=13 | confl    1.74 [0.68 to 2.73] n=13
+  CRPS cells with deaths loglink/today    1.00 [0.90 to 1.05] n=13; loglink lower than today in 6, than confl in 3, than persistence in 13 of 13; today lower than confl in 1
+  CRPS all cells         loglink/today    1.00 [0.94 to 1.08] n=13; loglink lower than today in 6, than confl in 10, than persistence in 13 of 13; today lower than confl in 11
+  world q95 of draws' totals / recorded: today    0.84 [0.39 to 1.47] n=13 | loglink    1.98 [0.84 to 2.97] n=13
+
+== lr_os_best month 18: origins E 13, N 13
+  level >100 last month  today    2.69 [2.69 to 2.69] n=1 | loglink   43.06 [43.06 to 43.06] n=1 | confl   52.62 [52.62 to 52.62] n=1
+  level 10 largest       today    0.49 [0.07 to 6.12] n=13 | loglink    5.28 [0.34 to 26.27] n=13 | confl   17.26 [0.39 to 99.62] n=13
+  level next 90          today    0.51 [0.23 to 1.68] n=13 | loglink    2.57 [0.30 to 6.38] n=13 | confl    1.27 [0.54 to 4.99] n=13
+  level world            today    0.30 [0.17 to 0.41] n=13 | loglink    1.20 [0.52 to 2.55] n=13 | confl    1.27 [0.86 to 2.37] n=13
+  CRPS cells with deaths loglink/today    1.00 [0.95 to 1.02] n=13; loglink lower than today in 6, than confl in 1, than persistence in 13 of 13; today lower than confl in 0
+  CRPS all cells         loglink/today    1.01 [0.96 to 1.07] n=13; loglink lower than today in 5, than confl in 13, than persistence in 13 of 13; today lower than confl in 13
+  world q95 of draws' totals / recorded: today    0.49 [0.32 to 0.95] n=13 | loglink    3.33 [1.42 to 9.54] n=13
+
+== lr_os_best month 36: origins E 13, N 13
+  level >100 last month  today    none | loglink    none | confl    none
+  level 10 largest       today    0.31 [0.03 to 4.44] n=11 | loglink    0.81 [0.46 to 11.84] n=11 | confl    3.09 [0.56 to 96.69] n=11
+  level next 90          today    0.88 [0.40 to 2.77] n=13 | loglink    3.85 [1.04 to 16.20] n=13 | confl    2.28 [0.98 to 5.71] n=13
+  level world            today    0.20 [0.05 to 0.29] n=13 | loglink    0.62 [0.24 to 2.21] n=13 | confl    0.95 [0.29 to 1.40] n=13
+  CRPS cells with deaths loglink/today    1.00 [0.98 to 1.02] n=13; loglink lower than today in 8, than confl in 1, than persistence in 12 of 13; today lower than confl in 0
+  CRPS all cells         loglink/today    1.00 [0.98 to 1.03] n=13; loglink lower than today in 5, than confl in 13, than persistence in 13 of 13; today lower than confl in 13
+  world q95 of draws' totals / recorded: today    0.36 [0.13 to 0.65] n=13 | loglink    1.79 [0.49 to 8.08] n=13
