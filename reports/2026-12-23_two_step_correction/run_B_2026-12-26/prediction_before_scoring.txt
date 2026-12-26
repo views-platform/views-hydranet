@@ -1,0 +1,13 @@
+Written 2026-12-26T09:13Z, after seeing the fitted numbers on run A and before any score of run B.
+
+Fitted on run A: for sb the 99th percentile of the non-zero draws is 71 to 97 and of the recorded
+sizes 121 to 315; method a multiplies a draw of 100 by 1.4 to 2.5 and a draw of 1000 by 1.7 to 3.8.
+
+Prediction for run B, sb, cells with more than 100 deaths in the last known month:
+P-1  the level (forecast in % of recorded) rises under both methods at months 1, 18 and 36,
+     by a factor below 4, and its median over origins stays below 60%.
+P-2  CRPS on cells with deaths is lower than uncorrected in more than half of the 13 origins for
+     sb at month 1, under both methods.
+P-3  os: neither method is lower in CRPS on cells with deaths in more than half of the origins at
+     all three months (the os fits move sizes down at some months and up at others).
+If P-1 fails upward (median 60% or more), a correction of sizes alone does more than I expect.

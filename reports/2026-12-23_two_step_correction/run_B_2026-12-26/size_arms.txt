@@ -1,0 +1,225 @@
+
+=== lr_sb_best, forecast month 1
+fitted on 3430 cells with deaths and a non-zero draw
+level, more than 100 deaths in the last known month:
+  uncorrected       7 [0 to 589], 13 origins
+  size_a           18 [1 to 1177], 13 origins
+  size_b           10 [1 to 815], 13 origins
+level, 10 largest cells of the last 12 months:
+  uncorrected       5 [0 to 1350], 13 origins
+  size_a           12 [1 to 2359], 13 origins
+  size_b            7 [1 to 1836], 13 origins
+level, next 90 cells:
+  uncorrected      23 [1 to 311], 13 origins
+  size_a           48 [2 to 468], 13 origins
+  size_b           31 [1 to 402], 13 origins
+level, all cells (world):
+  uncorrected      37 [3 to 110], 13 origins
+  size_a           61 [4 to 176], 13 origins
+  size_b           48 [4 to 143], 13 origins
+CRPS in % of uncorrected, cells with deaths:
+  size_a           99 [97 to 101], 13 origins; lower in 12 of 13
+  size_b           99 [99 to 100], 13 origins; lower in 12 of 13
+CRPS in % of uncorrected, all cells:
+  size_a           99 [98 to 103], 13 origins; lower in 10 of 13
+  size_b          100 [99 to 102], 13 origins; lower in 10 of 13
+
+=== lr_sb_best, forecast month 18
+fitted on 3314 cells with deaths and a non-zero draw
+level, more than 100 deaths in the last known month:
+  uncorrected       2 [1 to 5028], 13 origins
+  size_a            4 [2 to 7869], 13 origins
+  size_b            4 [2 to 7656], 13 origins
+level, 10 largest cells of the last 12 months:
+  uncorrected       3 [2 to 2962], 11 origins
+  size_a            6 [3 to 4533], 11 origins
+  size_b            5 [3 to 4423], 11 origins
+level, next 90 cells:
+  uncorrected      16 [6 to 614], 13 origins
+  size_a           25 [9 to 959], 13 origins
+  size_b           24 [9 to 922], 13 origins
+level, all cells (world):
+  uncorrected      27 [13 to 42], 13 origins
+  size_a           42 [20 to 64], 13 origins
+  size_b           40 [19 to 61], 13 origins
+CRPS in % of uncorrected, cells with deaths:
+  size_a           99 [98 to 100], 13 origins; lower in 13 of 13
+  size_b           99 [98 to 100], 13 origins; lower in 13 of 13
+CRPS in % of uncorrected, all cells:
+  size_a          100 [99 to 101], 13 origins; lower in 7 of 13
+  size_b          100 [99 to 101], 13 origins; lower in 8 of 13
+
+=== lr_sb_best, forecast month 36
+fitted on 2748 cells with deaths and a non-zero draw
+level, more than 100 deaths in the last known month:
+  uncorrected       2 [1 to 3083], 13 origins
+  size_a            4 [2 to 6231], 13 origins
+  size_b            6 [2 to 9382], 13 origins
+level, 10 largest cells of the last 12 months:
+  uncorrected       5 [1 to 3102], 13 origins
+  size_a            8 [3 to 6301], 13 origins
+  size_b           10 [4 to 9483], 13 origins
+level, next 90 cells:
+  uncorrected      14 [7 to 1464], 13 origins
+  size_a           27 [14 to 2886], 13 origins
+  size_b           37 [19 to 4110], 13 origins
+level, all cells (world):
+  uncorrected      24 [19 to 30], 13 origins
+  size_a           45 [37 to 58], 13 origins
+  size_b           62 [50 to 79], 13 origins
+CRPS in % of uncorrected, cells with deaths:
+  size_a           98 [96 to 100], 13 origins; lower in 13 of 13
+  size_b           97 [94 to 100], 13 origins; lower in 13 of 13
+CRPS in % of uncorrected, all cells:
+  size_a           99 [98 to 102], 13 origins; lower in 9 of 13
+  size_b           99 [96 to 102], 13 origins; lower in 10 of 13
+
+=== lr_ns_best, forecast month 1
+fitted on 1486 cells with deaths and a non-zero draw
+level, more than 100 deaths in the last known month:
+  uncorrected      10 [0 to 46], 12 origins
+  size_a           12 [0 to 73], 12 origins
+  size_b           10 [0 to 57], 12 origins
+level, 10 largest cells of the last 12 months:
+  uncorrected      17 [10 to 32], 13 origins
+  size_a           18 [9 to 31], 13 origins
+  size_b           15 [8 to 26], 13 origins
+level, next 90 cells:
+  uncorrected      63 [42 to 151], 13 origins
+  size_a           63 [41 to 151], 13 origins
+  size_b           54 [35 to 130], 13 origins
+level, all cells (world):
+  uncorrected      43 [30 to 67], 13 origins
+  size_a           43 [29 to 73], 13 origins
+  size_b           37 [25 to 63], 13 origins
+CRPS in % of uncorrected, cells with deaths:
+  size_a          101 [101 to 102], 13 origins; lower in 0 of 13
+  size_b          102 [101 to 102], 13 origins; lower in 0 of 13
+CRPS in % of uncorrected, all cells:
+  size_a          101 [101 to 101], 13 origins; lower in 0 of 13
+  size_b          102 [101 to 102], 13 origins; lower in 0 of 13
+
+=== lr_ns_best, forecast month 18
+fitted on 847 cells with deaths and a non-zero draw
+level, more than 100 deaths in the last known month:
+  uncorrected       7 [2 to 13], 12 origins
+  size_a           16 [4 to 29], 12 origins
+  size_b           11 [3 to 21], 12 origins
+level, 10 largest cells of the last 12 months:
+  uncorrected      12 [7 to 16], 13 origins
+  size_a           25 [12 to 31], 13 origins
+  size_b           18 [10 to 23], 13 origins
+level, next 90 cells:
+  uncorrected      48 [25 to 98], 13 origins
+  size_a           95 [45 to 204], 13 origins
+  size_b           70 [35 to 149], 13 origins
+level, all cells (world):
+  uncorrected      26 [17 to 41], 13 origins
+  size_a           49 [35 to 83], 13 origins
+  size_b           36 [25 to 62], 13 origins
+CRPS in % of uncorrected, cells with deaths:
+  size_a           98 [96 to 98], 13 origins; lower in 13 of 13
+  size_b           99 [98 to 100], 13 origins; lower in 13 of 13
+CRPS in % of uncorrected, all cells:
+  size_a           98 [97 to 100], 13 origins; lower in 13 of 13
+  size_b           99 [98 to 100], 13 origins; lower in 13 of 13
+
+=== lr_ns_best, forecast month 36
+fitted on 941 cells with deaths and a non-zero draw
+level, more than 100 deaths in the last known month:
+  uncorrected      13 [3 to 32], 12 origins
+  size_a           23 [4 to 61], 12 origins
+  size_b           15 [3 to 44], 12 origins
+level, 10 largest cells of the last 12 months:
+  uncorrected      19 [12 to 48], 13 origins
+  size_a           32 [20 to 93], 13 origins
+  size_b           21 [14 to 54], 13 origins
+level, next 90 cells:
+  uncorrected      71 [38 to 154], 13 origins
+  size_a          121 [69 to 271], 13 origins
+  size_b           81 [44 to 180], 13 origins
+level, all cells (world):
+  uncorrected      34 [22 to 54], 13 origins
+  size_a           62 [38 to 99], 13 origins
+  size_b           38 [25 to 62], 13 origins
+CRPS in % of uncorrected, cells with deaths:
+  size_a           99 [98 to 99], 13 origins; lower in 13 of 13
+  size_b          100 [99 to 100], 13 origins; lower in 11 of 13
+CRPS in % of uncorrected, all cells:
+  size_a           99 [98 to 101], 13 origins; lower in 9 of 13
+  size_b          100 [99 to 100], 13 origins; lower in 9 of 13
+
+=== lr_os_best, forecast month 1
+fitted on 453 cells with deaths and a non-zero draw
+level, more than 100 deaths in the last known month:
+  uncorrected      32 [7 to 108], 6 origins
+  size_a           20 [4 to 58], 6 origins
+  size_b           30 [5 to 104], 6 origins
+level, 10 largest cells of the last 12 months:
+  uncorrected      21 [12 to 56], 13 origins
+  size_a           14 [8 to 35], 13 origins
+  size_b           18 [10 to 50], 13 origins
+level, next 90 cells:
+  uncorrected      60 [24 to 137], 13 origins
+  size_a           42 [17 to 91], 13 origins
+  size_b           48 [19 to 113], 13 origins
+level, all cells (world):
+  uncorrected      47 [13 to 86], 13 origins
+  size_a           32 [9 to 59], 13 origins
+  size_b           38 [11 to 70], 13 origins
+CRPS in % of uncorrected, cells with deaths:
+  size_a          102 [101 to 104], 13 origins; lower in 0 of 13
+  size_b          102 [101 to 103], 13 origins; lower in 0 of 13
+CRPS in % of uncorrected, all cells:
+  size_a          101 [100 to 103], 13 origins; lower in 0 of 13
+  size_b          101 [101 to 102], 13 origins; lower in 0 of 13
+
+=== lr_os_best, forecast month 18
+fitted on 300 cells with deaths and a non-zero draw
+level, more than 100 deaths in the last known month:
+  uncorrected      46 [9 to 57], 3 origins
+  size_a           32 [7 to 40], 3 origins
+  size_b           31 [7 to 39], 3 origins
+level, 10 largest cells of the last 12 months:
+  uncorrected      28 [10 to 80], 13 origins
+  size_a           20 [8 to 58], 13 origins
+  size_b           19 [8 to 55], 13 origins
+level, next 90 cells:
+  uncorrected      42 [24 to 124], 13 origins
+  size_a           30 [17 to 90], 13 origins
+  size_b           29 [17 to 86], 13 origins
+level, all cells (world):
+  uncorrected      21 [12 to 40], 13 origins
+  size_a           15 [8 to 29], 13 origins
+  size_b           15 [8 to 28], 13 origins
+CRPS in % of uncorrected, cells with deaths:
+  size_a          102 [101 to 103], 13 origins; lower in 0 of 13
+  size_b          101 [101 to 103], 13 origins; lower in 0 of 13
+CRPS in % of uncorrected, all cells:
+  size_a          101 [100 to 102], 13 origins; lower in 0 of 13
+  size_b          101 [100 to 102], 13 origins; lower in 0 of 13
+
+=== lr_os_best, forecast month 36
+fitted on 234 cells with deaths and a non-zero draw
+level, more than 100 deaths in the last known month:
+  uncorrected      78 [5 to 88], 4 origins
+  size_a           55 [3 to 64], 4 origins
+  size_b           54 [4 to 60], 4 origins
+level, 10 largest cells of the last 12 months:
+  uncorrected      39 [9 to 103], 13 origins
+  size_a           26 [6 to 68], 13 origins
+  size_b           32 [7 to 80], 13 origins
+level, next 90 cells:
+  uncorrected      41 [24 to 97], 13 origins
+  size_a           27 [17 to 66], 13 origins
+  size_b           33 [17 to 72], 13 origins
+level, all cells (world):
+  uncorrected      15 [0 to 32], 13 origins
+  size_a           10 [0 to 21], 13 origins
+  size_b           11 [0 to 25], 13 origins
+CRPS in % of uncorrected, cells with deaths:
+  size_a          101 [100 to 102], 13 origins; lower in 0 of 13
+  size_b          101 [100 to 102], 13 origins; lower in 0 of 13
+CRPS in % of uncorrected, all cells:
+  size_a          100 [100 to 101], 13 origins; lower in 1 of 13
+  size_b          100 [100 to 102], 13 origins; lower in 1 of 13
