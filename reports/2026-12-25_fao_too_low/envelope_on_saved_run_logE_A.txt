@@ -1,0 +1,60 @@
+
+lr_sb_best: largest training value 17515, 13 start months
+  B = 0.8: K = 11.2. Cells with an open gate whose mean
+    is above the envelope: 0.00% [0.00 to 0.31]; largest mean / envelope 1.80
+      recent 0: 0.00% [0.00 to 2.44] (13 start months with such cells)
+      recent up to 10: 0.00% [0.00 to 0.20] (13 start months with such cells)
+      recent 10-100: 0.00% [0.00 to 0.00] (13 start months with such cells)
+      recent 100+: 0.00% [0.00 to 0.00] (13 start months with such cells)
+  B = 0.9: K = 3.3. Cells with an open gate whose mean
+    is above the envelope: 1.60% [0.90 to 2.38]; largest mean / envelope 5.47
+      recent 0: 1.85% [0.00 to 4.35] (13 start months with such cells)
+      recent up to 10: 1.43% [1.01 to 2.72] (13 start months with such cells)
+      recent 10-100: 1.96% [0.00 to 7.29] (13 start months with such cells)
+      recent 100+: 0.00% [0.00 to 16.67] (13 start months with such cells)
+  B = 0.95: K = 1.8. Cells with an open gate whose mean
+    is above the envelope: 8.92% [6.20 to 9.48]; largest mean / envelope 9.52
+      recent 0: 11.11% [6.25 to 17.39] (13 start months with such cells)
+      recent up to 10: 8.95% [6.11 to 10.00] (13 start months with such cells)
+      recent 10-100: 6.25% [4.65 to 16.67] (13 start months with such cells)
+      recent 100+: 0.00% [0.00 to 33.33] (13 start months with such cells)
+
+lr_ns_best: largest training value 1669, 13 start months
+  B = 0.8: K = 7.0. Cells with an open gate whose mean
+    is above the envelope: 0.93% [0.45 to 2.13]; largest mean / envelope 2.68
+      recent 0: 0.00% [0.00 to 0.00] (13 start months with such cells)
+      recent up to 10: 0.62% [0.00 to 2.33] (13 start months with such cells)
+      recent 10-100: 0.00% [0.00 to 7.14] (13 start months with such cells)
+      recent 100+: 0.00% [0.00 to 25.00] (13 start months with such cells)
+  B = 0.9: K = 2.6. Cells with an open gate whose mean
+    is above the envelope: 8.88% [5.13 to 11.65]; largest mean / envelope 5.56
+      recent 0: 0.00% [0.00 to 50.00] (13 start months with such cells)
+      recent up to 10: 7.78% [3.87 to 12.43] (13 start months with such cells)
+      recent 10-100: 9.30% [0.00 to 20.59] (13 start months with such cells)
+      recent 100+: 0.00% [0.00 to 25.00] (13 start months with such cells)
+  B = 0.95: K = 1.6. Cells with an open gate whose mean
+    is above the envelope: 19.38% [13.50 to 23.30]; largest mean / envelope 8.00
+      recent 0: 0.00% [0.00 to 50.00] (13 start months with such cells)
+      recent up to 10: 20.00% [12.21 to 24.66] (13 start months with such cells)
+      recent 10-100: 18.60% [7.50 to 25.00] (13 start months with such cells)
+      recent 100+: 0.00% [0.00 to 33.33] (13 start months with such cells)
+
+lr_os_best: largest training value 212016, 13 start months
+  B = 0.8: K = 18.4. Cells with an open gate whose mean
+    is above the envelope: 0.00% [0.00 to 1.50]; largest mean / envelope 1.98
+      recent 0: 0.00% [0.00 to 5.00] (13 start months with such cells)
+      recent up to 10: 0.00% [0.00 to 0.93] (13 start months with such cells)
+      recent 10-100: 0.00% [0.00 to 0.00] (13 start months with such cells)
+      recent 100+: 0.00% [0.00 to 0.00] (1 start months with such cells)
+  B = 0.9: K = 4.3. Cells with an open gate whose mean
+    is above the envelope: 5.00% [2.08 to 12.03]; largest mean / envelope 8.11
+      recent 0: 5.88% [0.00 to 15.00] (13 start months with such cells)
+      recent up to 10: 3.20% [2.38 to 12.15] (13 start months with such cells)
+      recent 10-100: 0.00% [0.00 to 20.00] (13 start months with such cells)
+      recent 100+: 0.00% [0.00 to 0.00] (1 start months with such cells)
+  B = 0.95: K = 2.1. Cells with an open gate whose mean
+    is above the envelope: 15.29% [10.43 to 29.32]; largest mean / envelope 16.41
+      recent 0: 12.50% [4.76 to 50.00] (13 start months with such cells)
+      recent up to 10: 14.17% [9.23 to 27.10] (13 start months with such cells)
+      recent 10-100: 0.00% [0.00 to 40.00] (13 start months with such cells)
+      recent 100+: 0.00% [0.00 to 0.00] (1 start months with such cells)

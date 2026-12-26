@@ -1,0 +1,3 @@
+lr_sb_best: largest delivered draw 36974 (start month 336, forecast month 10, cell 177552); largest recorded value up to month 456: 17515
+lr_ns_best: largest delivered draw 315842 (start month 337, forecast month 2, cell 132182); largest recorded value up to month 456: 1669
+lr_os_best: largest delivered draw 82342640 (start month 345, forecast month 7, cell 114201); largest recorded value up to month 456: 212016
