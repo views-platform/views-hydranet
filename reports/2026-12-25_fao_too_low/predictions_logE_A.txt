@@ -1,0 +1,51 @@
+record views-models/reports/2026-12-25_arm_e_log_link/run_A_calibration/record_calibration
+start months read: 335-347 (13)
+start months not finished: []
+
+sb: cells with 100 or more deaths last month: 71 cell-start months, 41 different cells
+  month  1: body's mean   56.6% of recorded (90% interval 36.8-115.9%)
+       100-999:   71.1% (50.4-114.5%), 41 cells
+         1000+:   18.9% (18.9-18.9%), 1 cells
+  month 18: body's mean   85.8% of recorded (90% interval 52.2-153.4%)
+       100-999:   83.4% (51.1-146.4%), 41 cells
+         1000+:    nan% (nan-nan%), 1 cells
+  month 36: body's mean   92.7% of recorded (90% interval 60.7-178.2%)
+       100-999:   91.2% (60.0-171.6%), 41 cells
+         1000+:  530.7% (530.7-530.7%), 1 cells
+  month  1: shape theta in those cells: median 0.312 (10th-90th 0.112-0.693)
+  month  1: slope on last month: body 0.65 (d 0.83, 5 classes); recorded next month 0.95 (d -0.17)
+  month  1: slope on mean of last 12: body 0.50 (d 1.36, 4 classes); recorded next month 0.88 (d 0.16)
+
+ns: cells with 100 or more deaths last month: 50 cell-start months, 22 different cells
+  month  1: body's mean   72.1% of recorded (90% interval 50.8-122.6%)
+       100-999:   72.1% (50.8-126.0%), 22 cells
+         1000+:    nan% (nan-nan%), 0 cells
+  month 18: body's mean   52.5% of recorded (90% interval 32.6-128.2%)
+       100-999:   52.5% (33.3-140.3%), 22 cells
+         1000+:    nan% (nan-nan%), 0 cells
+  month 36: body's mean   58.7% of recorded (90% interval 46.7-113.7%)
+       100-999:   58.7% (46.6-115.0%), 22 cells
+         1000+:    nan% (nan-nan%), 0 cells
+  month  1: shape theta in those cells: median 0.124 (10th-90th 0.052-0.296)
+  month  1: slope on last month: body 0.65 (d 1.02, 4 classes); recorded next month 0.96 (d -0.29)
+  month  1: slope on mean of last 12: body 0.23 (d 2.47, 4 classes); recorded next month -0.16 (d 3.99)
+
+os: cells with 100 or more deaths last month: 3 cell-start months, 3 different cells
+  month  1: body's mean  717.8% of recorded (90% interval 434.5-1559.7%)
+       100-999:  717.8% (434.5-1559.7%), 3 cells
+         1000+:    nan% (nan-nan%), 0 cells
+  month 18: body's mean 3236.8% of recorded (90% interval 1342.4-5089.1%)
+       100-999: 3236.8% (1328.4-5089.1%), 3 cells
+         1000+:    nan% (nan-nan%), 0 cells
+  month 36: body's mean    nan% of recorded (90% interval nan-nan%)
+       100-999:    nan% (nan-nan%), 3 cells
+         1000+:    nan% (nan-nan%), 0 cells
+  month  1: shape theta in those cells: median 0.161 (10th-90th 0.098-0.214)
+  month  1: slope on last month: body 0.50 (d 0.84, 4 classes); recorded next month 0.15 (d 0.97)
+  month  1: slope on mean of last 12: body nan (d nan, 2 classes); recorded next month nan (d nan)
+P4 sb cells with 0 deaths last month, month 1: this record 16889, other 22504, ratio 0.75, recorded 10671
+P4 sb cells with 1-9 deaths last month, month 1: this record 12557, other 12042, ratio 1.04, recorded 12307
+P4 ns cells with 0 deaths last month, month 1: this record 8468, other 8535, ratio 0.99, recorded 7288
+P4 ns cells with 1-9 deaths last month, month 1: this record 8177, other 5284, ratio 1.55, recorded 6924
+P4 os cells with 0 deaths last month, month 1: this record 14655, other 13005, ratio 1.13, recorded 4285
+P4 os cells with 1-9 deaths last month, month 1: this record 2356, other 1502, ratio 1.57, recorded 1473
