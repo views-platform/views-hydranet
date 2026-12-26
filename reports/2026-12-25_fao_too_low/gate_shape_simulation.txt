@@ -1,0 +1,244 @@
+world with shape 2.0, seed 0. training pairs with 100 or more deaths last month: 932 of 440000
+64 continuations of the true process, total in % of the exact expected total, mean (5th-95th percentile of single ones): month 1: 103% (86-127), month 6: 104% (62-227), month 12: 98% (50-191), month 18: 96% (45-221), month 24: 97% (46-191), month 36: 226% (53-166)
+recorded share of cells with no deaths next month, by deaths last month: 0: 99.03%; 1-9: 33.56%; 10-99: 1.43%; 100-999: 0.00%; 1000+: 0.00%
+the true mean in % of recorded deaths (how noisy each class is): 0: 102%; 1-9: 100%; 10-99: 99%; 100-999: 94%; 1000+: 108%
+largest count in the training months: 35631
+
+softplus_nb
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 103%; 1-9: 97%; 10-99: 102%; 100-999: 28%; 1000+: 7%
+  forecast chance of no deaths next month: 0: 99.00%; 1-9: 34.69%; 10-99: 0.97%; 100-999: 6.51%; 1000+: 49.60%
+  median shape r given (truth 2.0): 0: 1.33; 1-9: 1.78; 10-99: 2.17; 100-999: 0.76; 1000+: 0.11
+  largest mean given: 155 (largest recorded: 6795)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 60.8 (r 1.30); 1e+03: 113 (r 0.17); 1e+04: 163 (r 0.02); 1e+05: 212 (r 0.01); 1e+06: 261 (r 0.00); 1e+07: 310 (r 0.00)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 47% (41-56), month 6: 36% (32-40), month 12: 37% (32-42), month 18: 39% (34-45), month 24: 43% (38-48), month 36: 50% (45-55)
+
+exp_nb
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 105%; 1-9: 98%; 10-99: 97%; 100-999: 89%; 1000+: 94%
+  forecast chance of no deaths next month: 0: 98.98%; 1-9: 33.67%; 10-99: 1.38%; 100-999: 0.01%; 1000+: 0.00%
+  median shape r given (truth 2.0): 0: 1.24; 1-9: 1.95; 10-99: 2.03; 100-999: 2.12; 1000+: 2.28
+  largest mean given: 5341 (largest recorded: 6795)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 95.6 (r 2.08); 1e+03: 859 (r 2.24); 1e+04: 7.72e+03 (r 2.43); 1e+05: 6.62e+04 (r 2.66); 1e+06: 5.63e+05 (r 2.93); 1e+07: 4.79e+06 (r 3.19)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 93% (80-113), month 6: 73% (56-97), month 12: 57% (42-80), month 18: 50% (39-68), month 24: 50% (37-71), month 36: 52% (43-69)
+
+gate_joint
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 107%; 1-9: 99%; 10-99: 102%; 100-999: 103%; 1000+: 130%
+  forecast chance of no deaths next month: 0: 98.96%; 1-9: 33.57%; 10-99: 1.25%; 100-999: 0.01%; 1000+: 0.00%
+  median shape r given (truth 2.0): 0: 3.17; 1-9: 1.93; 10-99: 2.05; 100-999: 1.96; 1000+: 1.93
+  largest mean given: 8222 (largest recorded: 6795)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 105 (r 1.96); 1e+03: 1.07e+03 (r 1.94); 1e+04: 1.11e+04 (r 1.92); 1e+05: 4.96e+04 (r 2.07); 1e+06: 1.7e+05 (r 2.23); 1e+07: 4.52e+05 (r 2.41)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 107% (89-129), month 6: 167% (86-289), month 12: 219% (97-369), month 18: 233% (96-492), month 24: 254% (90-555), month 36: 262% (82-546)
+
+gate_split
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 106%; 1-9: 98%; 10-99: 97%; 100-999: 91%; 1000+: 105%
+  forecast chance of no deaths next month: 0: 98.97%; 1-9: 33.56%; 10-99: 1.40%; 100-999: 0.04%; 1000+: 0.00%
+  median shape r given (truth 2.0): 0: 2.26; 1-9: 2.04; 10-99: 1.96; 100-999: 1.70; 1000+: 1.63
+  largest mean given: 6775 (largest recorded: 6795)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 95 (r 1.75); 1e+03: 891 (r 1.65); 1e+04: 9.36e+03 (r 1.58); 1e+05: 3.29e+04 (r 1.72); 1e+06: 8.9e+04 (r 1.88); 1e+07: 2.03e+05 (r 2.04)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 95% (79-111), month 6: 80% (50-122), month 12: 70% (41-138), month 18: 54% (35-80), month 24: 52% (38-69), month 36: 62% (43-88)
+
+------
+
+world with shape 2.0, seed 1. training pairs with 100 or more deaths last month: 993 of 440000
+64 continuations of the true process, total in % of the exact expected total, mean (5th-95th percentile of single ones): month 1: 105% (73-150), month 6: 114% (48-296), month 12: 99% (35-287), month 18: 74% (36-156), month 24: 85% (36-348), month 36: 63% (41-115)
+recorded share of cells with no deaths next month, by deaths last month: 0: 99.02%; 1-9: 33.63%; 10-99: 1.27%; 100-999: 0.00%; 1000+: 0.00%
+the true mean in % of recorded deaths (how noisy each class is): 0: 101%; 1-9: 100%; 10-99: 99%; 100-999: 101%; 1000+: 109%
+largest count in the training months: 26512
+
+softplus_nb
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 101%; 1-9: 97%; 10-99: 100%; 100-999: 30%; 1000+: 6%
+  forecast chance of no deaths next month: 0: 99.01%; 1-9: 34.03%; 10-99: 1.16%; 100-999: 8.70%; 1000+: 58.64%
+  median shape r given (truth 2.0): 0: 1.59; 1-9: 2.14; 10-99: 1.97; 100-999: 0.81; 1000+: 0.08
+  largest mean given: 133 (largest recorded: 8737)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 60.4 (r 1.45); 1e+03: 100 (r 0.11); 1e+04: 135 (r 0.02); 1e+05: 170 (r 0.01); 1e+06: 205 (r 0.00); 1e+07: 240 (r 0.00)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 29% (25-35), month 6: 22% (19-24), month 12: 22% (20-24), month 18: 25% (22-27), month 24: 28% (25-32), month 36: 37% (32-41)
+
+exp_nb
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 104%; 1-9: 100%; 10-99: 99%; 100-999: 103%; 1000+: 101%
+  forecast chance of no deaths next month: 0: 98.98%; 1-9: 32.98%; 10-99: 1.32%; 100-999: 0.02%; 1000+: 0.00%
+  median shape r given (truth 2.0): 0: 2.59; 1-9: 2.15; 10-99: 1.97; 100-999: 1.94; 1000+: 2.35
+  largest mean given: 7096 (largest recorded: 8737)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 96.8 (r 1.95); 1e+03: 922 (r 2.23); 1e+04: 8.06e+03 (r 2.78); 1e+05: 7.05e+04 (r 3.36); 1e+06: 6.16e+05 (r 3.95); 1e+07: 5.39e+06 (r 4.54)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 94% (75-118), month 6: 76% (48-112), month 12: 62% (40-107), month 18: 60% (36-98), month 24: 56% (37-75), month 36: 59% (43-85)
+
+gate_joint
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 103%; 1-9: 100%; 10-99: 97%; 100-999: 97%; 1000+: 88%
+  forecast chance of no deaths next month: 0: 98.99%; 1-9: 33.19%; 10-99: 1.28%; 100-999: 0.02%; 1000+: 0.00%
+  median shape r given (truth 2.0): 0: 3.22; 1-9: 2.14; 10-99: 2.03; 100-999: 1.95; 1000+: 1.94
+  largest mean given: 5829 (largest recorded: 8737)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 92.4 (r 1.97); 1e+03: 841 (r 1.94); 1e+04: 6.57e+03 (r 1.96); 1e+05: 2.71e+04 (r 2.11); 1e+06: 5.58e+04 (r 2.37); 1e+07: 9.7e+04 (r 2.65)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 86% (67-118), month 6: 56% (38-77), month 12: 41% (30-56), month 18: 38% (28-54), month 24: 39% (30-51), month 36: 46% (36-61)
+
+gate_split
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 106%; 1-9: 100%; 10-99: 99%; 100-999: 94%; 1000+: 90%
+  forecast chance of no deaths next month: 0: 98.96%; 1-9: 32.88%; 10-99: 1.20%; 100-999: 0.02%; 1000+: 0.00%
+  median shape r given (truth 2.0): 0: 2.78; 1-9: 2.06; 10-99: 2.00; 100-999: 1.89; 1000+: 1.85
+  largest mean given: 6526 (largest recorded: 8737)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 91 (r 1.92); 1e+03: 825 (r 1.85); 1e+04: 7.45e+03 (r 1.82); 1e+05: 2.55e+04 (r 1.99); 1e+06: 5.2e+04 (r 2.23); 1e+07: 9.05e+04 (r 2.48)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 90% (66-123), month 6: 58% (37-99), month 12: 43% (30-59), month 18: 40% (30-56), month 24: 41% (33-56), month 36: 49% (40-57)
+
+------
+
+world with shape 2.0, seed 2. training pairs with 100 or more deaths last month: 905 of 440000
+64 continuations of the true process, total in % of the exact expected total, mean (5th-95th percentile of single ones): month 1: 101% (79-122), month 6: 90% (55-150), month 12: 94% (45-189), month 18: 77% (42-160), month 24: 69% (40-179), month 36: 67% (44-142)
+recorded share of cells with no deaths next month, by deaths last month: 0: 99.01%; 1-9: 33.77%; 10-99: 1.43%; 100-999: 0.00%; 1000+: 0.00%
+the true mean in % of recorded deaths (how noisy each class is): 0: 101%; 1-9: 100%; 10-99: 99%; 100-999: 100%; 1000+: 106%
+largest count in the training months: 23065
+
+softplus_nb
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 103%; 1-9: 102%; 10-99: 106%; 100-999: 36%; 1000+: 6%
+  forecast chance of no deaths next month: 0: 98.99%; 1-9: 33.79%; 10-99: 1.12%; 100-999: 4.38%; 1000+: 45.32%
+  median shape r given (truth 2.0): 0: 1.11; 1-9: 1.81; 10-99: 2.04; 100-999: 0.87; 1000+: 0.12
+  largest mean given: 242 (largest recorded: 22371)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 72.7 (r 1.45); 1e+03: 146 (r 0.21); 1e+04: 217 (r 0.03); 1e+05: 287 (r 0.01); 1e+06: 357 (r 0.00); 1e+07: 428 (r 0.00)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 43% (36-53), month 6: 32% (28-35), month 12: 35% (30-40), month 18: 38% (35-43), month 24: 44% (39-50), month 36: 56% (49-63)
+
+exp_nb
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 101%; 1-9: 100%; 10-99: 102%; 100-999: 107%; 1000+: 105%
+  forecast chance of no deaths next month: 0: 99.01%; 1-9: 33.96%; 10-99: 1.27%; 100-999: 0.01%; 1000+: 0.00%
+  median shape r given (truth 2.0): 0: 0.97; 1-9: 1.84; 10-99: 2.01; 100-999: 2.24; 1000+: 2.46
+  largest mean given: 18746 (largest recorded: 22371)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 101 (r 2.17); 1e+03: 1.02e+03 (r 2.41); 1e+04: 8.9e+03 (r 2.56); 1e+05: 7.49e+04 (r 2.70); 1e+06: 6.3e+05 (r 2.83); 1e+07: 5.23e+06 (r 2.97)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 105% (83-129), month 6: 117% (81-165), month 12: 137% (69-224), month 18: 137% (73-274), month 24: 137% (72-273), month 36: 124% (72-205)
+
+gate_joint
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 102%; 1-9: 100%; 10-99: 101%; 100-999: 110%; 1000+: 108%
+  forecast chance of no deaths next month: 0: 99.00%; 1-9: 34.15%; 10-99: 1.26%; 100-999: 0.01%; 1000+: 0.00%
+  median shape r given (truth 2.0): 0: 1.10; 1-9: 1.82; 10-99: 2.01; 100-999: 2.03; 1000+: 2.07
+  largest mean given: 19946 (largest recorded: 22371)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 101 (r 2.02); 1e+03: 1.03e+03 (r 2.06); 1e+04: 9.39e+03 (r 2.10); 1e+05: 7.78e+04 (r 2.14); 1e+06: 5.73e+05 (r 2.18); 1e+07: 3.33e+06 (r 2.25)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 108% (89-142), month 6: 136% (74-282), month 12: 138% (74-271), month 18: 149% (68-277), month 24: 154% (72-312), month 36: 155% (60-338)
+
+gate_split
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 102%; 1-9: 100%; 10-99: 98%; 100-999: 97%; 1000+: 89%
+  forecast chance of no deaths next month: 0: 99.00%; 1-9: 33.95%; 10-99: 1.35%; 100-999: 0.02%; 1000+: 0.00%
+  median shape r given (truth 2.0): 0: 1.50; 1-9: 1.85; 10-99: 1.96; 100-999: 1.90; 1000+: 1.90
+  largest mean given: 16156 (largest recorded: 22371)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 94.1 (r 1.92); 1e+03: 875 (r 1.90); 1e+04: 7.62e+03 (r 1.91); 1e+05: 6.51e+04 (r 1.92); 1e+06: 5.46e+05 (r 1.92); 1e+07: 4.26e+06 (r 1.94)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 94% (75-122), month 6: 68% (48-96), month 12: 62% (36-86), month 18: 47% (32-65), month 24: 49% (36-70), month 36: 52% (40-67)
+
+------
+
+world with shape 0.5, seed 0. training pairs with 100 or more deaths last month: 540 of 440000
+64 continuations of the true process, total in % of the exact expected total, mean (5th-95th percentile of single ones): month 1: 107% (20-245), month 6: 98% (6-156), month 12: 97% (7-94), month 18: 17% (9-37), month 24: 19% (10-37), month 36: 25% (15-54)
+recorded share of cells with no deaths next month, by deaths last month: 0: 99.02%; 1-9: 53.03%; 10-99: 17.64%; 100-999: 5.00%; 1000+: 0.00%
+the true mean in % of recorded deaths (how noisy each class is): 0: 100%; 1-9: 103%; 10-99: 100%; 100-999: 97%; 1000+: 186%
+largest count in the training months: 65688
+
+softplus_nb
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 99%; 1-9: 107%; 10-99: 105%; 100-999: 25%; 1000+: 3%
+  forecast chance of no deaths next month: 0: 99.03%; 1-9: 52.83%; 10-99: 14.50%; 100-999: 23.99%; 1000+: 80.93%
+  median shape r given (truth 0.5): 0: 0.35; 1-9: 0.49; 10-99: 0.51; 100-999: 0.31; 1000+: 0.02
+  largest mean given: 128 (largest recorded: 32079)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 50.2 (r 0.45); 1e+03: 81.8 (r 0.07); 1e+04: 113 (r 0.01); 1e+05: 143 (r 0.00); 1e+06: 174 (r 0.00); 1e+07: 205 (r 0.00)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 6% (5-8), month 6: 6% (5-8), month 12: 8% (7-11), month 18: 10% (8-12), month 24: 13% (10-16), month 36: 18% (15-23)
+
+exp_nb
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 100%; 1-9: 102%; 10-99: 101%; 100-999: 100%; 1000+: 208%
+  forecast chance of no deaths next month: 0: 99.02%; 1-9: 52.93%; 10-99: 15.83%; 100-999: 5.14%; 1000+: 1.29%
+  median shape r given (truth 0.5): 0: 0.34; 1-9: 0.48; 10-99: 0.52; 100-999: 0.51; 1000+: 0.49
+  largest mean given: 35143 (largest recorded: 32079)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 96.6 (r 0.51); 1e+03: 1e+03 (r 0.49); 1e+04: 1.06e+04 (r 0.48); 1e+05: 1.11e+05 (r 0.46); 1e+06: 1.14e+06 (r 0.43); 1e+07: 1.17e+07 (r 0.41)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 94% (22-241), month 6: 213% (6-992), month 12: 14% (7-44), month 18: 16% (8-28), month 24: 32% (10-81), month 36: 28% (15-50)
+
+gate_joint
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 101%; 1-9: 102%; 10-99: 102%; 100-999: 104%; 1000+: 242%
+  forecast chance of no deaths next month: 0: 99.02%; 1-9: 53.04%; 10-99: 16.07%; 100-999: 5.13%; 1000+: 1.05%
+  median shape r given (truth 0.5): 0: 0.36; 1-9: 0.48; 10-99: 0.51; 100-999: 0.51; 1000+: 0.51
+  largest mean given: 42344 (largest recorded: 32079)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 96.3 (r 0.51); 1e+03: 1.08e+03 (r 0.50); 1e+04: 1.24e+04 (r 0.51); 1e+05: 1.42e+05 (r 0.51); 1e+06: 3.14e+06 (r 0.49); 1e+07: 1.02e+08 (r 0.46)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 135% (25-338)
+  stopped at month 6: a draw above 1000 x 65688
+
+gate_split
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 101%; 1-9: 107%; 10-99: 99%; 100-999: 100%; 1000+: 258%
+  forecast chance of no deaths next month: 0: 99.01%; 1-9: 52.18%; 10-99: 16.29%; 100-999: 5.19%; 1000+: 1.02%
+  median shape r given (truth 0.5): 0: 0.33; 1-9: 0.49; 10-99: 0.51; 100-999: 0.51; 1000+: 0.51
+  largest mean given: 47549 (largest recorded: 32079)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 92 (r 0.51); 1e+03: 1.05e+03 (r 0.51); 1e+04: 1.31e+04 (r 0.51); 1e+05: 1.67e+05 (r 0.51); 1e+06: 2.55e+06 (r 0.51); 1e+07: 8.01e+07 (r 0.48)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 155% (32-351)
+  stopped at month 6: a draw above 1000 x 65688
+
+------
+
+world with shape 0.5, seed 1. training pairs with 100 or more deaths last month: 521 of 440000
+64 continuations of the true process, total in % of the exact expected total, mean (5th-95th percentile of single ones): month 1: 103% (37-181), month 6: 67% (25-188), month 12: 47% (25-95), month 18: 45% (23-100), month 24: 46% (25-79), month 36: 49% (27-98)
+recorded share of cells with no deaths next month, by deaths last month: 0: 99.01%; 1-9: 52.08%; 10-99: 16.02%; 100-999: 6.35%; 1000+: 0.00%
+the true mean in % of recorded deaths (how noisy each class is): 0: 100%; 1-9: 100%; 10-99: 99%; 100-999: 111%; 1000+: 111%
+largest count in the training months: 55757
+
+softplus_nb
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 98%; 1-9: 107%; 10-99: 87%; 100-999: 22%; 1000+: 1%
+  forecast chance of no deaths next month: 0: 99.03%; 1-9: 53.60%; 10-99: 15.70%; 100-999: 32.93%; 1000+: 80.24%
+  median shape r given (truth 0.5): 0: 0.39; 1-9: 0.48; 10-99: 0.55; 100-999: 0.24; 1000+: 0.03
+  largest mean given: 94 (largest recorded: 32576)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 39.6 (r 0.32); 1e+03: 61.7 (r 0.06); 1e+04: 83 (r 0.01); 1e+05: 104 (r 0.00); 1e+06: 126 (r 0.00); 1e+07: 147 (r 0.00)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 27% (23-34), month 6: 24% (21-30), month 12: 25% (22-30), month 18: 27% (22-31), month 24: 28% (24-34), month 36: 31% (26-38)
+
+exp_nb
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 102%; 1-9: 99%; 10-99: 98%; 100-999: 103%; 1000+: 94%
+  forecast chance of no deaths next month: 0: 99.00%; 1-9: 52.92%; 10-99: 16.59%; 100-999: 5.65%; 1000+: 1.77%
+  median shape r given (truth 0.5): 0: 0.43; 1-9: 0.50; 10-99: 0.51; 100-999: 0.49; 1000+: 0.47
+  largest mean given: 25485 (largest recorded: 32576)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 90.4 (r 0.50); 1e+03: 850 (r 0.48); 1e+04: 8.06e+03 (r 0.46); 1e+05: 7.57e+04 (r 0.44); 1e+06: 6.98e+05 (r 0.40); 1e+07: 6.44e+06 (r 0.37)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 85% (40-170), month 6: 64% (23-146), month 12: 66% (22-74), month 18: 38% (23-57), month 24: 39% (26-66), month 36: 53% (28-67)
+
+gate_joint
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 102%; 1-9: 101%; 10-99: 102%; 100-999: 119%; 1000+: 131%
+  forecast chance of no deaths next month: 0: 98.99%; 1-9: 52.61%; 10-99: 16.97%; 100-999: 4.72%; 1000+: 0.97%
+  median shape r given (truth 0.5): 0: 0.41; 1-9: 0.51; 10-99: 0.49; 100-999: 0.52; 1000+: 0.53
+  largest mean given: 36439 (largest recorded: 32576)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 97.6 (r 0.52); 1e+03: 1.06e+03 (r 0.53); 1e+04: 1.12e+04 (r 0.54); 1e+05: 1.1e+05 (r 0.55); 1e+06: 1.02e+06 (r 0.56); 1e+07: 9.45e+06 (r 0.57)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 112% (46-201), month 6: 128% (25-458), month 12: 81% (27-184), month 18: 70% (27-152), month 24: 56% (29-110), month 36: 80% (29-207)
+
+gate_split
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 101%; 1-9: 100%; 10-99: 95%; 100-999: 103%; 1000+: 92%
+  forecast chance of no deaths next month: 0: 99.00%; 1-9: 52.53%; 10-99: 17.16%; 100-999: 3.94%; 1000+: 0.63%
+  median shape r given (truth 0.5): 0: 0.41; 1-9: 0.52; 10-99: 0.50; 100-999: 0.57; 1000+: 0.61
+  largest mean given: 22948 (largest recorded: 32576)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 88.7 (r 0.56); 1e+03: 887 (r 0.60); 1e+04: 8e+03 (r 0.62); 1e+05: 5.96e+04 (r 0.65); 1e+06: 3.7e+05 (r 0.68); 1e+07: 1.93e+06 (r 0.71)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 90% (43-158), month 6: 52% (27-103), month 12: 36% (22-56), month 18: 45% (24-89), month 24: 47% (24-77), month 36: 40% (26-62)
+
+------
+
+world with shape 0.5, seed 2. training pairs with 100 or more deaths last month: 518 of 440000
+64 continuations of the true process, total in % of the exact expected total, mean (5th-95th percentile of single ones): month 1: 105% (74-150), month 6: 74% (41-177), month 12: 71% (37-166), month 18: 60% (33-132), month 24: 112% (33-99), month 36: 55% (32-104)
+recorded share of cells with no deaths next month, by deaths last month: 0: 99.00%; 1-9: 52.65%; 10-99: 18.02%; 100-999: 6.72%; 1000+: 6.25%
+the true mean in % of recorded deaths (how noisy each class is): 0: 98%; 1-9: 100%; 10-99: 98%; 100-999: 100%; 1000+: 118%
+largest count in the training months: 95135
+
+softplus_nb
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 99%; 1-9: 101%; 10-99: 131%; 100-999: 39%; 1000+: 6%
+  forecast chance of no deaths next month: 0: 99.01%; 1-9: 52.96%; 10-99: 14.94%; 100-999: 18.16%; 1000+: 52.57%
+  median shape r given (truth 0.5): 0: 0.75; 1-9: 0.49; 10-99: 0.48; 100-999: 0.34; 1000+: 0.10
+  largest mean given: 249 (largest recorded: 24481)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 77.5 (r 0.41); 1e+03: 150 (r 0.13); 1e+04: 222 (r 0.03); 1e+05: 291 (r 0.01); 1e+06: 359 (r 0.00); 1e+07: 427 (r 0.00)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 75% (58-104), month 6: 59% (43-74), month 12: 53% (41-70), month 18: 49% (39-62), month 24: 51% (36-69), month 36: 48% (34-65)
+
+exp_nb
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 98%; 1-9: 99%; 10-99: 103%; 100-999: 95%; 1000+: 95%
+  forecast chance of no deaths next month: 0: 99.02%; 1-9: 52.99%; 10-99: 16.81%; 100-999: 6.25%; 1000+: 3.56%
+  median shape r given (truth 0.5): 0: 0.66; 1-9: 0.48; 10-99: 0.49; 100-999: 0.46; 1000+: 0.41
+  largest mean given: 17497 (largest recorded: 24481)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 96.5 (r 0.48); 1e+03: 851 (r 0.42); 1e+04: 7.5e+03 (r 0.36); 1e+05: 6.62e+04 (r 0.31); 1e+06: 5.84e+05 (r 0.26); 1e+07: 5.06e+06 (r 0.22)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 94% (64-140), month 6: 86% (36-180), month 12: 58% (38-82), month 18: 61% (32-97), month 24: 52% (34-94), month 36: 55% (30-86)
+
+gate_joint
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 99%; 1-9: 104%; 10-99: 126%; 100-999: 143%; 1000+: 322%
+  forecast chance of no deaths next month: 0: 99.01%; 1-9: 52.04%; 10-99: 15.62%; 100-999: 5.30%; 1000+: 2.29%
+  median shape r given (truth 0.5): 0: 0.58; 1-9: 0.49; 10-99: 0.49; 100-999: 0.46; 1000+: 0.43
+  largest mean given: 87317 (largest recorded: 24481)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 128 (r 0.47); 1e+03: 1.5e+03 (r 0.44); 1e+04: 2.53e+04 (r 0.40); 1e+05: 7.27e+05 (r 0.36); 1e+06: 3.84e+07 (r 0.33); 1e+07: 3.65e+09 (r 0.30)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 124% (75-170)
+  stopped at month 5: a draw above 1000 x 95135
+
+gate_split
+  one month ahead, mean in % of recorded deaths, by deaths last month: 0: 98%; 1-9: 99%; 10-99: 107%; 100-999: 104%; 1000+: 160%
+  forecast chance of no deaths next month: 0: 99.01%; 1-9: 52.93%; 10-99: 17.13%; 100-999: 5.14%; 1000+: 1.68%
+  median shape r given (truth 0.5): 0: 0.51; 1-9: 0.51; 10-99: 0.48; 100-999: 0.49; 1000+: 0.50
+  largest mean given: 38996 (largest recorded: 24481)
+  mean given for a count last month of (the right mean is 0.95 times it): 1e+02: 101 (r 0.49); 1e+03: 991 (r 0.50); 1e+04: 1.28e+04 (r 0.49); 1e+05: 2.44e+05 (r 0.47); 1e+06: 6.02e+06 (r 0.45); 1e+07: 1.83e+08 (r 0.43)
+  36 months, draws fed back, total in % of the exact expected total: month 1: 104% (70-158), month 6: 352% (48-371)
+  stopped at month 11: a draw above 1000 x 95135
+
+------
+

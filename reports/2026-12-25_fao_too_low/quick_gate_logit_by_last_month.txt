@@ -1,0 +1,66 @@
+
+run A, forecast month 1
+ sb: last month | cell-months | recorded mean next | recorded share
+     with deaths | gate as trained | gate, odds halved | median logit, odds halved
+     | r needed (odds halved; as trained) | mean implied, cell by cell, odds halved,
+     in % of recorded, with r = 0.2, 0.3, 0.5
+            0   837385       0.01    0.22%    0.50%    0.29%   -9.87 |  0.00  0.00 | 2,096%  146%  48%
+          1-9     3052       4.03   47.31%   58.74%   46.52%   -0.26 |  0.21  0.35 | 1,730,063%  7,852%  275%
+        10-31      765      16.66   73.07%   81.98%   73.06%    1.53 |  0.33  0.48 | 89,408,265%  65,098%  571%
+        32-99      373      34.68   86.60%   89.32%   83.03%    2.30 |  0.40  0.53 | 144,173,735%  139,691%  912%
+      100-315       60      91.80   95.00%   92.08%   86.68%    2.79 |  0.36  0.48 | 1,241,911,548%  449,322%  1,321%
+      316-999        9     242.89  100.00%   92.90%   87.48%    2.28 |  0.31  0.42 | 324,179,426%  151,288%  439%
+    1000-3161        2    1473.00  100.00%   97.56%   95.27%    3.15 |  0.37  0.46 | 1,037,211%  2,970%  35%
+ ns: last month | cell-months | recorded mean next | recorded share
+     with deaths | gate as trained | gate, odds halved | median logit, odds halved
+     | r needed (odds halved; as trained) | mean implied, cell by cell, odds halved,
+     in % of recorded, with r = 0.2, 0.3, 0.5
+            0   839028       0.01    0.15%    0.14%    0.07%  -16.32 |  0.00  0.00 | 18%  12%  10%
+          1-9     2096       3.30   45.94%   36.70%   24.69%   -1.31 |  0.07  0.14 | 659%  65%  22%
+        10-31      341      10.83   64.22%   56.69%   42.97%   -0.18 |  0.13  0.21 | 5,136%  164%  25%
+        32-99      131      38.79   76.34%   68.44%   55.42%    0.32 |  0.14  0.22 | 4,880%  173%  19%
+      100-315       39     108.33   79.49%   68.64%   55.50%    0.20 |  0.12  0.18 | 14,368%  192%  10%
+      316-999       11     288.64   81.82%   72.93%   61.65%    0.96 |  0.12  0.18 | 349%  20%  3%
+ os: last month | cell-months | recorded mean next | recorded share
+     with deaths | gate as trained | gate, odds halved | median logit, odds halved
+     | r needed (odds halved; as trained) | mean implied, cell by cell, odds halved,
+     in % of recorded, with r = 0.2, 0.3, 0.5
+            0   840452       0.01    0.11%    0.20%    0.11%  -10.10 |  0.00  0.00 | 49%  30%  25%
+          1-9     1069       1.38   24.79%   24.80%   15.82%   -2.12 |  0.05  0.11 | 235%  54%  26%
+        10-31       97       3.36   38.14%   45.74%   32.79%   -0.92 |  0.12  0.22 | 4,297%  295%  56%
+        32-99       25       9.44   44.00%   47.67%   34.70%   -0.74 |  0.09  0.16 | 170%  38%  15%
+      100-315        2       2.00   50.00%   56.18%   46.18%   -0.27 |  0.31  0.53 | 10,671%  1,241%  260%
+      316-999        1      10.00  100.00%   92.84%   86.63%    1.87 |  0.76  1.17 | 46,859%  2,453%  275%
+
+run B, forecast month 1
+ sb: last month | cell-months | recorded mean next | recorded share
+     with deaths | gate as trained | gate, odds halved | median logit, odds halved
+     | r needed (odds halved; as trained) | mean implied, cell by cell, odds halved,
+     in % of recorded, with r = 0.2, 0.3, 0.5
+            0   836576       0.15    0.28%    0.57%    0.32%   -9.19 |  0.00  0.00 | 27%  5%  3%
+          1-9     3914       3.58   47.55%   49.02%   36.08%   -0.78 |  0.14  0.25 | 26,094%  554%  69%
+        10-31      689      12.17   65.60%   70.08%   57.47%    0.46 |  0.21  0.33 | 47,203%  885%  72%
+        32-99      244      41.51   77.05%   75.96%   64.49%    0.78 |  0.19  0.29 | 69,969%  869%  45%
+      100-315      113     217.65   94.69%   87.44%   79.67%    1.77 |  0.23  0.32 | 385,686%  1,447%  33%
+      316-999       69     381.90   98.55%   94.28%   89.55%    2.40 |  0.32  0.42 | 10,969,879%  10,741%  81%
+    1000-3161       23    2065.48  100.00%   94.38%   90.00%    2.70 |  0.26  0.33 | 917,670%  2,068%  22%
+        3162+       18    2125.72  100.00%   95.52%   91.67%    2.66 |  0.28  0.36 | 362,109%  1,033%  14%
+ ns: last month | cell-months | recorded mean next | recorded share
+     with deaths | gate as trained | gate, odds halved | median logit, odds halved
+     | r needed (odds halved; as trained) | mean implied, cell by cell, odds halved,
+     in % of recorded, with r = 0.2, 0.3, 0.5
+            0   838919       0.01    0.13%    0.14%    0.07%  -13.73 |  0.00  0.00 | 13%  12%  11%
+          1-9     2233       2.34   58.13%   38.83%   27.04%   -1.23 |  0.10  0.19 | 2,423%  194%  48%
+        10-31      358      11.67   73.18%   60.97%   48.57%    0.04 |  0.15  0.24 | 18,275%  492%  51%
+        32-99      104      32.23   72.12%   67.97%   57.71%    0.85 |  0.16  0.23 | 11,210%  347%  35%
+      100-315       31      85.39   77.42%   64.54%   51.80%    0.39 |  0.11  0.17 | 277%  24%  5%
+      316-999        1       2.00  100.00%   42.22%   26.76%   -1.01 |  0.10  0.25 | 37%  27%  22%
+ os: last month | cell-months | recorded mean next | recorded share
+     with deaths | gate as trained | gate, odds halved | median logit, odds halved
+     | r needed (odds halved; as trained) | mean implied, cell by cell, odds halved,
+     in % of recorded, with r = 0.2, 0.3, 0.5
+            0   839613       0.01    0.16%    0.30%    0.16%   -8.84 |  0.00  0.00 | 15,962%  174%  30%
+          1-9     1760       1.85   29.66%   36.74%   25.91%   -1.48 |  0.10  0.19 | 36,106%  761%  87%
+        10-31      190      11.56   59.47%   67.57%   56.41%    0.45 |  0.21  0.31 | 314,875%  3,594%  168%
+        32-99       66      16.45   57.58%   72.21%   62.75%    0.92 |  0.23  0.32 | 2,240,143%  13,232%  352%
+      100-315       17      13.59   70.59%   84.84%   76.42%    1.62 |  0.41  0.59 | 11,105,886%  43,950%  804%
