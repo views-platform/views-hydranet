@@ -1,0 +1,276 @@
+seed 0, largest slope 0.9. largest training value 24514; training pairs with 100 or more last month: 794
+
+free
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 102%; 1-9: 101%; 10-99: 106%; 100-999: 105%; 1000+: 106%; 0 after an average of 10+: 107% (1094 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 111%, month 18: 116%, month 36: 124%; trajectories with a stop: 0 of 32; largest draw 1005914
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     0.99 when last month and the average grow together, 0.77 when only last month grows
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 104%, month 18: 102%, month 36: 59%
+     cell at 10 times the largest training value: stopped 1 of 200; the others' mean in % of the right mean: month 1: 81%, month 18: 61%, month 36: 32%
+     cell at 100 times the largest training value: stopped 8 of 200; the others' mean in % of the right mean: month 1: 98%, month 18: 31%, month 36: 17%
+
+slope_only
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 99%; 1-9: 98%; 10-99: 97%; 100-999: 92%; 1000+: 92%; 0 after an average of 10+: 101% (1094 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 94%, month 18: 74%, month 36: 53%; trajectories with a stop: 0 of 32; largest draw 150643
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     0.97 when last month and the average grow together, 0.71 when only last month grows
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 83%, month 18: 40%, month 36: 12%
+     cell at 10 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 86%, month 18: 18%, month 36: 5%
+     cell at 100 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 60%, month 18: 16%, month 36: 3%
+
+bounded_last
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 71%; 1-9: 77%; 10-99: 73%; 100-999: 92%; 1000+: 108%; 0 after an average of 10+: 16% (1094 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 93%, month 18: 29%, month 36: 20%; trajectories with a stop: 0 of 32; largest draw 275178
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     0.94 when last month and the average grow together, 0.86 when only last month grows
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 97%, month 18: 1%, month 36: 0%
+     cell at 10 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 96%, month 18: 0%, month 36: 0%
+     cell at 100 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 67%, month 18: 0%, month 36: 0%
+
+bounded_mix
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 98%; 1-9: 94%; 10-99: 93%; 100-999: 91%; 1000+: 89%; 0 after an average of 10+: 100% (1094 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 84%, month 18: 64%, month 36: 42%; trajectories with a stop: 0 of 32; largest draw 68188
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     0.94 when last month and the average grow together, 0.72 when only last month grows
+     learned share of last month in 'recent': 0.49
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 70%, month 18: 25%, month 36: 17%
+     cell at 10 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 73%, month 18: 14%, month 36: 7%
+     cell at 100 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 63%, month 18: 8%, month 36: 3%
+seed 1, largest slope 0.9. largest training value 101250; training pairs with 100 or more last month: 758
+
+free
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 98%; 1-9: 99%; 10-99: 96%; 100-999: 94%; 1000+: 96%; 0 after an average of 10+: 103% (1117 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 99%, month 18: 75%, month 36: 68%; trajectories with a stop: 0 of 32; largest draw 213375
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     1.01 when last month and the average grow together, 0.70 when only last month grows
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 89%, month 18: 147%, month 36: 84%
+     cell at 10 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 94%, month 18: 58%, month 36: 38%
+     cell at 100 times the largest training value: stopped 12 of 200; the others' mean in % of the right mean: month 1: 103%, month 18: 40%, month 36: 15%
+
+slope_only
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 100%; 1-9: 100%; 10-99: 94%; 100-999: 95%; 1000+: 102%; 0 after an average of 10+: 107% (1117 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 100%, month 18: 72%, month 36: 95%; trajectories with a stop: 0 of 32; largest draw 2162990
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     1.06 when last month and the average grow together, 0.75 when only last month grows
+     cell at 1 times the largest training value: stopped 1 of 200; the others' mean in % of the right mean: month 1: 124%, month 18: 207%, month 36: 440%
+     cell at 10 times the largest training value: stopped 25 of 200; the others' mean in % of the right mean: month 1: 144%, month 18: 202%, month 36: 338%
+     cell at 100 times the largest training value: stopped 95 of 200; the others' mean in % of the right mean: month 1: 91%, month 18: 47%, month 36: 106%
+
+bounded_last
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 67%; 1-9: 75%; 10-99: 77%; 100-999: 90%; 1000+: 95%; 0 after an average of 10+: 18% (1117 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 83%, month 18: 20%, month 36: 17%; trajectories with a stop: 0 of 32; largest draw 284062
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     0.91 when last month and the average grow together, 0.57 when only last month grows
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 114%, month 18: 2%, month 36: 0%
+     cell at 10 times the largest training value: stopped 1 of 200; the others' mean in % of the right mean: month 1: 107%, month 18: 0%, month 36: 0%
+     cell at 100 times the largest training value: stopped 2 of 200; the others' mean in % of the right mean: month 1: 85%, month 18: 0%, month 36: 0%
+
+bounded_mix
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 102%; 1-9: 104%; 10-99: 99%; 100-999: 102%; 1000+: 106%; 0 after an average of 10+: 112% (1117 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 98%, month 18: 109%, month 36: 187%; trajectories with a stop: 0 of 32; largest draw 1290519
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     0.93 when last month and the average grow together, 0.70 when only last month grows
+     learned share of last month in 'recent': 0.52
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 94%, month 18: 115%, month 36: 84%
+     cell at 10 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 103%, month 18: 54%, month 36: 24%
+     cell at 100 times the largest training value: stopped 3 of 200; the others' mean in % of the right mean: month 1: 80%, month 18: 24%, month 36: 12%
+seed 2, largest slope 0.9. largest training value 129287; training pairs with 100 or more last month: 693
+
+free
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 101%; 1-9: 97%; 10-99: 96%; 100-999: 101%; 1000+: 93%; 0 after an average of 10+: 102% (957 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 103%, month 18: 62%, month 36: 61%; trajectories with a stop: 0 of 32; largest draw 360109
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     0.98 when last month and the average grow together, 0.42 when only last month grows
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 89%, month 18: 65%, month 36: 39%
+     cell at 10 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 77%, month 18: 48%, month 36: 27%
+     cell at 100 times the largest training value: stopped 1 of 200; the others' mean in % of the right mean: month 1: 78%, month 18: 35%, month 36: 20%
+
+slope_only
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 101%; 1-9: 97%; 10-99: 94%; 100-999: 95%; 1000+: 64%; 0 after an average of 10+: 101% (957 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 78%, month 18: 43%, month 36: 32%; trajectories with a stop: 0 of 32; largest draw 104223
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     0.80 when last month and the average grow together, 0.29 when only last month grows
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 52%, month 18: 10%, month 36: 3%
+     cell at 10 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 26%, month 18: 5%, month 36: 1%
+     cell at 100 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 18%, month 18: 2%, month 36: 0%
+
+bounded_last
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 77%; 1-9: 78%; 10-99: 81%; 100-999: 88%; 1000+: 70%; 0 after an average of 10+: 21% (957 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 80%, month 18: 18%, month 36: 13%; trajectories with a stop: 0 of 32; largest draw 148894
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     0.96 when last month and the average grow together, 0.28 when only last month grows
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 63%, month 18: 0%, month 36: 0%
+     cell at 10 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 47%, month 18: 0%, month 36: 0%
+     cell at 100 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 38%, month 18: 0%, month 36: 0%
+
+bounded_mix
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 100%; 1-9: 96%; 10-99: 92%; 100-999: 95%; 1000+: 77%; 0 after an average of 10+: 101% (957 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 91%, month 18: 46%, month 36: 32%; trajectories with a stop: 0 of 32; largest draw 180671
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     0.90 when last month and the average grow together, 0.56 when only last month grows
+     learned share of last month in 'recent': 0.47
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 49%, month 18: 17%, month 36: 6%
+     cell at 10 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 46%, month 18: 12%, month 36: 2%
+     cell at 100 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 38%, month 18: 5%, month 36: 1%
+seed 3, largest slope 0.9. largest training value 141125; training pairs with 100 or more last month: 872
+
+free
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 100%; 1-9: 93%; 10-99: 94%; 100-999: 103%; 1000+: 117%; 0 after an average of 10+: 102% (1167 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 104%, month 18: 309%, month 36: 492%; trajectories with a stop: 0 of 32; largest draw 43358165
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     1.05 when last month and the average grow together, 0.60 when only last month grows
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 122%, month 18: 340%, month 36: 983%
+     cell at 10 times the largest training value: stopped 14 of 200; the others' mean in % of the right mean: month 1: 125%, month 18: 277%, month 36: 323%
+     cell at 100 times the largest training value: stopped 105 of 200; the others' mean in % of the right mean: month 1: 99%, month 18: 70%, month 36: 124%
+
+slope_only
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 100%; 1-9: 99%; 10-99: 94%; 100-999: 105%; 1000+: 129%; 0 after an average of 10+: 98% (1167 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 123%, month 18: 353%, month 36: 8681%; trajectories with a stop: 4 of 32; largest draw 121977548
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     1.18 when last month and the average grow together, 0.81 when only last month grows
+     cell at 1 times the largest training value: stopped 57 of 200; the others' mean in % of the right mean: month 1: 180%, month 18: 672%, month 36: 7119%
+     cell at 10 times the largest training value: stopped 169 of 200; the others' mean in % of the right mean: month 1: 148%, month 18: 76%, month 36: 1164%
+     cell at 100 times the largest training value: stopped 199 of 200; the others' mean in % of the right mean: month 1: 453%, month 18: 501%, month 36: 14%
+
+bounded_last
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 73%; 1-9: 72%; 10-99: 65%; 100-999: 70%; 1000+: 117%; 0 after an average of 10+: 20% (1167 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 111%, month 18: 21%, month 36: 12%; trajectories with a stop: 0 of 32; largest draw 1697731
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     0.90 when last month and the average grow together, 0.80 when only last month grows
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 125%, month 18: 5%, month 36: 0%
+     cell at 10 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 101%, month 18: 0%, month 36: 0%
+     cell at 100 times the largest training value: stopped 4 of 200; the others' mean in % of the right mean: month 1: 75%, month 18: 0%, month 36: 0%
+
+bounded_mix
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 101%; 1-9: 103%; 10-99: 104%; 100-999: 110%; 1000+: 115%; 0 after an average of 10+: 104% (1167 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 110%, month 18: 184%, month 36: 221%; trajectories with a stop: 0 of 32; largest draw 2203263
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     0.92 when last month and the average grow together, 0.71 when only last month grows
+     learned share of last month in 'recent': 0.52
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 106%, month 18: 97%, month 36: 135%
+     cell at 10 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 96%, month 18: 111%, month 36: 36%
+     cell at 100 times the largest training value: stopped 6 of 200; the others' mean in % of the right mean: month 1: 82%, month 18: 28%, month 36: 13%
+seed 4, largest slope 0.9. largest training value 52480; training pairs with 100 or more last month: 752
+
+free
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 96%; 1-9: 92%; 10-99: 90%; 100-999: 94%; 1000+: 100%; 0 after an average of 10+: 93% (1130 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 107%, month 18: 68%, month 36: 50%; trajectories with a stop: 0 of 32; largest draw 377618
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     1.01 when last month and the average grow together, 0.72 when only last month grows
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 100%, month 18: 172%, month 36: 83%
+     cell at 10 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 112%, month 18: 95%, month 36: 39%
+     cell at 100 times the largest training value: stopped 26 of 200; the others' mean in % of the right mean: month 1: 103%, month 18: 58%, month 36: 24%
+
+slope_only
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 103%; 1-9: 102%; 10-99: 103%; 100-999: 111%; 1000+: 124%; 0 after an average of 10+: 109% (1130 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 135%, month 18: 376%, month 36: 664%; trajectories with a stop: 0 of 32; largest draw 12242686
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     1.08 when last month and the average grow together, 0.64 when only last month grows
+     cell at 1 times the largest training value: stopped 11 of 200; the others' mean in % of the right mean: month 1: 129%, month 18: 986%, month 36: 2124%
+     cell at 10 times the largest training value: stopped 85 of 200; the others' mean in % of the right mean: month 1: 159%, month 18: 306%, month 36: 1045%
+     cell at 100 times the largest training value: stopped 162 of 200; the others' mean in % of the right mean: month 1: 108%, month 18: 133%, month 36: 109%
+
+bounded_last
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 72%; 1-9: 75%; 10-99: 73%; 100-999: 81%; 1000+: 98%; 0 after an average of 10+: 18% (1130 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 96%, month 18: 16%, month 36: 14%; trajectories with a stop: 0 of 32; largest draw 80000
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     0.93 when last month and the average grow together, 0.73 when only last month grows
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 118%, month 18: 6%, month 36: 0%
+     cell at 10 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 92%, month 18: 0%, month 36: 0%
+     cell at 100 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 82%, month 18: 0%, month 36: 0%
+
+bounded_mix
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 104%; 1-9: 106%; 10-99: 112%; 100-999: 118%; 1000+: 128%; 0 after an average of 10+: 110% (1130 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 114%, month 18: 314%, month 36: 571%; trajectories with a stop: 0 of 32; largest draw 1354809
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     0.91 when last month and the average grow together, 0.69 when only last month grows
+     learned share of last month in 'recent': 0.52
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 120%, month 18: 193%, month 36: 291%
+     cell at 10 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 110%, month 18: 70%, month 36: 98%
+     cell at 100 times the largest training value: stopped 2 of 200; the others' mean in % of the right mean: month 1: 81%, month 18: 45%, month 36: 18%
+seed 5, largest slope 0.9. largest training value 60465; training pairs with 100 or more last month: 842
+
+free
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 103%; 1-9: 111%; 10-99: 97%; 100-999: 95%; 1000+: 105%; 0 after an average of 10+: 107% (1193 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 103%, month 18: 80%, month 36: 72%; trajectories with a stop: 0 of 32; largest draw 578923
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     1.02 when last month and the average grow together, 0.74 when only last month grows
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 119%, month 18: 95%, month 36: 101%
+     cell at 10 times the largest training value: stopped 6 of 200; the others' mean in % of the right mean: month 1: 99%, month 18: 83%, month 36: 121%
+     cell at 100 times the largest training value: stopped 36 of 200; the others' mean in % of the right mean: month 1: 92%, month 18: 63%, month 36: 43%
+
+slope_only
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 106%; 1-9: 120%; 10-99: 104%; 100-999: 95%; 1000+: 102%; 0 after an average of 10+: 113% (1193 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 100%, month 18: 84%, month 36: 114%; trajectories with a stop: 0 of 32; largest draw 370921
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     1.03 when last month and the average grow together, 0.59 when only last month grows
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 112%, month 18: 81%, month 36: 122%
+     cell at 10 times the largest training value: stopped 4 of 200; the others' mean in % of the right mean: month 1: 137%, month 18: 125%, month 36: 173%
+     cell at 100 times the largest training value: stopped 28 of 200; the others' mean in % of the right mean: month 1: 125%, month 18: 57%, month 36: 44%
+
+bounded_last
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 72%; 1-9: 66%; 10-99: 76%; 100-999: 89%; 1000+: 91%; 0 after an average of 10+: 19% (1193 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 84%, month 18: 19%, month 36: 16%; trajectories with a stop: 0 of 32; largest draw 171367
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     0.96 when last month and the average grow together, 0.51 when only last month grows
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 93%, month 18: 6%, month 36: 0%
+     cell at 10 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 72%, month 18: 0%, month 36: 0%
+     cell at 100 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 79%, month 18: 0%, month 36: 0%
+
+bounded_mix
+  1. one month ahead, mean in % of the right mean, by deaths last month:
+     0: 101%; 1-9: 103%; 10-99: 98%; 100-999: 96%; 1000+: 93%; 0 after an average of 10+: 103% (1193 cell-months)
+  2. 36 months, draws fed back, total in % of the exact expected total:
+     month 1: 97%, month 18: 67%, month 36: 56%; trajectories with a stop: 0 of 32; largest draw 255640
+  3. slope of the log mean from 10 to 100 times the largest training value:
+     0.93 when last month and the average grow together, 0.66 when only last month grows
+     learned share of last month in 'recent': 0.52
+     cell at 1 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 87%, month 18: 35%, month 36: 12%
+     cell at 10 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 73%, month 18: 24%, month 36: 9%
+     cell at 100 times the largest training value: stopped 0 of 200; the others' mean in % of the right mean: month 1: 66%, month 18: 15%, month 36: 3%

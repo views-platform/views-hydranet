@@ -1,0 +1,108 @@
+
+free
+  month 1, no feedback, last month 0                 102%     98%    101%    100%     96%    103%
+  month 1, no feedback, last month 1-9               101%     99%     97%     93%     92%    111%
+  month 1, no feedback, last month 10-99             106%     96%     96%     94%     90%     97%
+  month 1, no feedback, last month 100-999           105%     94%    101%    103%     94%     95%
+  month 1, no feedback, last month 1000+             106%     96%     93%    117%    100%    105%
+  month 1, no feedback, last month 0 after an average of 10+   107%    103%    102%    102%     93%    107%
+  world total, month 1                               111%     99%    103%    104%    107%    103%
+  world total, month 18                              116%     75%     62%    309%     68%     80%
+  world total, month 36                              124%     68%     61%    492%     50%     72%
+  world: trajectories with a stop, of 32                0       0       0       0       0       0
+  world: largest draw / largest training value       41.0     2.1     2.8   307.2     7.2     9.6
+  slope beyond the data, both grow                   0.99    1.01    0.98    1.05    1.01    1.02
+  slope beyond the data, only last month grows       0.77    0.70    0.42    0.60    0.72    0.74
+  cell at 1x: stopped, of 200                           0       0       0       0       0       0
+  cell at 1x, month 1                                104%     89%     89%    122%    100%    119%
+  cell at 1x, month 18                               102%    147%     65%    340%    172%     95%
+  cell at 1x, month 36                                59%     84%     39%    983%     83%    101%
+  cell at 10x: stopped, of 200                          1       0       0      14       0       6
+  cell at 10x, month 1                                81%     94%     77%    125%    112%     99%
+  cell at 10x, month 18                               61%     58%     48%    277%     95%     83%
+  cell at 10x, month 36                               32%     38%     27%    323%     39%    121%
+  cell at 100x: stopped, of 200                         8      12       1     105      26      36
+  cell at 100x, month 1                               98%    103%     78%     99%    103%     92%
+  cell at 100x, month 18                              31%     40%     35%     70%     58%     63%
+  cell at 100x, month 36                              17%     15%     20%    124%     24%     43%
+
+slope_only
+  month 1, no feedback, last month 0                  99%    100%    101%    100%    103%    106%
+  month 1, no feedback, last month 1-9                98%    100%     97%     99%    102%    120%
+  month 1, no feedback, last month 10-99              97%     94%     94%     94%    103%    104%
+  month 1, no feedback, last month 100-999            92%     95%     95%    105%    111%     95%
+  month 1, no feedback, last month 1000+              92%    102%     64%    129%    124%    102%
+  month 1, no feedback, last month 0 after an average of 10+   101%    107%    101%     98%    109%    113%
+  world total, month 1                                94%    100%     78%    123%    135%    100%
+  world total, month 18                               74%     72%     43%    353%    376%     84%
+  world total, month 36                               53%     95%     32%   8681%    664%    114%
+  world: trajectories with a stop, of 32                0       0       0       4       0       0
+  world: largest draw / largest training value        6.1    21.4     0.8   864.3   233.3     6.1
+  slope beyond the data, both grow                   0.97    1.06    0.80    1.18    1.08    1.03
+  slope beyond the data, only last month grows       0.71    0.75    0.29    0.81    0.64    0.59
+  cell at 1x: stopped, of 200                           0       1       0      57      11       0
+  cell at 1x, month 1                                 83%    124%     52%    180%    129%    112%
+  cell at 1x, month 18                                40%    207%     10%    672%    986%     81%
+  cell at 1x, month 36                                12%    440%      3%   7119%   2124%    122%
+  cell at 10x: stopped, of 200                          0      25       0     169      85       4
+  cell at 10x, month 1                                86%    144%     26%    148%    159%    137%
+  cell at 10x, month 18                               18%    202%      5%     76%    306%    125%
+  cell at 10x, month 36                                5%    338%      1%   1164%   1045%    173%
+  cell at 100x: stopped, of 200                         0      95       0     199     162      28
+  cell at 100x, month 1                               60%     91%     18%    453%    108%    125%
+  cell at 100x, month 18                              16%     47%      2%    501%    133%     57%
+  cell at 100x, month 36                               3%    106%      0%     14%    109%     44%
+
+bounded_last
+  month 1, no feedback, last month 0                  71%     67%     77%     73%     72%     72%
+  month 1, no feedback, last month 1-9                77%     75%     78%     72%     75%     66%
+  month 1, no feedback, last month 10-99              73%     77%     81%     65%     73%     76%
+  month 1, no feedback, last month 100-999            92%     90%     88%     70%     81%     89%
+  month 1, no feedback, last month 1000+             108%     95%     70%    117%     98%     91%
+  month 1, no feedback, last month 0 after an average of 10+    16%     18%     21%     20%     18%     19%
+  world total, month 1                                93%     83%     80%    111%     96%     84%
+  world total, month 18                               29%     20%     18%     21%     16%     19%
+  world total, month 36                               20%     17%     13%     12%     14%     16%
+  world: trajectories with a stop, of 32                0       0       0       0       0       0
+  world: largest draw / largest training value       11.2     2.8     1.2    12.0     1.5     2.8
+  slope beyond the data, both grow                   0.94    0.91    0.96    0.90    0.93    0.96
+  slope beyond the data, only last month grows       0.86    0.57    0.28    0.80    0.73    0.51
+  cell at 1x: stopped, of 200                           0       0       0       0       0       0
+  cell at 1x, month 1                                 97%    114%     63%    125%    118%     93%
+  cell at 1x, month 18                                 1%      2%      0%      5%      6%      6%
+  cell at 1x, month 36                                 0%      0%      0%      0%      0%      0%
+  cell at 10x: stopped, of 200                          0       1       0       0       0       0
+  cell at 10x, month 1                                96%    107%     47%    101%     92%     72%
+  cell at 10x, month 18                                0%      0%      0%      0%      0%      0%
+  cell at 10x, month 36                                0%      0%      0%      0%      0%      0%
+  cell at 100x: stopped, of 200                         0       2       0       4       0       0
+  cell at 100x, month 1                               67%     85%     38%     75%     82%     79%
+  cell at 100x, month 18                               0%      0%      0%      0%      0%      0%
+  cell at 100x, month 36                               0%      0%      0%      0%      0%      0%
+
+bounded_mix
+  month 1, no feedback, last month 0                  98%    102%    100%    101%    104%    101%
+  month 1, no feedback, last month 1-9                94%    104%     96%    103%    106%    103%
+  month 1, no feedback, last month 10-99              93%     99%     92%    104%    112%     98%
+  month 1, no feedback, last month 100-999            91%    102%     95%    110%    118%     96%
+  month 1, no feedback, last month 1000+              89%    106%     77%    115%    128%     93%
+  month 1, no feedback, last month 0 after an average of 10+   100%    112%    101%    104%    110%    103%
+  world total, month 1                                84%     98%     91%    110%    114%     97%
+  world total, month 18                               64%    109%     46%    184%    314%     67%
+  world total, month 36                               42%    187%     32%    221%    571%     56%
+  world: trajectories with a stop, of 32                0       0       0       0       0       0
+  world: largest draw / largest training value        2.8    12.7     1.4    15.6    25.8     4.2
+  slope beyond the data, both grow                   0.94    0.93    0.90    0.92    0.91    0.93
+  slope beyond the data, only last month grows       0.72    0.70    0.56    0.71    0.69    0.66
+  cell at 1x: stopped, of 200                           0       0       0       0       0       0
+  cell at 1x, month 1                                 70%     94%     49%    106%    120%     87%
+  cell at 1x, month 18                                25%    115%     17%     97%    193%     35%
+  cell at 1x, month 36                                17%     84%      6%    135%    291%     12%
+  cell at 10x: stopped, of 200                          0       0       0       0       0       0
+  cell at 10x, month 1                                73%    103%     46%     96%    110%     73%
+  cell at 10x, month 18                               14%     54%     12%    111%     70%     24%
+  cell at 10x, month 36                                7%     24%      2%     36%     98%      9%
+  cell at 100x: stopped, of 200                         0       3       0       6       2       0
+  cell at 100x, month 1                               63%     80%     38%     82%     81%     66%
+  cell at 100x, month 18                               8%     24%      5%     28%     45%     15%
+  cell at 100x, month 36                               3%     12%      1%     13%     18%      3%
