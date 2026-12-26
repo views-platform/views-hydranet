@@ -51,6 +51,12 @@ def _clustered(scores: np.ndarray, origin: np.ndarray, bread: np.ndarray) -> np.
     return bread @ (total.T @ total) @ bread * g / (g - 1)
 
 
+def _no_gaps(*arrays: np.ndarray) -> None:
+    """A fit on a missing value (NaN) returns nonsense, or "no change", without saying so."""
+    if any(np.isnan(a).any() for a in arrays):
+        raise ValueError("a value is missing (NaN)")
+
+
 def _enough(event_origins: np.ndarray) -> bool:
     return len(np.unique(event_origins)) >= MIN_ORIGINS and len(event_origins) >= MIN_EVENTS
 
@@ -58,6 +64,7 @@ def _enough(event_origins: np.ndarray) -> bool:
 def fit_gate(logit, event, origin, centre: float):
     """(coefficients, covariance) for one month, or None with too little to go on."""
     event = np.asarray(event, float)
+    _no_gaps(logit, event)
     if not _enough(origin[event > 0]):
         return None
     x, b = np.column_stack([np.ones(len(logit)), logit - centre]), np.zeros(2)
@@ -78,6 +85,7 @@ def fit_body(y, log_mu, log_theta, origin, centre: float):
     where the sizes say nothing: for very uneven sizes, mu and theta can fall together without
     end while the distribution stays the same.
     """
+    _no_gaps(y, log_mu, log_theta)
     if not _enough(origin):
         return None
 
@@ -97,7 +105,7 @@ def fit_body(y, log_mu, log_theta, origin, centre: float):
         method="BFGS",
         options={"gtol": 1e-5},
     )
-    if np.abs(best.jac).max() > 1e-3:
+    if not np.abs(best.jac).max() <= 1e-3:  # written so that NaN also stops here
         raise RuntimeError(f"the body fit did not converge: {best.message}")
     h = 1e-3
     bend = np.column_stack(

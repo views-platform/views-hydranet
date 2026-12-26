@@ -117,3 +117,18 @@ def test_pooling_by_hand():
 
 def test_a_single_noisy_month_is_pulled_towards_no_change():
     assert sc.pool(_fits([3.0], 1.0))[0, 0] == pytest.approx(1.5)
+
+
+def test_a_missing_body_value_is_refused_not_returned_as_no_change():
+    # found by an independent review, 2026-12-26: with one NaN the fit returned (0, 0, 0)
+    y, log_mu, log_theta, origin = _body((0.8, 0.3, 0.5), n=400)
+    log_mu[3, 7] = np.nan
+    with pytest.raises(ValueError, match="missing"):
+        sc.fit_body(y, log_mu, log_theta, origin, 1.0)
+
+
+def test_a_missing_gate_value_is_refused():
+    z, event = _gate(0, 0)
+    z[5] = np.nan
+    with pytest.raises(ValueError, match="missing"):
+        sc.fit_gate(z, event, ORIGINS, -2.0)
