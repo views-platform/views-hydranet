@@ -1,0 +1,32 @@
+chance that one draw is 10 times its mean or more (large mean), by theta:
+  theta 0.1: 0.02413
+  theta 0.3: 0.00649
+  theta 1.0: 0.00005
+  theta 3.0: 0.00000
+
+200000 paths per row; start 2000; share of paths stopped within 36 months;
+median and 99th percentile of the draw at month 36 among paths not stopped
+  theta 0.1  b 0.5 : stopped   0.000% | month 36 median         0, 99th percentile         3532
+  theta 0.1  b 0.65: stopped   0.000% | month 36 median         0, 99th percentile         1589
+  theta 0.1  b 0.8 : stopped   0.000% | month 36 median         0, 99th percentile          470
+  theta 0.1  b 0.9 : stopped   0.001% | month 36 median         0, 99th percentile          169
+  theta 0.1  b 1.0 : stopped   0.004% | month 36 median         0, 99th percentile           48
+  theta 0.1  b 1.1 : stopped   0.021% | month 36 median         0, 99th percentile           17
+  theta 0.3  b 0.5 : stopped   0.000% | month 36 median        40, 99th percentile         5446
+  theta 0.3  b 0.65: stopped   0.000% | month 36 median        14, 99th percentile         3809
+  theta 0.3  b 0.8 : stopped   0.000% | month 36 median         3, 99th percentile         1620
+  theta 0.3  b 0.9 : stopped   0.000% | month 36 median         1, 99th percentile          483
+  theta 0.3  b 1.0 : stopped   0.006% | month 36 median         0, 99th percentile           93
+  theta 0.3  b 1.1 : stopped   0.120% | month 36 median         0, 99th percentile           17
+  theta 1.0  b 0.5 : stopped   0.000% | month 36 median       384, 99th percentile         4624
+  theta 1.0  b 0.65: stopped   0.000% | month 36 median       232, 99th percentile         4655
+  theta 1.0  b 0.8 : stopped   0.000% | month 36 median        78, 99th percentile         4034
+  theta 1.0  b 0.9 : stopped   0.000% | month 36 median        16, 99th percentile         2368
+  theta 1.0  b 1.0 : stopped   0.003% | month 36 median         2, 99th percentile          335
+  theta 1.0  b 1.1 : stopped   2.334% | month 36 median         0, 99th percentile           69
+  theta 3.0  b 0.5 : stopped   0.000% | month 36 median       738, 99th percentile         3037
+  theta 3.0  b 0.65: stopped   0.000% | month 36 median       633, 99th percentile         3374
+  theta 3.0  b 0.8 : stopped   0.000% | month 36 median       439, 99th percentile         3899
+  theta 3.0  b 0.9 : stopped   0.000% | month 36 median       200, 99th percentile         4342
+  theta 3.0  b 1.0 : stopped   0.001% | month 36 median        14, 99th percentile        16702
+  theta 3.0  b 1.1 : stopped  16.638% | month 36 median         1, 99th percentile      4627176
