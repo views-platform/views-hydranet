@@ -165,3 +165,30 @@ a forecast that is already right. That is as large as the differences between th
 - **Section 8** compares arms only on origins where every arm is scored.
 
 The choice rule and the predictions are unchanged.
+
+## 11. Repairs after three independent reviews (2026-12-26)
+
+Three reviewers read and ran this code without my reasoning. No validation outcome had been read
+with this code. Each repair has a test that failed before it (`test_sizes.py`, last section).
+
+- **The chance arms put a cell's non-zero draws in the first columns.** Section 2 says each draw is
+  non-zero independently. Every total over cells (country, world) was wrong for the four chance
+  arms; scores of single cells were not. Now the non-zero draws stand where the independent draws
+  fall. Any earlier country or world number of a chance arm is void.
+- **Method b, the ends of the mapping [S].** The ratio kept outside the fit was read at the single
+  smallest and largest draw. One recorded size of 113,395 moved the ratio above the largest draw
+  from 0.2 to 159, and for a forecast that was already right the largest draws were pulled down to
+  about half. The ratio is now read at the 1st and 99th percentile of the draws in the fit and kept
+  beyond them (Boe et al. 2007; Themessl et al. 2012: constant correction beyond the last
+  percentile; cited from memory, the papers were not reopened). Nothing is cut off.
+- **A missing draw (NaN) is refused.** It was read as a zero.
+
+Not changed, and to be kept in mind when reading results:
+
+- Method a is one power law for every draw. Gneiting et al. 2005 fit the spread with its own two
+  terms; here the stretch `b` moves level and spread together. A reviewer measured that a forecast
+  whose spread alone is too narrow is left as it is.
+- With about 150 fit cells and a very heavy tail, methods a and b are noisy: on a forecast that was
+  already right the corrected total was 0.67 to 2.55 (a) and 0.73 to 1.48 (b) of the uncorrected one
+  over 40 fits. The number of fit cells is in `pairs.csv`.
+- Method c cannot raise a cell above its own largest draw (section 3).

@@ -15,8 +15,15 @@ from chance import MIN_EVENT_CELLS, TooFewPairs
 from scipy.optimize import minimize
 
 
+def _no_gaps(draws: np.ndarray) -> None:
+    """A missing draw (NaN) compares as "not above 0" and would be read as a zero."""
+    if np.isnan(draws).any():
+        raise ValueError("a draw is missing (NaN)")
+
+
 def _own(draws: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Each cell's own sizes in rising order at the front, 0 after them; and their number."""
+    _no_gaps(draws)
     n = (draws > 0).sum(axis=1)
     ordered = np.sort(np.where(draws > 0, draws, np.inf), axis=1)
     return np.where(np.isfinite(ordered), ordered, 0.0), n
@@ -92,11 +99,18 @@ def _mid_levels(values: np.ndarray, weights: np.ndarray) -> tuple[np.ndarray, np
     return distinct, np.cumsum(share) - share / 2
 
 
+END_LEVELS = (0.01, 0.99)  # MIN_EVENT_CELLS = 100 is what reading these two needs
+
+
 @dataclass(frozen=True)
 class QuantileMap:
     """Method b: the recorded size at the draw's rank (Bremnes 2007). Straight lines in log size.
 
-    Outside the sizes in the fit, the ratio at the nearest one is kept.
+    The mapping is read between the 1st and the 99th percentile of the draws in the fit. Outside
+    them the ratio at that percentile is kept, so nothing is cut off (constant correction beyond
+    the last percentile: Boe et al. 2007; Themessl et al. 2012). The single largest pair does not
+    set the ratio: one recorded size of 113,395 moved it from 0.2 to 159, and for a forecast that
+    was already right it pulled the largest draws down to about half.
     """
 
     log_from: tuple[float, ...]
@@ -117,10 +131,17 @@ class QuantileMap:
         _, n = _checked(draws, y)
         _enough(len(y))
         weights = np.broadcast_to(1.0 / n[:, None], draws.shape)[draws > 0]
-        x, level = _mid_levels(draws[draws > 0], weights)
+        x, x_level = _mid_levels(draws[draws > 0], weights)
         recorded, recorded_level = _mid_levels(y, np.ones(len(y)))
+        inside = (x_level >= END_LEVELS[0]) & (x_level <= END_LEVELS[1])
+        log_from, level = np.log(x[inside]), x_level[inside]
+        low, high = np.interp(END_LEVELS, x_level, np.log(x))
+        if low < log_from[0]:
+            log_from, level = np.r_[low, log_from], np.r_[END_LEVELS[0], level]
+        if high > log_from[-1]:
+            log_from, level = np.r_[log_from, high], np.r_[level, END_LEVELS[1]]
         log_to = np.interp(level, recorded_level, np.log(recorded))
-        return cls(tuple(np.log(x).tolist()), tuple(log_to.tolist()))
+        return cls(tuple(log_from.tolist()), tuple(log_to.tolist()))
 
 
 def ranks(draws: np.ndarray, y: np.ndarray, rng: np.random.Generator) -> np.ndarray:
@@ -175,6 +196,7 @@ METHODS = {"a": Regression.fit, "b": QuantileMap.fit, "c": Recalibration.fit}
 
 
 def _mapped(function, x: np.ndarray) -> np.ndarray:
+    _no_gaps(x)
     out = np.zeros(x.shape)
     out[x > 0] = function(x[x > 0])
     return out
@@ -189,6 +211,7 @@ def redraw(
     than it has repeats some. Repeats make a forecast look too narrow, so they are avoided. A cell
     with none takes its sizes from `opened_sizes`.
     """
+    _no_gaps(draws)
     n = (draws > 0).sum(axis=1)
     wanted = rng.random(draws.shape) < np.asarray(chance)[:, None]
     # the cell's own sizes first, in random order, then its zeros
@@ -199,8 +222,9 @@ def redraw(
     size = np.take_along_axis(own, np.where(slot < n[:, None], slot, repeat), axis=1)
     opened = n == 0
     size[opened] = rng.choice(opened_sizes, size=(int(opened.sum()), draws.shape[1]))
-    count = wanted.sum(axis=1)
-    return np.where(slot < count[:, None], size, 0.0)
+    # the k-th draw that is non-zero takes the k-th size, wherever among the S it stands
+    place = np.maximum(np.cumsum(wanted, axis=1) - 1, 0)
+    return np.where(wanted, np.take_along_axis(size, place, axis=1), 0.0)
 
 
 def sizes_once_per_cell_month(month: np.ndarray, cell: np.ndarray, size: np.ndarray) -> np.ndarray:
