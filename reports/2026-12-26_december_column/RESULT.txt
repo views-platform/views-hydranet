@@ -1,0 +1,154 @@
+
+===== run A: 13 start months =====
+
+sb. Cells with deaths expected, in % of recorded: median over start months (lowest to highest)
+arm        month 1                     month 18                    month 36                    
+thr_0.20      71 (  61 to   78)           54 (  44 to   70)           55 (  42 to   77)        
+december      84 (  73 to   91)           65 (  52 to   83)           66 (  50 to   91)        
+soft          51 (  43 to   55)           39 (  31 to   48)           38 (  30 to   54)        
+gate         172 ( 154 to  187)          139 ( 109 to  177)          142 ( 105 to  194)        
+base36       106 (  95 to  114)          102 (  75 to  125)          100 (  71 to  131)        
+last36       106 (  95 to  114)          102 (  75 to  125)          100 (  71 to  131)        
+sb. Brier score at any deaths, in % of the gate's: median over start months; and start months of 13 where the arm is better than the gate
+thr_0.20     92.9  better  9/13       102.1  better  5/13        98.7  better  8/13      
+december     92.4  better 11/13       100.6  better  5/13        97.1  better  9/13      
+soft         99.8  better  7/13       112.2  better  2/13       102.6  better  5/13      
+gate        100.0  better  0/13       100.0  better  0/13       100.0  better  0/13      
+base36       88.9  better 13/13        97.0  better 10/13        95.4  better 13/13      
+last36       94.8  better 13/13       102.1  better  2/13       102.1  better  5/13      
+sb. december better than thr_0.20 in 78 of 78 start month x forecast month pairs (all six forecast months); better than gate in 49; better than base36 in 8
+sb. december: stated chance against recorded share, by band of the stated chance (start months summed)
+  month 1: <0.005: n 814298, stated 0.0000, recorded 0.0002; 0.005-0.02: n 10037, stated 0.0107, recorded 0.0184; 0.02-0.04: n 4313, stated 0.0285, recorded 0.0362; 0.04-0.08: n 3601, stated 0.0570, recorded 0.0694; 0.08-0.16: n 3093, stated 0.1146, recorded 0.1267; 0.16-0.30: n 2449, stated 0.2196, recorded 0.2495; 0.30-0.50: n 1745, stated 0.3893, recorded 0.4573; 0.50-1: n 2110, stated 0.6655, recorded 0.7943
+  month 18: <0.005: n 816439, stated 0.0000, recorded 0.0005; 0.005-0.02: n 9828, stated 0.0106, recorded 0.0260; 0.02-0.04: n 4040, stated 0.0285, recorded 0.0532; 0.04-0.08: n 3143, stated 0.0567, recorded 0.0999; 0.08-0.16: n 2686, stated 0.1146, recorded 0.1873; 0.16-0.30: n 2214, stated 0.2215, recorded 0.3107; 0.30-0.50: n 1531, stated 0.3930, recorded 0.4951; 0.50-1: n 1765, stated 0.6518, recorded 0.8119
+  month 36: <0.005: n 816404, stated 0.0000, recorded 0.0014; 0.005-0.02: n 9856, stated 0.0106, recorded 0.0315; 0.02-0.04: n 4054, stated 0.0285, recorded 0.0602; 0.04-0.08: n 3160, stated 0.0570, recorded 0.0937; 0.08-0.16: n 2661, stated 0.1156, recorded 0.1721; 0.16-0.30: n 2204, stated 0.2212, recorded 0.2759; 0.30-0.50: n 1518, stated 0.3915, recorded 0.4414; 0.50-1: n 1789, stated 0.6503, recorded 0.5880
+sb. gate: stated chance against recorded share, by band of the stated chance (start months summed)
+  month 1: <0.005: n 772482, stated 0.0003, recorded 0.0001; 0.005-0.02: n 31424, stated 0.0102, recorded 0.0024; 0.02-0.04: n 11116, stated 0.0286, recorded 0.0066; 0.04-0.08: n 9298, stated 0.0567, recorded 0.0182; 0.08-0.16: n 6578, stated 0.1127, recorded 0.0448; 0.16-0.30: n 4082, stated 0.2193, recorded 0.1075; 0.30-0.50: n 2626, stated 0.3887, recorded 0.2334; 0.50-1: n 4040, stated 0.7629, recorded 0.6327
+  month 18: <0.005: n 775739, stated 0.0003, recorded 0.0001; 0.005-0.02: n 30711, stated 0.0102, recorded 0.0039; 0.02-0.04: n 10896, stated 0.0287, recorded 0.0161; 0.04-0.08: n 8876, stated 0.0566, recorded 0.0251; 0.08-0.16: n 5925, stated 0.1125, recorded 0.0648; 0.16-0.30: n 3501, stated 0.2197, recorded 0.1622; 0.30-0.50: n 2516, stated 0.3892, recorded 0.2870; 0.50-1: n 3482, stated 0.7339, recorded 0.6499
+  month 36: <0.005: n 775726, stated 0.0003, recorded 0.0005; 0.005-0.02: n 30705, stated 0.0102, recorded 0.0176; 0.02-0.04: n 10845, stated 0.0286, recorded 0.0221; 0.04-0.08: n 8950, stated 0.0564, recorded 0.0334; 0.08-0.16: n 5911, stated 0.1123, recorded 0.0668; 0.16-0.30: n 3515, stated 0.2205, recorded 0.1454; 0.30-0.50: n 2496, stated 0.3893, recorded 0.2564; 0.50-1: n 3498, stated 0.7336, recorded 0.5100
+
+ns. Cells with deaths expected, in % of recorded: median over start months (lowest to highest)
+arm        month 1                     month 18                    month 36                    
+thr_0.20      25 (  15 to   36)           14 (  11 to   19)           12 (   7 to   20)        
+december      34 (  23 to   52)           23 (  20 to   28)           19 (  14 to   32)        
+soft          13 (   8 to   20)            8 (   6 to   11)            7 (   4 to   11)        
+gate          85 (  63 to  134)           65 (  57 to   78)           54 (  46 to   91)        
+base36        74 (  56 to  129)           91 (  74 to  110)           73 (  64 to  116)        
+last36        74 (  56 to  129)           91 (  74 to  110)           73 (  64 to  116)        
+ns. Brier score at any deaths, in % of the gate's: median over start months; and start months of 13 where the arm is better than the gate
+thr_0.20    121.3  better  0/13       113.9  better  0/13       115.0  better  0/13      
+december    117.7  better  0/13       110.1  better  0/13       111.9  better  0/13      
+soft        139.5  better  0/13       120.1  better  0/13       120.7  better  0/13      
+gate        100.0  better  0/13       100.0  better  0/13       100.0  better  0/13      
+base36      100.7  better  4/13        97.3  better 13/13        95.6  better 12/13      
+last36      103.8  better  2/13       101.1  better  5/13        94.7  better 12/13      
+ns. december better than thr_0.20 in 78 of 78 start month x forecast month pairs (all six forecast months); better than gate in 0; better than base36 in 2
+ns. december: stated chance against recorded share, by band of the stated chance (start months summed)
+  month 1: <0.005: n 831521, stated 0.0000, recorded 0.0005; 0.005-0.02: n 3940, stated 0.0104, recorded 0.0500; 0.02-0.04: n 1584, stated 0.0286, recorded 0.0947; 0.04-0.08: n 1355, stated 0.0566, recorded 0.1815; 0.08-0.16: n 1303, stated 0.1165, recorded 0.3300; 0.16-0.30: n 1222, stated 0.2229, recorded 0.5401; 0.30-0.50: n 645, stated 0.3750, recorded 0.6977; 0.50-1: n 76, stated 0.5646, recorded 0.7895
+  month 18: <0.005: n 834098, stated 0.0000, recorded 0.0008; 0.005-0.02: n 3182, stated 0.0106, recorded 0.0845; 0.02-0.04: n 1339, stated 0.0286, recorded 0.1449; 0.04-0.08: n 1094, stated 0.0569, recorded 0.2139; 0.08-0.16: n 930, stated 0.1143, recorded 0.3742; 0.16-0.30: n 703, stated 0.2195, recorded 0.5349; 0.30-0.50: n 287, stated 0.3717, recorded 0.6132; 0.50-1: n 13, stated 0.5423, recorded 0.3077
+  month 36: <0.005: n 834131, stated 0.0000, recorded 0.0012; 0.005-0.02: n 3145, stated 0.0106, recorded 0.0935; 0.02-0.04: n 1349, stated 0.0285, recorded 0.1408; 0.04-0.08: n 1114, stated 0.0567, recorded 0.2262; 0.08-0.16: n 910, stated 0.1154, recorded 0.4352; 0.16-0.30: n 702, stated 0.2215, recorded 0.6168; 0.30-0.50: n 283, stated 0.3703, recorded 0.6820; 0.50-1: n 12, stated 0.5492, recorded 0.3333
+ns. gate: stated chance against recorded share, by band of the stated chance (start months summed)
+  month 1: <0.005: n 806416, stated 0.0001, recorded 0.0001; 0.005-0.02: n 19917, stated 0.0103, recorded 0.0083; 0.02-0.04: n 6086, stated 0.0281, recorded 0.0256; 0.04-0.08: n 3626, stated 0.0561, recorded 0.0557; 0.08-0.16: n 2189, stated 0.1127, recorded 0.1398; 0.16-0.30: n 1342, stated 0.2208, recorded 0.2765; 0.30-0.50: n 1055, stated 0.3906, recorded 0.4900; 0.50-1: n 1015, stated 0.6641, recorded 0.7350
+  month 18: <0.005: n 809594, stated 0.0001, recorded 0.0003; 0.005-0.02: n 19668, stated 0.0103, recorded 0.0145; 0.02-0.04: n 5443, stated 0.0278, recorded 0.0362; 0.04-0.08: n 2997, stated 0.0557, recorded 0.1001; 0.08-0.16: n 1822, stated 0.1119, recorded 0.1712; 0.16-0.30: n 1141, stated 0.2186, recorded 0.3348; 0.30-0.50: n 710, stated 0.3896, recorded 0.5887; 0.50-1: n 271, stated 0.5851, recorded 0.6236
+  month 36: <0.005: n 809580, stated 0.0001, recorded 0.0004; 0.005-0.02: n 19738, stated 0.0103, recorded 0.0185; 0.02-0.04: n 5392, stated 0.0278, recorded 0.0525; 0.04-0.08: n 3001, stated 0.0557, recorded 0.1050; 0.08-0.16: n 1830, stated 0.1122, recorded 0.1683; 0.16-0.30: n 1113, stated 0.2185, recorded 0.3989; 0.30-0.50: n 719, stated 0.3877, recorded 0.6189; 0.50-1: n 273, stated 0.5852, recorded 0.7839
+
+os. Cells with deaths expected, in % of recorded: median over start months (lowest to highest)
+arm        month 1                     month 18                    month 36                    
+thr_0.20      31 (  21 to   45)           14 (  11 to   26)           13 (   6 to   20)        
+december      61 (  44 to   88)           34 (  27 to   59)           30 (  17 to   43)        
+soft          18 (  12 to   25)            9 (   7 to   15)            8 (   4 to   12)        
+gate         161 ( 117 to  232)          118 ( 100 to  192)          108 (  63 to  144)        
+base36        97 (  68 to  138)           89 (  75 to  140)           79 (  49 to  104)        
+last36        97 (  68 to  138)           89 (  75 to  140)           79 (  49 to  104)        
+os. Brier score at any deaths, in % of the gate's: median over start months; and start months of 13 where the arm is better than the gate
+thr_0.20    100.3  better  6/13       104.4  better  0/13       102.4  better  2/13      
+december     97.9  better  9/13       101.2  better  3/13       100.7  better  5/13      
+soft        104.1  better  3/13       105.8  better  0/13       103.3  better  2/13      
+gate        100.0  better  0/13       100.0  better  0/13       100.0  better  0/13      
+base36       97.8  better 10/13        99.7  better  7/13        99.2  better 13/13      
+last36      100.0  better  6/13       105.9  better  0/13       105.2  better  0/13      
+os. december better than thr_0.20 in 78 of 78 start month x forecast month pairs (all six forecast months); better than gate in 23; better than base36 in 6
+os. december: stated chance against recorded share, by band of the stated chance (start months summed)
+  month 1: <0.005: n 828840, stated 0.0000, recorded 0.0004; 0.005-0.02: n 5867, stated 0.0107, recorded 0.0227; 0.02-0.04: n 2353, stated 0.0286, recorded 0.0518; 0.04-0.08: n 1891, stated 0.0567, recorded 0.0873; 0.08-0.16: n 1379, stated 0.1125, recorded 0.1255; 0.16-0.30: n 850, stated 0.2172, recorded 0.2094; 0.30-0.50: n 418, stated 0.3796, recorded 0.4211; 0.50-1: n 48, stated 0.5557, recorded 0.6458
+  month 18: <0.005: n 831341, stated 0.0000, recorded 0.0006; 0.005-0.02: n 5323, stated 0.0106, recorded 0.0342; 0.02-0.04: n 2002, stated 0.0284, recorded 0.0654; 0.04-0.08: n 1418, stated 0.0568, recorded 0.1044; 0.08-0.16: n 905, stated 0.1099, recorded 0.1812; 0.16-0.30: n 499, stated 0.2141, recorded 0.2866; 0.30-0.50: n 149, stated 0.3740, recorded 0.4027; 0.50-1: n 9, stated 0.5392, recorded 0.3333
+  month 36: <0.005: n 831355, stated 0.0000, recorded 0.0010; 0.005-0.02: n 5286, stated 0.0107, recorded 0.0390; 0.02-0.04: n 2012, stated 0.0285, recorded 0.0586; 0.04-0.08: n 1414, stated 0.0569, recorded 0.1096; 0.08-0.16: n 913, stated 0.1113, recorded 0.1227; 0.16-0.30: n 501, stated 0.2151, recorded 0.2076; 0.30-0.50: n 152, stated 0.3727, recorded 0.3618; 0.50-1: n 13, stated 0.5395, recorded 0.3077
+os. gate: stated chance against recorded share, by band of the stated chance (start months summed)
+  month 1: <0.005: n 796355, stated 0.0003, recorded 0.0001; 0.005-0.02: n 27291, stated 0.0099, recorded 0.0051; 0.02-0.04: n 7636, stated 0.0283, recorded 0.0149; 0.04-0.08: n 5198, stated 0.0566, recorded 0.0335; 0.08-0.16: n 2938, stated 0.1108, recorded 0.0824; 0.16-0.30: n 1418, stated 0.2159, recorded 0.1566; 0.30-0.50: n 506, stated 0.3797, recorded 0.2609; 0.50-1: n 304, stated 0.6333, recorded 0.5066
+  month 18: <0.005: n 799862, stated 0.0003, recorded 0.0002; 0.005-0.02: n 26306, stated 0.0099, recorded 0.0092; 0.02-0.04: n 6910, stated 0.0281, recorded 0.0204; 0.04-0.08: n 4799, stated 0.0560, recorded 0.0431; 0.08-0.16: n 2426, stated 0.1111, recorded 0.0985; 0.16-0.30: n 924, stated 0.2108, recorded 0.2024; 0.30-0.50: n 325, stated 0.3805, recorded 0.2985; 0.50-1: n 94, stated 0.5966, recorded 0.5319
+  month 36: <0.005: n 799819, stated 0.0003, recorded 0.0005; 0.005-0.02: n 26367, stated 0.0099, recorded 0.0122; 0.02-0.04: n 6876, stated 0.0281, recorded 0.0271; 0.04-0.08: n 4777, stated 0.0559, recorded 0.0438; 0.08-0.16: n 2402, stated 0.1099, recorded 0.0962; 0.16-0.30: n 972, stated 0.2100, recorded 0.1317; 0.30-0.50: n 330, stated 0.3802, recorded 0.2455; 0.50-1: n 103, stated 0.6029, recorded 0.4272
+
+===== run B: 13 start months =====
+
+sb. Cells with deaths expected, in % of recorded: median over start months (lowest to highest)
+arm        month 1                     month 18                    month 36                    
+thr_0.20      69 (  59 to   86)           65 (  53 to   74)           54 (  44 to   62)        
+december      88 (  78 to  110)           82 (  69 to   92)           69 (  57 to   78)        
+soft          41 (  34 to   53)           41 (  32 to   46)           34 (  27 to   39)        
+gate         148 ( 131 to  185)          134 ( 117 to  147)          114 (  98 to  127)        
+base36        94 (  79 to  116)           90 (  78 to  100)           77 (  65 to   85)        
+last36        94 (  79 to  116)           90 (  78 to  100)           77 (  65 to   85)        
+sb. Brier score at any deaths, in % of the gate's: median over start months; and start months of 13 where the arm is better than the gate
+thr_0.20    103.1  better  5/13       100.1  better  6/13       101.0  better  4/13      
+december    100.1  better  5/13        98.0  better 10/13        98.3  better 11/13      
+soft        108.4  better  3/13       104.5  better  2/13       102.7  better  3/13      
+gate        100.0  better  0/13       100.0  better  0/13       100.0  better  0/13      
+base36       97.8  better  9/13        97.6  better 11/13        98.5  better 11/13      
+last36      123.0  better  0/13       115.0  better  0/13       115.1  better  0/13      
+sb. december better than thr_0.20 in 76 of 78 start month x forecast month pairs (all six forecast months); better than gate in 59; better than base36 in 29
+sb. december: stated chance against recorded share, by band of the stated chance (start months summed)
+  month 1: <0.005: n 807403, stated 0.0000, recorded 0.0004; 0.005-0.02: n 11095, stated 0.0109, recorded 0.0196; 0.02-0.04: n 5279, stated 0.0287, recorded 0.0422; 0.04-0.08: n 4731, stated 0.0572, recorded 0.0575; 0.08-0.16: n 4212, stated 0.1148, recorded 0.1275; 0.16-0.30: n 3687, stated 0.2209, recorded 0.2197; 0.30-0.50: n 2682, stated 0.3903, recorded 0.3751; 0.50-1: n 2557, stated 0.6441, recorded 0.6762
+  month 18: <0.005: n 809501, stated 0.0000, recorded 0.0008; 0.005-0.02: n 10877, stated 0.0109, recorded 0.0314; 0.02-0.04: n 5132, stated 0.0287, recorded 0.0684; 0.04-0.08: n 4427, stated 0.0569, recorded 0.0994; 0.08-0.16: n 3507, stated 0.1148, recorded 0.1608; 0.16-0.30: n 3049, stated 0.2211, recorded 0.2361; 0.30-0.50: n 2514, stated 0.3927, recorded 0.3337; 0.50-1: n 2639, stated 0.6426, recorded 0.5529
+  month 36: <0.005: n 809514, stated 0.0000, recorded 0.0016; 0.005-0.02: n 10826, stated 0.0109, recorded 0.0439; 0.02-0.04: n 5171, stated 0.0288, recorded 0.0861; 0.04-0.08: n 4366, stated 0.0568, recorded 0.1271; 0.08-0.16: n 3567, stated 0.1144, recorded 0.1842; 0.16-0.30: n 3073, stated 0.2219, recorded 0.2336; 0.30-0.50: n 2482, stated 0.3921, recorded 0.3360; 0.50-1: n 2647, stated 0.6421, recorded 0.4911
+sb. gate: stated chance against recorded share, by band of the stated chance (start months summed)
+  month 1: <0.005: n 759436, stated 0.0005, recorded 0.0001; 0.005-0.02: n 38326, stated 0.0101, recorded 0.0026; 0.02-0.04: n 12602, stated 0.0286, recorded 0.0105; 0.04-0.08: n 10768, stated 0.0573, recorded 0.0262; 0.08-0.16: n 8247, stated 0.1130, recorded 0.0594; 0.16-0.30: n 5379, stated 0.2187, recorded 0.1346; 0.30-0.50: n 3241, stated 0.3869, recorded 0.2724; 0.50-1: n 3647, stated 0.7141, recorded 0.6509
+  month 18: <0.005: n 762150, stated 0.0005, recorded 0.0003; 0.005-0.02: n 37792, stated 0.0101, recorded 0.0066; 0.02-0.04: n 12349, stated 0.0286, recorded 0.0185; 0.04-0.08: n 10556, stated 0.0572, recorded 0.0421; 0.08-0.16: n 7833, stated 0.1122, recorded 0.0946; 0.16-0.30: n 4534, stated 0.2193, recorded 0.1866; 0.30-0.50: n 3156, stated 0.3900, recorded 0.2785; 0.50-1: n 3276, stated 0.6784, recorded 0.5311
+  month 36: <0.005: n 762082, stated 0.0005, recorded 0.0008; 0.005-0.02: n 37833, stated 0.0101, recorded 0.0117; 0.02-0.04: n 12301, stated 0.0285, recorded 0.0289; 0.04-0.08: n 10583, stated 0.0570, recorded 0.0575; 0.08-0.16: n 7884, stated 0.1123, recorded 0.1214; 0.16-0.30: n 4527, stated 0.2196, recorded 0.1986; 0.30-0.50: n 3175, stated 0.3900, recorded 0.2904; 0.50-1: n 3261, stated 0.6786, recorded 0.4615
+
+ns. Cells with deaths expected, in % of recorded: median over start months (lowest to highest)
+arm        month 1                     month 18                    month 36                    
+thr_0.20      33 (  23 to   40)           19 (  17 to   30)           25 (  21 to   31)        
+december      40 (  30 to   49)           27 (  23 to   42)           35 (  29 to   43)        
+soft          20 (  14 to   26)           12 (  10 to   19)           16 (  13 to   19)        
+gate          85 (  65 to  109)           67 (  57 to  105)           83 (  71 to  108)        
+base36        88 (  70 to  111)           90 (  74 to  149)          124 (  90 to  156)        
+last36        88 (  70 to  111)           90 (  74 to  149)          124 (  90 to  156)        
+ns. Brier score at any deaths, in % of the gate's: median over start months; and start months of 13 where the arm is better than the gate
+thr_0.20    120.4  better  0/13       112.3  better  0/13       103.7  better  0/13      
+december    117.2  better  0/13       109.4  better  0/13       101.4  better  1/13      
+soft        138.8  better  0/13       121.2  better  0/13       107.1  better  0/13      
+gate        100.0  better  0/13       100.0  better  0/13       100.0  better  0/13      
+base36       99.4  better 11/13        97.5  better 10/13       102.5  better  2/13      
+last36       97.4  better  8/13        96.1  better  8/13       115.8  better  0/13      
+ns. december better than thr_0.20 in 78 of 78 start month x forecast month pairs (all six forecast months); better than gate in 1; better than base36 in 9
+ns. december: stated chance against recorded share, by band of the stated chance (start months summed)
+  month 1: <0.005: n 831863, stated 0.0000, recorded 0.0005; 0.005-0.02: n 4297, stated 0.0103, recorded 0.0454; 0.02-0.04: n 1347, stated 0.0284, recorded 0.0973; 0.04-0.08: n 1051, stated 0.0572, recorded 0.1684; 0.08-0.16: n 912, stated 0.1164, recorded 0.2654; 0.16-0.30: n 859, stated 0.2244, recorded 0.4948; 0.30-0.50: n 854, stated 0.3918, recorded 0.7951; 0.50-1: n 463, stated 0.5804, recorded 0.9482
+  month 18: <0.005: n 833811, stated 0.0000, recorded 0.0011; 0.005-0.02: n 3758, stated 0.0101, recorded 0.0652; 0.02-0.04: n 1103, stated 0.0284, recorded 0.1432; 0.04-0.08: n 808, stated 0.0564, recorded 0.2252; 0.08-0.16: n 691, stated 0.1139, recorded 0.3140; 0.16-0.30: n 663, stated 0.2223, recorded 0.5249; 0.30-0.50: n 554, stated 0.3917, recorded 0.6715; 0.50-1: n 258, stated 0.5638, recorded 0.8488
+  month 36: <0.005: n 833837, stated 0.0000, recorded 0.0010; 0.005-0.02: n 3708, stated 0.0101, recorded 0.0636; 0.02-0.04: n 1137, stated 0.0284, recorded 0.1108; 0.04-0.08: n 795, stated 0.0569, recorded 0.1497; 0.08-0.16: n 706, stated 0.1143, recorded 0.2110; 0.16-0.30: n 657, stated 0.2253, recorded 0.3349; 0.30-0.50: n 556, stated 0.3939, recorded 0.3903; 0.50-1: n 250, stated 0.5624, recorded 0.6560
+ns. gate: stated chance against recorded share, by band of the stated chance (start months summed)
+  month 1: <0.005: n 799692, stated 0.0001, recorded 0.0001; 0.005-0.02: n 25324, stated 0.0104, recorded 0.0065; 0.02-0.04: n 7570, stated 0.0281, recorded 0.0234; 0.04-0.08: n 4013, stated 0.0552, recorded 0.0491; 0.08-0.16: n 1996, stated 0.1115, recorded 0.1443; 0.16-0.30: n 1144, stated 0.2190, recorded 0.2762; 0.30-0.50: n 804, stated 0.3947, recorded 0.6144; 0.50-1: n 1103, stated 0.6930, recorded 0.8830
+  month 18: <0.005: n 802693, stated 0.0001, recorded 0.0004; 0.005-0.02: n 24826, stated 0.0103, recorded 0.0135; 0.02-0.04: n 7006, stated 0.0280, recorded 0.0345; 0.04-0.08: n 3423, stated 0.0548, recorded 0.0795; 0.08-0.16: n 1581, stated 0.1114, recorded 0.1847; 0.16-0.30: n 870, stated 0.2208, recorded 0.3747; 0.30-0.50: n 656, stated 0.3948, recorded 0.5366; 0.50-1: n 591, stated 0.6579, recorded 0.7986
+  month 36: <0.005: n 802680, stated 0.0001, recorded 0.0004; 0.005-0.02: n 24892, stated 0.0103, recorded 0.0131; 0.02-0.04: n 6950, stated 0.0280, recorded 0.0391; 0.04-0.08: n 3420, stated 0.0548, recorded 0.0731; 0.08-0.16: n 1577, stated 0.1109, recorded 0.1319; 0.16-0.30: n 876, stated 0.2196, recorded 0.2386; 0.30-0.50: n 658, stated 0.3933, recorded 0.3511; 0.50-1: n 593, stated 0.6528, recorded 0.5126
+
+os. Cells with deaths expected, in % of recorded: median over start months (lowest to highest)
+arm        month 1                     month 18                    month 36                    
+thr_0.20      40 (  19 to   49)           23 (  19 to   27)           21 (  14 to   34)        
+december      58 (  30 to   70)           35 (  31 to   40)           32 (  22 to   50)        
+soft          25 (  12 to   29)           14 (  12 to   17)           13 (   8 to   20)        
+gate         180 ( 107 to  222)          130 ( 113 to  149)          120 (  85 to  178)        
+base36        82 (  53 to  109)           75 (  63 to   81)           66 (  49 to  102)        
+last36        82 (  53 to  109)           75 (  63 to   81)           66 (  49 to  102)        
+os. Brier score at any deaths, in % of the gate's: median over start months; and start months of 13 where the arm is better than the gate
+thr_0.20     98.9  better  8/13       105.1  better  1/13       102.2  better  4/13      
+december     98.3  better  9/13       103.7  better  3/13       101.4  better  4/13      
+soft        103.5  better  4/13       108.9  better  0/13       105.9  better  3/13      
+gate        100.0  better  0/13       100.0  better  0/13       100.0  better  0/13      
+base36       95.5  better 10/13       100.1  better  4/13        98.9  better  7/13      
+last36       99.9  better  7/13        98.0  better  7/13        99.4  better  7/13      
+os. december better than thr_0.20 in 78 of 78 start month x forecast month pairs (all six forecast months); better than gate in 21; better than base36 in 1
+os. december: stated chance against recorded share, by band of the stated chance (start months summed)
+  month 1: <0.005: n 827023, stated 0.0000, recorded 0.0006; 0.005-0.02: n 6869, stated 0.0104, recorded 0.0319; 0.02-0.04: n 2424, stated 0.0283, recorded 0.0611; 0.04-0.08: n 1861, stated 0.0569, recorded 0.0994; 0.08-0.16: n 1450, stated 0.1150, recorded 0.1662; 0.16-0.30: n 1116, stated 0.2226, recorded 0.2375; 0.30-0.50: n 655, stated 0.3887, recorded 0.5115; 0.50-1: n 248, stated 0.5658, recorded 0.7540
+  month 18: <0.005: n 829742, stated 0.0000, recorded 0.0009; 0.005-0.02: n 6027, stated 0.0104, recorded 0.0549; 0.02-0.04: n 2053, stated 0.0281, recorded 0.0852; 0.04-0.08: n 1357, stated 0.0568, recorded 0.1113; 0.08-0.16: n 1139, stated 0.1144, recorded 0.1782; 0.16-0.30: n 781, stated 0.2157, recorded 0.2663; 0.30-0.50: n 457, stated 0.3893, recorded 0.5646; 0.50-1: n 90, stated 0.5434, recorded 0.7333
+  month 36: <0.005: n 829740, stated 0.0000, recorded 0.0013; 0.005-0.02: n 6043, stated 0.0104, recorded 0.0531; 0.02-0.04: n 2030, stated 0.0282, recorded 0.0798; 0.04-0.08: n 1375, stated 0.0562, recorded 0.0916; 0.08-0.16: n 1147, stated 0.1141, recorded 0.1569; 0.16-0.30: n 775, stated 0.2161, recorded 0.2439; 0.30-0.50: n 442, stated 0.3901, recorded 0.5226; 0.50-1: n 94, stated 0.5449, recorded 0.7128
+os. gate: stated chance against recorded share, by band of the stated chance (start months summed)
+  month 1: <0.005: n 777456, stated 0.0006, recorded 0.0001; 0.005-0.02: n 38183, stated 0.0099, recorded 0.0044; 0.02-0.04: n 10976, stated 0.0283, recorded 0.0152; 0.04-0.08: n 7102, stated 0.0557, recorded 0.0332; 0.08-0.16: n 4004, stated 0.1111, recorded 0.0692; 0.16-0.30: n 2010, stated 0.2162, recorded 0.1478; 0.30-0.50: n 1003, stated 0.3878, recorded 0.2512; 0.50-1: n 912, stated 0.7079, recorded 0.5910
+  month 18: <0.005: n 781576, stated 0.0006, recorded 0.0002; 0.005-0.02: n 37418, stated 0.0099, recorded 0.0072; 0.02-0.04: n 10528, stated 0.0281, recorded 0.0258; 0.04-0.08: n 6080, stated 0.0558, recorded 0.0543; 0.08-0.16: n 3178, stated 0.1102, recorded 0.0944; 0.16-0.30: n 1584, stated 0.2174, recorded 0.1692; 0.30-0.50: n 767, stated 0.3811, recorded 0.2881; 0.50-1: n 515, stated 0.6668, recorded 0.6194
+  month 36: <0.005: n 781627, stated 0.0006, recorded 0.0004; 0.005-0.02: n 37376, stated 0.0099, recorded 0.0120; 0.02-0.04: n 10529, stated 0.0282, recorded 0.0289; 0.04-0.08: n 6078, stated 0.0559, recorded 0.0510; 0.08-0.16: n 3218, stated 0.1103, recorded 0.0814; 0.16-0.30: n 1529, stated 0.2175, recorded 0.1491; 0.30-0.50: n 776, stated 0.3796, recorded 0.2513; 0.50-1: n 513, stated 0.6664, recorded 0.5867
