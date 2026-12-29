@@ -32,9 +32,11 @@ def _identity(x):
     return x
 
 
-#: What every regression head of an 'identity' body starts at: log(1.5), which is log1p of half
-#: a death, the starting mean of the negative binomial bodies. Without it the head would start
-#: near 0; the softplus body starts near softplus(0) = log(2).
+#: The starting BIAS of every regression head of an 'identity' body: log(1.5), which is log1p of
+#: half a death, the starting mean of the negative binomial bodies. It is the bias, not the
+#: output: the head's own random starting weights add to it, so the average output of an
+#: untrained network is not log(1.5) and differs between arms. Without it the bias would start
+#: at the small random number torch draws.
 IDENTITY_HEAD_START = math.log(1.5)
 
 

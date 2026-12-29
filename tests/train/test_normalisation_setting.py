@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import random
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -26,6 +27,7 @@ torch = pytest.importorskip("torch")
 import torch.nn as nn  # noqa: E402
 
 from tests.conftest import config_3target  # noqa: E402
+from views_hydranet.architectures.fixed_norm import FixedNorm2d  # noqa: E402
 from views_hydranet.train import training_engine  # noqa: E402
 from views_hydranet.train.train_model import train_model_artifact  # noqa: E402
 from views_hydranet.utils.curriculum import CurriculumLearner  # noqa: E402
@@ -61,6 +63,34 @@ LAYERS = [
 #: sha256 of the module list and the state_dict keys and shapes of the model that
 #: `loop_config()` builds, computed on the commit before this setting existed (783feaa).
 MODULES_AND_KEYS_BEFORE = "4590f083d2e43c9ac45037a4a5ed89c4567b8eba9ef34c598db2937311bb8c5e"
+
+
+#: sha256 over the names and the VALUES of every tensor of the model `make(loop_config())`
+#: builds, so the starting weights. Computed on commit 783feaa, from `git archive 783feaa`
+#: unpacked outside this checkout and run with `PYTHONPATH=.`:
+#:     model, *_ = training_engine.make(loop_config(), torch.device("cpu"))
+#:     digest = hashlib.sha256()
+#:     for key, value in model.state_dict().items():
+#:         digest.update(key.encode()); digest.update(value.numpy().tobytes())
+#: It holds for torch 2.6 on CPU: another torch may draw other starting weights from the same
+#: seed, so on another major.minor version the test skips and says so.
+STARTING_WEIGHTS_BEFORE = "e9f89272244c26342acb77d65a2def85d49f9cde4f79914a935d07ee2f132dfd"
+STARTING_WEIGHTS_TORCH = "2.6"
+
+
+def _values_digest(model) -> str:
+    digest = hashlib.sha256()
+    for key, value in model.state_dict().items():
+        digest.update(key.encode())
+        digest.update(value.detach().cpu().numpy().tobytes())
+    return digest.hexdigest()
+
+
+def _numpy_state() -> tuple:
+    """The whole state of numpy's global generator, the position in its key included: one draw
+    moves the position and leaves the key as it is."""
+    name, key, position, has_gauss, cached = np.random.get_state()
+    return name, key.tobytes(), position, has_gauss, cached
 
 
 def _layout_digest(model) -> str:
@@ -171,6 +201,22 @@ def test_with_batch_the_network_is_built_exactly_as_before():
         assert _layout_digest(model) == MODULES_AND_KEYS_BEFORE
 
 
+def test_with_batch_the_starting_weights_are_those_of_the_commit_before():
+    """Not only the same names and shapes: the same numbers. One more random draw while the
+    model is built would move every weight drawn after it, in every arm alike, so comparing
+    the arms with each other cannot see it."""
+    version = ".".join(torch.__version__.split(".")[:2])
+    if version != STARTING_WEIGHTS_TORCH:
+        pytest.skip(
+            f"the expected hash was computed with torch {STARTING_WEIGHTS_TORCH}; this is torch "
+            f"{version}, which may draw other starting weights from the same seed. Compute it "
+            "again on commit 783feaa with this torch (see STARTING_WEIGHTS_BEFORE)."
+        )
+    for cfg in (loop_config(), loop_config(normalisation="batch")):
+        model, *_ = training_engine.make(cfg, CPU)
+        assert _values_digest(model) == STARTING_WEIGHTS_BEFORE
+
+
 @pytest.mark.parametrize("normalisation", ["fixed", "none"])
 def test_the_replacement_is_not_a_batch_normalisation_and_keeps_the_layer_names(normalisation):
     """The recalibration after training resets every `_BatchNorm`; the replacement must not be
@@ -197,6 +243,34 @@ def test_an_architecture_that_keeps_a_batch_normalisation_of_its_own_is_refused(
     with pytest.raises(ValueError, match="batch normalisation"):
         choose_model(loop_config(model="DualStream", normalisation=normalisation), CPU)
     assert choose_model(loop_config(model="DualStream"), CPU) is not None
+
+
+# ── what the layer computes ─────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("training", [True, False])
+def test_the_layer_computes_x_minus_mean_over_spread_times_weight_plus_bias(training):
+    """By hand, with four known vectors that all differ, so that a number left out, or two
+    numbers in each other's place, gives another result."""
+    layer = FixedNorm2d(3)
+    mean = torch.tensor([0.5, -1.0, 2.0])
+    spread = torch.tensor([2.0, 0.25, 4.0])
+    weight = torch.tensor([3.0, -0.5, 1.5])
+    bias = torch.tensor([-2.0, 0.75, 10.0])
+    with torch.no_grad():
+        layer.mean.copy_(mean)
+        layer.spread.copy_(spread)
+        layer.weight.copy_(weight)
+        layer.bias.copy_(bias)
+    layer.train(training)
+    x = torch.randn(2, 3, 5, 4, generator=torch.Generator().manual_seed(9))
+    expected = torch.empty_like(x)
+    for channel in range(3):
+        expected[:, channel] = (x[:, channel] - mean[channel]) / spread[channel] * weight[
+            channel
+        ] + bias[channel]
+    assert torch.allclose(layer(x), expected, rtol=1e-6, atol=1e-6)
+    assert not torch.allclose(layer(x), x, atol=1e-1), "the four numbers do something"
 
 
 # ── the layer does not depend on the mode ───────────────────────────────────────────────────
@@ -314,14 +388,77 @@ def test_every_layer_is_measured_and_sees_the_layers_before_it_already_fixed():
         assert not torch.equal(together[f"{name}.mean"], torch.zeros_like(value)), name
 
 
-def test_measuring_the_fixed_numbers_leaves_the_random_generators_where_they_were():
+def test_after_measuring_every_layer_gives_average_zero_and_the_expected_variance():
+    """Each layer was measured with the layers before it already fixed, so when the measuring
+    windows go through the finished network again (dropout off), what every one of the 15
+    layers gives has, per channel over all cells, months and windows, average 0 and variance
+    var / (var + eps), var being the variance the layer measured. Weight and bias are still 1
+    and 0, so what the layer gives is the normalised value.
+
+    Numbers written into the layers only after all passes would be those of the network with
+    nothing fixed: right for the first layer, wrong for every layer that reads another one."""
+    cfg, made = _made("fixed", dropout_rate=0.0, total_lessons=6)
+    model, handler, ctx = made[0], _wide_handler(cfg), _context(cfg, made)
+    training_engine._measure_fixed_normalisation(ctx, handler, cfg)
+
+    sums = {name: [0, 0.0, 0.0] for name in LAYERS}
+
+    def read(name):
+        def hook(_module, _inputs, out):
+            out = out.double()
+            sums[name][0] += out.numel() // out.shape[1]
+            sums[name][1] = sums[name][1] + out.sum(dim=(0, 2, 3))
+            sums[name][2] = sums[name][2] + (out * out).sum(dim=(0, 2, 3))
+
+        return hook
+
+    hooks = [getattr(model, name).register_forward_hook(read(name)) for name in LAYERS]
+    with torch.no_grad():
+        for window in _measuring_windows_by_hand(cfg, handler):
+            training_engine.train(
+                ctx, window, None, stage_label="", training_augmentation=False, log_steps=False
+            )
+    for hook in hooks:
+        hook.remove()
+
+    eps = training_engine.FIXED_NORMALISATION_EPS
+    for name in LAYERS:
+        count, total, total_sq = sums[name]
+        assert count > 0, name
+        average = total / count
+        variance = total_sq / count - average**2
+        measured = getattr(model, name).spread.double() ** 2 - eps  # the variance it measured
+        assert torch.allclose(average, torch.zeros_like(average), atol=1e-4), name
+        assert torch.allclose(variance, measured / (measured + eps), rtol=1e-3, atol=1e-5), name
+        assert bool((variance > 0.5).all()), f"{name}: no channel is constant in this rig"
+
+
+def test_measuring_the_fixed_numbers_leaves_the_random_generators_where_they_were(monkeypatch):
+    """All three global generators: torch's (dropout draws from it while measuring), numpy's
+    and Python's. Nothing in today's measuring pass draws from the last two, so the pass is made
+    to: a restore that was left out would otherwise never show."""
+    real_train = training_engine.train
+    drawn = []
+
+    def train_that_also_draws(*args, **kwargs):
+        drawn.append((np.random.rand(), random.random()))
+        return real_train(*args, **kwargs)
+
+    monkeypatch.setattr(training_engine, "train", train_that_also_draws)
     cfg, made = _made("fixed")
     torch.manual_seed(5)
     np.random.seed(5)
-    torch_before, numpy_before = torch.get_rng_state(), np.random.get_state()[1].copy()
+    random.seed(5)
+    torch_before, numpy_before, python_before = (
+        torch.get_rng_state(),
+        _numpy_state(),
+        random.getstate(),
+    )
     training_engine._measure_fixed_normalisation(_context(cfg, made), loop_handler(cfg), cfg)
+    assert len(drawn) > 0, "the measuring pass drew from numpy and from Python's random"
     assert torch.equal(torch.get_rng_state(), torch_before)
-    assert np.array_equal(np.random.get_state()[1], numpy_before)
+    assert _numpy_state() == numpy_before
+    assert random.getstate() == python_before
 
 
 # ── a whole training run ────────────────────────────────────────────────────────────────────
@@ -459,7 +596,7 @@ def test_runs_that_differ_only_in_normalisation_start_and_train_on_the_same_wind
                 (
                     hashlib.sha256(train_tensor.numpy().tobytes()).hexdigest(),
                     hashlib.sha256(torch.get_rng_state().numpy().tobytes()).hexdigest(),
-                    hashlib.sha256(np.random.get_state()[1].tobytes()).hexdigest(),
+                    _numpy_state(),
                 )
             )
         return real(train_tensor, *args, **kwargs)

@@ -133,6 +133,32 @@ def test_the_best_single_number_loss_is_the_targets_variance_times_the_months(
     assert len(values) == LESSONS * len(BEST), "every lesson and target has its own number"
 
 
+def test_a_target_weight_set_in_the_config_reaches_both_columns_of_that_target(
+    tmp_path, monkeypatch
+):
+    """A whole run with `target_weights`: the body's loss of the weighted target is the weight
+    times what it is without, and so is the best single number's loss, by hand from the windows
+    trained on. The two columns of a target must stay on one scale, or their ratio (the sign of
+    a run that did not train) is off by the weight."""
+    weights = {"lr_f1": 2.0, "lr_f2": 1.0, "lr_f3": 1.0}
+    plain, _, _ = _run(tmp_path / "plain", body="mse_identity_point")
+    rows, windows, _ = _run(
+        tmp_path / "weighted", monkeypatch, body="mse_identity_point", target_weights=weights
+    )
+    months = windows[0].shape[0]
+    for lesson, row in enumerate(rows):
+        of_lesson = windows[lesson * WINDOWS : (lesson + 1) * WINDOWS]
+        for j, target in enumerate(TARGETS):
+            by_hand = weights[target] * np.mean([months * w[:, j].var() for w in of_lesson])
+            assert float(row[f"best_constant/body/{target}"]) == pytest.approx(by_hand, rel=1e-5)
+    # The first lesson is scored before any weight has moved, so the two runs differ there in
+    # the target's weight and in nothing else.
+    for column in ("loss/body/lr_f1", "best_constant/body/lr_f1"):
+        assert float(rows[0][column]) == pytest.approx(2.0 * float(plain[0][column]), rel=1e-5)
+    for column in ("loss/body/lr_f2", "best_constant/body/lr_f2"):
+        assert float(rows[0][column]) == pytest.approx(float(plain[0][column]), rel=1e-5)
+
+
 def test_for_a_constant_target_the_best_single_number_loss_is_zero(tmp_path):
     """`loop_handler` holds 1.0 in every cell and month of every target."""
     rows, _, _ = _run(tmp_path, handler=loop_handler, body="mse_identity_point")

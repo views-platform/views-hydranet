@@ -157,9 +157,11 @@ def test_a_head_far_below_zero_still_learns_in_the_real_network():
 # ── the starting value ──────────────────────────────────────────────────────────────────────
 
 
-def test_an_untrained_head_starts_at_log_one_and_a_half():
-    """After `make()`, which also runs the weight initialisation: the bias of each of the three
-    heads is log(1.5), and with nothing coming from the layer below, so is the output."""
+def test_the_bias_of_an_untrained_head_starts_at_log_one_and_a_half():
+    """After `make()`, which also runs the weight initialisation: the BIAS of each of the three
+    heads is log(1.5). The output is log(1.5) only where nothing comes from the layer below,
+    which this test arranges by setting the head's weights to zero. With the head's own random
+    starting weights the output's average is not log(1.5), and differs between arms."""
     model, *_ = training_engine.make(_cfg(IDENTITY), CPU)
     start = torch.tensor(math.log(1.5), dtype=torch.float32)
     for head in HEADS:
