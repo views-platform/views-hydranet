@@ -117,13 +117,15 @@ def test_the_rename_table_covers_every_live_combination():
 
     The bodies added after #633 have no old spelling, because no config ever wrote them with the
     old settings: 'listwise_loggain_softplus_point' (2026-12-03), 'nll_softplus_lognormal'
-    (2026-12-21, #802) and 'nll_exp_nb' (2026-12-25, #860).
+    (2026-12-21, #802), 'nll_exp_nb' (2026-12-25, #860) and 'mse_identity_point' (2026-12-29,
+    #863).
     """
     assert len(LIVE) == 5
     assert {becomes for *_, becomes in LIVE} == set(BODY_NAMES) - {
         "listwise_loggain_softplus_point",
         "nll_softplus_lognormal",
         "nll_exp_nb",
+        "mse_identity_point",
     }
     for loss_reg, distribution, _, becomes in LIVE:
         assert body_value_for_old_spelling(loss_reg, distribution) == becomes

@@ -81,9 +81,10 @@ def check_output_distribution(name: str) -> None:
 
 
 #: The activations a `standard` regression head can apply (ADR-079 Rule 1, amended 2026-11-20,
-#: issue #632). The setting `reg_activation` stays so that a second activation can be added here
-#: later; today softplus is the only one. ReLU was removed: its heads died on rare targets (C-178).
-IMPLEMENTED_REG_ACTIVATIONS: tuple[str, ...] = ("softplus",)
+#: issue #632). ReLU was removed: its heads died on rare targets (C-178). 'identity' (the head's
+#: raw output as it is) was added on 2026-12-29 for the body 'mse_identity_point', one experiment
+#: (#863); a body names its activation in `BODY_NAMES`, a config cannot.
+IMPLEMENTED_REG_ACTIVATIONS: tuple[str, ...] = ("softplus", "identity")
 
 
 def check_reg_activation(name: object) -> None:
@@ -1845,7 +1846,9 @@ class HydraNetConfig(BaseModel):
         if self.body_supervision == "active":
             from views_hydranet.body.bodies import body_class_for
 
-            body_class = body_class_for(self.body_distribution, self.body_loss)
+            body_class = body_class_for(
+                self.body_distribution, self.body_loss, BODY_NAMES[self.body].activation
+            )
             if body_class is not None and body_class.requires_all_cells:
                 err_msg = (
                     f"body_supervision='active' supervises the point body, but body="

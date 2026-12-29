@@ -49,6 +49,9 @@ class BodyName:
     loss_name: str | None
     output_estimates_target: bool
     forecast_in_target_units: bool
+    #: The activation of a point body's head: ``"softplus"``, or ``"identity"`` for the head's
+    #: raw output as it is (#863). ``None`` for a distribution, which brings its own.
+    activation: str | None = None
 
     @property
     def has_distribution(self) -> bool:
@@ -66,6 +69,7 @@ BODY_NAMES: dict[str, BodyName] = {
             "mse",
             output_estimates_target=True,
             forecast_in_target_units=False,
+            activation="softplus",
         ),
         BodyName(
             "listwise_softplus_point",
@@ -73,6 +77,7 @@ BODY_NAMES: dict[str, BodyName] = {
             "listwise_level",
             output_estimates_target=False,
             forecast_in_target_units=False,
+            activation="softplus",
         ),
         # Added 2026-12-03 (owner, views-models#729): the ranking loss with each rating level
         # weighted by its level number r (about log2(1 + deaths)) instead of 2^r - 1 (about the
@@ -84,6 +89,7 @@ BODY_NAMES: dict[str, BodyName] = {
             "listwise_level_loggain",
             output_estimates_target=False,
             forecast_in_target_units=False,
+            activation="softplus",
         ),
         BodyName(
             "nll_softplus_nb",
@@ -125,6 +131,17 @@ BODY_NAMES: dict[str, BodyName] = {
             output_estimates_target=True,
             forecast_in_target_units=True,
         ),
+        # Added 2026-12-29 (owner, views-hydranet#863): squared error on log1p of deaths with the
+        # head's raw output used as it is, for one experiment. `mse_softplus_point` puts a
+        # softplus on an estimate of a logarithm; far below zero that has no gradient.
+        BodyName(
+            "mse_identity_point",
+            "standard",
+            "mse",
+            output_estimates_target=True,
+            forecast_in_target_units=False,
+            activation="identity",
+        ),
     )
 }
 
@@ -144,8 +161,13 @@ def body_value_for_old_spelling(loss_reg: object, output_distribution: object) -
     on ``"standard"``. Used for the refusal message and for a saved record written before #633.
     """
     if output_distribution in (None, "standard"):
+        # Every head of the old spelling that can still be loaded applied softplus (#632).
         for row in BODY_NAMES.values():
-            if row.distribution == "standard" and row.loss_name == loss_reg:
+            if (
+                row.distribution == "standard"
+                and row.loss_name == loss_reg
+                and row.activation == "softplus"
+            ):
                 return row.value
         return None
     for row in BODY_NAMES.values():

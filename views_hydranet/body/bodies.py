@@ -191,6 +191,19 @@ class MeanSquaredErrorBody(Body):
         return torch.tensor(0.0, device=raw.device)
 
 
+class IdentityMeanSquaredErrorBody(MeanSquaredErrorBody):
+    """The mean squared error body with the head's raw output used as it is (#863).
+
+    One experiment arm. It differs from `MeanSquaredErrorBody` in the activation alone: none. The
+    output estimates the transformed target (log1p of a count) and can be negative. A softplus
+    there is flat far below zero, so a head that drifts down stops learning; this body's gradient
+    is the squared error's everywhere.
+    """
+
+    def _activate_head(self, raw_head: torch.Tensor) -> torch.Tensor:
+        return raw_head
+
+
 class RankingBody(Body):
     """One output per cell: a score of which only the order is used. Exponential version.
 
@@ -277,22 +290,25 @@ class DistributionBody(Body):
         return self.family.nll(params, target, weight=mask.to(params.dtype))
 
 
-def body_class_for(distribution: str, loss_name: str | None) -> type[Body] | None:
-    """The body class for what a `body` value fixes (ADR-081), or None if it is none of the five.
+def body_class_for(
+    distribution: str, loss_name: str | None, activation: str | None = "softplus"
+) -> type[Body] | None:
+    """The body class for what a `body` value fixes (ADR-081), or None if it is none in use.
 
-    The one place that maps a body's distribution and loss to its class. `build_body` uses it, and
-    so does the config check that refuses a supervision window on a body that trains on all
-    cells (#630).
+    The one place that maps a body's distribution, loss and activation to its class. `build_body`
+    uses it, and so does the config check that refuses a supervision window on a body that trains
+    on all cells (#630). ``activation`` is read for a "standard" head only: softplus (ADR-079
+    Rule 1, issue #632) unless the body says "identity" (#863).
     """
     if distribution in _LIVE_DISTRIBUTIONS:
         return DistributionBody
-    # A "standard" head always applies softplus (ADR-079 Rule 1, issue #632); the model refuses
-    # any other activation, so the setting need not be read here.
-    if distribution == "standard":
+    if distribution == "standard" and activation == "softplus":
         if loss_name == "mse":
             return MeanSquaredErrorBody
         if loss_name in RANKING_LOSSES:
             return RankingBody
+    if distribution == "standard" and activation == "identity" and loss_name == "mse":
+        return IdentityMeanSquaredErrorBody
     return None
 
 
@@ -306,11 +322,13 @@ def build_body(config: dict, criterion_reg) -> Body:
 
     named = body_name(config)
     distribution, loss_name = named.distribution, named.loss_name
-    body_class = body_class_for(distribution, loss_name)
+    body_class = body_class_for(distribution, loss_name, named.activation)
     if body_class is DistributionBody and isinstance(criterion_reg, FamilyLoss):
         return DistributionBody(distribution, criterion_reg.family)
     if body_class is MeanSquaredErrorBody and type(criterion_reg) is nn.MSELoss:
         return MeanSquaredErrorBody(criterion_reg)
+    if body_class is IdentityMeanSquaredErrorBody and type(criterion_reg) is nn.MSELoss:
+        return IdentityMeanSquaredErrorBody(criterion_reg)
     if (
         body_class is RankingBody
         and isinstance(criterion_reg, ListwiseLevelLoss)

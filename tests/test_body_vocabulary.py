@@ -29,6 +29,18 @@ EXPECTED = {
     "nll_softplus_lognormal": ("lognormal", None),
     # Added 2026-12-25 (owner, #860): the negative binomial with mean = exp(raw), one arm.
     "nll_exp_nb": ("exp_nb", None),
+    # Added 2026-12-29 (owner, #863): squared error on log1p of deaths, the head's raw output
+    # used as it is, for one experiment.
+    "mse_identity_point": ("standard", "mse"),
+}
+
+#: The activation of each point body's head, written out as the table above is. A distribution
+#: brings its own activation and states none.
+EXPECTED_ACTIVATION = {
+    "mse_softplus_point": "softplus",
+    "listwise_softplus_point": "softplus",
+    "listwise_loggain_softplus_point": "softplus",
+    "mse_identity_point": "identity",
 }
 
 # The five combinations the 37 views-models configs wrote before #633 (ADR-081 §2 rename table).
@@ -43,6 +55,13 @@ OLD_SPELLING = [
 
 def test_the_vocabulary_is_exactly_the_declared_values():
     assert {v: (r.distribution, r.loss_name) for v, r in BODY_NAMES.items()} == EXPECTED
+
+
+def test_each_point_body_states_its_activation_and_a_distribution_states_none():
+    assert {v: r.activation for v, r in BODY_NAMES.items()} == {
+        v: EXPECTED_ACTIVATION.get(v) for v in EXPECTED
+    }
+    assert set(EXPECTED_ACTIVATION) == {v for v, r in BODY_NAMES.items() if not r.has_distribution}
 
 
 @pytest.mark.parametrize("value", list(EXPECTED))

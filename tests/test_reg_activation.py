@@ -24,9 +24,10 @@ def _act(output_distribution, reg_activation):
     return m._reg_activation
 
 
-def test_the_implemented_activations_are_softplus_alone():
-    """A literal, so adding an activation is a deliberate change here, not a side effect."""
-    assert IMPLEMENTED_REG_ACTIVATIONS == ("softplus",)
+def test_the_implemented_activations_are_softplus_and_identity():
+    """A literal, so adding an activation is a deliberate change here, not a side effect.
+    'identity' was added on 2026-12-29 for the body 'mse_identity_point' (#863)."""
+    assert IMPLEMENTED_REG_ACTIVATIONS == ("softplus", "identity")
 
 
 def test_default_standard_is_softplus():
@@ -43,6 +44,6 @@ def test_anything_else_is_refused_and_names_what_is_implemented(value):
     with pytest.raises(ValueError) as excinfo:
         _act("standard", value)
     assert str(excinfo.value) == (
-        f"reg_activation={value!r} is not implemented. Only ['softplus'] is implemented at "
-        "present (ADR-079 Rule 1, views-hydranet issue #632)."
+        f"reg_activation={value!r} is not implemented. Only ['softplus', 'identity'] is "
+        "implemented at present (ADR-079 Rule 1, views-hydranet issue #632)."
     )

@@ -1,4 +1,5 @@
 import logging
+import math
 from typing import NamedTuple
 
 import torch
@@ -24,6 +25,17 @@ def _family_activation(family):
         return p.permute(0, 3, 1, 2).contiguous()
 
     return _act
+
+
+def _identity(x):
+    """The head's raw output as it is: the activation of the body 'mse_identity_point' (#863)."""
+    return x
+
+
+#: What every regression head of an 'identity' body starts at: log(1.5), which is log1p of half
+#: a death, the starting mean of the negative binomial bodies. Without it the head would start
+#: near 0; the softplus body starts near softplus(0) = log(2).
+IDENTITY_HEAD_START = math.log(1.5)
 
 
 class ModelOutput(NamedTuple):
@@ -103,9 +115,9 @@ class HydraBNUNet06_LSTM4(nn.Module):
                 "standard" (one channel per target, default) or a distribution family
                 (nb, truncated_nb, mixture_nb, lognormal), which selects the ADR-067 family
                 activation and head parameter count.
-            reg_activation (str | None): the activation of a "standard" head. Only "softplus"
-                is implemented (ADR-079 Rule 1, issue #632); None means not stated and gives
-                softplus. Any other value is refused.
+            reg_activation (str | None): the activation of a "standard" head: "softplus"
+                (ADR-079 Rule 1, issue #632) or "identity", the raw output as it is (#863). None
+                means not stated and gives softplus. Any other value is refused.
             normalisation (str): what the 15 normalisation layers are (#863). "batch" (default):
                 `nn.BatchNorm2d`, the network exactly as before. "fixed" or "none":
                 `FixedNorm2d`, which computes with saved numbers in every mode; the two differ
@@ -149,6 +161,10 @@ class HydraBNUNet06_LSTM4(nn.Module):
         check_reg_activation("softplus" if reg_activation is None else reg_activation)
         if self._family is not None:
             self._reg_activation = _family_activation(self._family)
+        elif reg_activation == "identity":
+            # #863: no activation. The output can be negative, and its gradient does not vanish
+            # anywhere, so this head cannot die either.
+            self._reg_activation = _identity
         else:
             self._reg_activation = F.softplus
 
@@ -322,6 +338,11 @@ class HydraBNUNet06_LSTM4(nn.Module):
             for _c in _reg_convs:
                 with torch.no_grad():
                     _c.bias.copy_(_bias.to(_c.bias.dtype))
+        elif reg_activation == "identity":
+            # #863: a constant, so nothing is drawn and every other weight starts as before.
+            for _c in _reg_convs:
+                with torch.no_grad():
+                    _c.bias.fill_(IDENTITY_HEAD_START)
 
         # HEAD3 class
         self.upsample0_head3_class = nn.ConvTranspose2d(

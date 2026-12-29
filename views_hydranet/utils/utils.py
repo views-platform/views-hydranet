@@ -28,7 +28,8 @@ def choose_model(config: dict, device: torch.device) -> nn.Module:
     # channel and a saved model would fail obscurely or forecast wrong numbers (issue #628).
     from views_hydranet.body.vocabulary import body_name
 
-    distribution = body_name(config).distribution
+    named = body_name(config)
+    distribution = named.distribution
     # #863: a config or a saved record from before the setting existed states none, and means
     # batch normalisation.
     normalisation = config.get("normalisation", "batch")
@@ -40,9 +41,10 @@ def choose_model(config: dict, device: torch.device) -> nn.Module:
         output_distribution=distribution,
         n_static_channels=len(config.get("static_channels", [])),  # ADR-061 top-skip
         static_top_skip=config.get("static_top_skip", True),  # C-228: False=encoder-only
-        # Only softplus is implemented (ADR-079 Rule 1, #632): every body applies it. A saved ReLU
-        # model is refused before this, by the reload.
-        reg_activation=None,
+        # The body names the activation of a point head: softplus (ADR-079 Rule 1, #632), or
+        # none at all for 'mse_identity_point' (#863). None for a distribution, which brings its
+        # own. A saved ReLU model is refused before this, by the reload.
+        reg_activation=named.activation,
         normalisation=normalisation,
     ).to(device)
     if normalisation != "batch":
