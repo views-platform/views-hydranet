@@ -575,6 +575,62 @@ def test_the_sidecar_names_the_value_and_a_reloaded_model_gives_the_same_output(
     assert torch.equal(_body_output(reloaded, history), _body_output(model, history))
 
 
+def test_a_fixed_run_keeps_the_summary_of_its_measurement_with_the_model(tmp_path):
+    """What the fixed numbers were measured on, and how small and large they came out, is in the
+    record beside the weights, not only in a log that stays on the machine that trained."""
+    cfg = loop_config(normalisation="fixed", run_type="calibration")
+    handler = loop_handler(cfg)
+    train_model_artifact(SimpleNamespace(artifacts=tmp_path), cfg, CPU, handler)
+    (saved,) = sorted(tmp_path.glob("*.pt"))
+    record = json.loads(saved.with_suffix(".pt.config.json").read_text())
+    measured = record["normalisation_measurement"]
+
+    windows = cfg["total_lessons"] * cfg["windows_per_lesson"]  # 2: fewer than 30, so all
+    assert measured["windows"] == windows
+    assert measured["window_months"] == windows * (handler.shape[0] - 1)
+    assert measured["passes"] == 5
+    assert measured["floor"] == pytest.approx(1e-5**0.5)
+    assert sorted(measured["layers"]) == sorted(LAYERS)
+    weights = torch.load(saved, map_location="cpu", weights_only=True)
+    for name in LAYERS:
+        layer = measured["layers"][name]
+        assert set(layer) == {"smallest_spread", "largest_spread", "channels_at_floor"}
+        spread = weights[f"{name}.spread"]
+        assert layer["smallest_spread"] == pytest.approx(float(spread.min()), rel=1e-6)
+        assert layer["largest_spread"] == pytest.approx(float(spread.max()), rel=1e-6)
+        assert measured["floor"] < layer["smallest_spread"] < layer["largest_spread"]
+        assert layer["channels_at_floor"] == 0
+
+
+@pytest.mark.parametrize("normalisation", ["batch", "none"])
+def test_a_run_that_measures_nothing_writes_no_measurement(normalisation, tmp_path):
+    cfg = loop_config(normalisation=normalisation, run_type="calibration")
+    train_model_artifact(SimpleNamespace(artifacts=tmp_path), cfg, CPU, loop_handler(cfg))
+    (saved,) = sorted(tmp_path.glob("*.pt"))
+    assert "normalisation_measurement" not in json.loads(
+        saved.with_suffix(".pt.config.json").read_text()
+    )
+
+
+def test_a_channel_that_is_constant_on_the_measuring_windows_is_counted_at_the_floor():
+    """One output channel of the first convolution is made to give 0 everywhere. Its variance is
+    0, so its spread is the floor, sqrt(eps), and the record counts it: 1 channel, in the first
+    layer, and none anywhere else."""
+    cfg, made = _made("fixed", dropout_rate=0.0, total_lessons=6)
+    model = made[0]
+    with torch.no_grad():
+        model.enc_conv0.weight[3].zero_()
+    record = training_engine._measure_fixed_normalisation(
+        _context(cfg, made), _wide_handler(cfg), cfg
+    )
+    floor = training_engine.FIXED_NORMALISATION_EPS**0.5
+    at_floor = {name: layer["channels_at_floor"] for name, layer in record["layers"].items()}
+    assert at_floor == {name: (1 if name == "bn_enc_conv0" else 0) for name in LAYERS}
+    assert record["layers"]["bn_enc_conv0"]["smallest_spread"] == pytest.approx(floor, rel=1e-6)
+    assert float(model.bn_enc_conv0.spread[3]) == pytest.approx(floor, rel=1e-6)
+    assert record["layers"]["bn_enc_conv1"]["smallest_spread"] > 10 * floor
+
+
 def test_a_sidecar_from_before_the_setting_is_rebuilt_with_batch_normalisation():
     record = {k: v for k, v in loop_config().items() if k != "normalisation"}
     assert type(choose_model(record, CPU).bn_enc_conv0) is nn.BatchNorm2d

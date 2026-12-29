@@ -155,6 +155,11 @@ def train_model_artifact(
         # #863: what the 15 normalisation layers are; `choose_model` rebuilds them from this. A
         # record without the key was written before the setting existed and means 'batch'.
         config_snapshot["normalisation"] = config.get("normalisation", "batch")
+        # 'fixed' only: the windows and passes its numbers were measured on, and per layer the
+        # smallest and largest spread and the channels at the floor. Provenance only; reload
+        # does not consume it (the numbers themselves are in the weights file).
+        if summary.get("normalisation_measurement") is not None:
+            config_snapshot["normalisation_measurement"] = summary["normalisation_measurement"]
         # #817: whether the BatchNorm statistics saved in the model were recalibrated after
         # training (`status` done, off, failed, or not applicable for a network without batch
         # normalisation, #863). The loader refuses a model whose recalibration failed.

@@ -1800,8 +1800,13 @@ def _measure_fixed_normalisation(
     random generators, so their states are saved and restored: a run with 'fixed' then draws the
     same flips and dropout masks in training as a run with 'batch' or 'none' of the same seeds.
 
-    Returns a record of what was done. Raises if a layer was not reached or a number is not
-    finite.
+    Returns the record that is saved with the model (the sidecar's `normalisation_measurement`):
+    the number of windows, the window-months read (each window's months but its last, which is
+    only a target), the passes, the floor of the spread, and per layer the smallest and the
+    largest spread and how many channels are at the floor. A channel counts as at the floor when
+    its measured variance is below `FIXED_NORMALISATION_EPS`, so that the floor is the larger
+    part of its spread; a channel that is constant on the measuring windows is one. Raises if a
+    layer was not reached or a number is not finite.
     """
     model = ctx.model
     stages = model.NORMALISATION_STAGES if stages is None else stages
@@ -1832,13 +1837,15 @@ def _measure_fixed_normalisation(
     rng_cuda = torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
     rng_np = np.random.get_state()
     rng_py = random.getstate()
-    smallest_spread = math.inf
+    per_layer: dict[str, dict] = {}
+    window_months = 0
     try:
         with torch.no_grad():
             for stage in stages:
                 # Per layer: the count, the sum and the sum of squares of its input, per channel,
-                # in float64 (a window-month at a time; the inputs themselves are not kept).
-                sums = {name: [0, 0.0, 0.0] for name in stage}
+                # in float64 (a window-month at a time; the inputs themselves are not kept), and
+                # the number of forward passes read.
+                sums = {name: [0, 0.0, 0.0, 0] for name in stage}
 
                 def _read(name):
                     def hook(_module, inputs):
@@ -1847,6 +1854,7 @@ def _measure_fixed_normalisation(
                         acc[0] += x.numel() // x.shape[1]
                         acc[1] = acc[1] + x.sum(dim=(0, 2, 3))
                         acc[2] = acc[2] + (x * x).sum(dim=(0, 2, 3))
+                        acc[3] += 1
 
                     return hook
 
@@ -1865,7 +1873,7 @@ def _measure_fixed_normalisation(
                     for hook in hooks:
                         hook.remove()
                 for name in stage:
-                    count, total, total_sq = sums[name]
+                    count, total, total_sq, forwards = sums[name]
                     if count == 0:
                         err_msg = f"normalisation='fixed': no forward pass reached {name}."
                         logger.error(err_msg)
@@ -1883,7 +1891,12 @@ def _measure_fixed_normalisation(
                     layer = layers[name]
                     layer.mean.copy_(mean.to(layer.mean.dtype))
                     layer.spread.copy_(spread.to(layer.spread.dtype))
-                    smallest_spread = min(smallest_spread, float(layer.spread.min()))
+                    per_layer[name] = {
+                        "smallest_spread": float(layer.spread.min()),
+                        "largest_spread": float(layer.spread.max()),
+                        "channels_at_floor": int((variance < FIXED_NORMALISATION_EPS).sum()),
+                    }
+                    window_months = forwards
     finally:
         torch.set_rng_state(rng_torch)
         if rng_cuda is not None:
@@ -1891,15 +1904,18 @@ def _measure_fixed_normalisation(
         np.random.set_state(rng_np)
         random.setstate(rng_py)
     record = {
-        "layers": len(layers),
-        "passes": len(stages),
         "windows": len(windows),
-        "smallest_spread": smallest_spread,
+        "window_months": window_months,
+        "passes": len(stages),
+        "floor": math.sqrt(FIXED_NORMALISATION_EPS),
+        "layers": per_layer,
     }
     logger.info(
-        f"🔧 normalisation='fixed': measured the average and spread of {record['layers']} layers "
-        f"on {record['windows']} windows in {record['passes']} passes, with the untrained "
-        f"network. Smallest spread of any channel: {smallest_spread:.6g}."
+        f"🔧 normalisation='fixed': measured the average and spread of {len(per_layer)} layers "
+        f"on {record['windows']} windows ({window_months} window-months) in {record['passes']} "
+        "passes, with the untrained network. Smallest spread of any channel: "
+        f"{min(v['smallest_spread'] for v in per_layer.values()):.6g}; channels at the floor: "
+        f"{sum(v['channels_at_floor'] for v in per_layer.values())}."
     )
     return record
 
@@ -2032,8 +2048,9 @@ def training_loop(
 
     # #863 `normalisation='fixed'`: measure every layer's average and spread now, with the
     # untrained network, before anything else reads a loss from it. They are not touched again.
+    _fixed_measurement = None
     if _normalisation == "fixed":
-        _measure_fixed_normalisation(ctx, handler, config)
+        _fixed_measurement = _measure_fixed_normalisation(ctx, handler, config)
     # The numbers those layers compute with, as they stand before the first lesson ('none':
     # average 0 and spread 1). Compared at the end of training, bit for bit.
     _numbers_at_start = {
@@ -2589,4 +2606,7 @@ def training_loop(
         "learning_rate": optimizer.param_groups[0]["lr"],
         # #817: whether the BatchNorm recalibration ran, was off or failed; saved with the model.
         "bn_recalibration": bn_recalibration,
+        # #863: what `normalisation='fixed'` measured its numbers on and how they came out; None
+        # for any other normalisation. Saved with the model.
+        "normalisation_measurement": _fixed_measurement,
     }
