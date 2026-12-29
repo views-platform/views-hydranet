@@ -29,7 +29,10 @@ def choose_model(config: dict, device: torch.device) -> nn.Module:
     from views_hydranet.body.vocabulary import body_name
 
     distribution = body_name(config).distribution
-    return model_cls(
+    # #863: a config or a saved record from before the setting existed states none, and means
+    # batch normalisation.
+    normalisation = config.get("normalisation", "batch")
+    model = model_cls(
         config["input_channels"],
         config["total_hidden_channels"],
         config["output_channels"],
@@ -40,7 +43,26 @@ def choose_model(config: dict, device: torch.device) -> nn.Module:
         # Only softplus is implemented (ADR-079 Rule 1, #632): every body applies it. A saved ReLU
         # model is refused before this, by the reload.
         reg_activation=None,
+        normalisation=normalisation,
     ).to(device)
+    if normalisation != "batch":
+        # An architecture that adds batch normalisation layers of its own (DualStream) would
+        # still normalise those with the window's own statistics, under a setting that says no
+        # layer does.
+        left = [
+            name
+            for name, module in model.named_modules()
+            if isinstance(module, nn.modules.batchnorm._BatchNorm)
+        ]
+        if left:
+            err_msg = (
+                f"normalisation={normalisation!r} with model={config['model']!r}: the layers "
+                f"{left} are still batch normalisation. Only the 15 layers of the base network "
+                "are replaced (#863)."
+            )
+            logger.error(err_msg)
+            raise ValueError(err_msg)
+    return model
 
 
 # Loss registries: add new losses here, not in choose_loss().

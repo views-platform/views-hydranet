@@ -152,9 +152,12 @@ def train_model_artifact(
             # must ride in the manifest — else two runs with different K share a snapshot and
             # silently defeat reproducibility.
             config_snapshot["n_head_samples"] = config.get("n_head_samples", 1)
+        # #863: what the 15 normalisation layers are; `choose_model` rebuilds them from this. A
+        # record without the key was written before the setting existed and means 'batch'.
+        config_snapshot["normalisation"] = config.get("normalisation", "batch")
         # #817: whether the BatchNorm statistics saved in the model were recalibrated after
-        # training (`status` done, off or failed). The loader refuses a model whose
-        # recalibration failed.
+        # training (`status` done, off, failed, or not applicable for a network without batch
+        # normalisation, #863). The loader refuses a model whose recalibration failed.
         if summary.get("bn_recalibration") is not None:
             config_snapshot["bn_recalibration"] = summary["bn_recalibration"]
         artifact_path.with_suffix(".pt.config.json").write_text(

@@ -25,6 +25,7 @@ import torch
 import torch.nn as nn
 from tqdm import tqdm
 
+from views_hydranet.architectures.fixed_norm import FixedNorm2d
 from views_hydranet.body.bodies import Body, build_body
 from views_hydranet.body.vocabulary import body_name
 from views_hydranet.distributions import resolve_family
@@ -1709,6 +1710,148 @@ def _fixed_windows(handler: VolumeHandler, config: dict, k: int) -> list[VolumeH
     return windows
 
 
+#: How many windows `normalisation='fixed'` measures its averages and spreads on (#863).
+FIXED_NORMALISATION_WINDOWS = 30
+
+#: Added to the measured variance before the square root, so a channel that is constant on the
+#: untrained network cannot give a spread of 0 and a division by it. It is `nn.BatchNorm2d`'s own
+#: `eps`, used the same way there, so the smallest spread is sqrt(1e-5), about 0.0032.
+FIXED_NORMALISATION_EPS = 1e-5
+
+
+def _measure_fixed_normalisation(
+    ctx: "TrainingContext", handler: VolumeHandler, config: dict, stages=None
+) -> dict:
+    """`normalisation='fixed'` (#863): measure every layer's average and spread, once.
+
+    Called before the first lesson, so with the untrained network. Each `FixedNorm2d` gets, per
+    channel, the average and the spread of its own input over all cells and all months of
+    `FIXED_NORMALISATION_WINDOWS` training windows, pooled. The spread is the square root of the
+    variance around that one average (divided by the count, not the count minus one) plus
+    `FIXED_NORMALISATION_EPS`.
+
+    Layer by layer in forward order, each layer seeing the layers before it already fixed: a
+    pass over the windows reads the inputs of one group of layers and then sets their numbers,
+    and the next pass reads the next group. The groups are the model's `NORMALISATION_STAGES`
+    (five passes): layers of one group do not feed each other, so a group's pass reads the same
+    inputs as one pass per layer would (bit for bit with dropout off; with dropout on, every
+    pass draws its own masks either way). ``stages`` replaces the grouping; a test passes one
+    layer per group and compares.
+
+    The windows are those of `_fixed_windows`: drawn by a sampler and a planner of their own, at
+    lessons spread evenly from the first to the last, so training's own draws are untouched and
+    the set covers the busiest windows and the quietest. The first lessons alone would be the
+    busiest windows only.
+
+    The forward conditions are those of the recalibration after training (`_recalibrate_bn`): the
+    real `train()` under no_grad, training augmentations off, dropout on. Dropout draws from the
+    random generators, so their states are saved and restored: a run with 'fixed' then draws the
+    same flips and dropout masks in training as a run with 'batch' or 'none' of the same seeds.
+
+    Returns a record of what was done. Raises if a layer was not reached or a number is not
+    finite.
+    """
+    model = ctx.model
+    stages = model.NORMALISATION_STAGES if stages is None else stages
+    layers = {name: m for name, m in model.named_modules() if isinstance(m, FixedNorm2d)}
+    staged = [name for stage in stages for name in stage]
+    if sorted(staged) != sorted(layers):
+        err_msg = (
+            "normalisation='fixed': the layers to measure are not the model's FixedNorm2d "
+            f"layers. To measure: {sorted(staged)}; in the model: {sorted(layers)}."
+        )
+        logger.error(err_msg)
+        raise RuntimeError(err_msg)
+    windows = _fixed_windows(handler, config, FIXED_NORMALISATION_WINDOWS)
+    quiet_ctx = TrainingContext(
+        model=model,
+        optimizer=ctx.optimizer,
+        scheduler=ctx.scheduler,
+        criterion_reg=ctx.criterion_reg,
+        criterion_class=ctx.criterion_class,
+        multitaskloss_instance=ctx.multitaskloss_instance,
+        config=config,
+        device=ctx.device,
+        viz=None,
+        forensics=None,
+        loss_scale=None,
+    )
+    rng_torch = torch.get_rng_state()
+    rng_cuda = torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
+    rng_np = np.random.get_state()
+    rng_py = random.getstate()
+    smallest_spread = math.inf
+    try:
+        with torch.no_grad():
+            for stage in stages:
+                # Per layer: the count, the sum and the sum of squares of its input, per channel,
+                # in float64 (a window-month at a time; the inputs themselves are not kept).
+                sums = {name: [0, 0.0, 0.0] for name in stage}
+
+                def _read(name):
+                    def hook(_module, inputs):
+                        x = inputs[0].detach().double()
+                        acc = sums[name]
+                        acc[0] += x.numel() // x.shape[1]
+                        acc[1] = acc[1] + x.sum(dim=(0, 2, 3))
+                        acc[2] = acc[2] + (x * x).sum(dim=(0, 2, 3))
+
+                    return hook
+
+                hooks = [layers[name].register_forward_pre_hook(_read(name)) for name in stage]
+                try:
+                    for window in windows:
+                        train(
+                            quiet_ctx,
+                            window,
+                            None,
+                            stage_label="",
+                            training_augmentation=False,
+                            log_steps=False,
+                        )
+                finally:
+                    for hook in hooks:
+                        hook.remove()
+                for name in stage:
+                    count, total, total_sq = sums[name]
+                    if count == 0:
+                        err_msg = f"normalisation='fixed': no forward pass reached {name}."
+                        logger.error(err_msg)
+                        raise RuntimeError(err_msg)
+                    mean = total / count
+                    variance = total_sq / count - mean * mean
+                    spread = torch.sqrt(variance + FIXED_NORMALISATION_EPS)
+                    if not bool(torch.isfinite(mean).all() and torch.isfinite(spread).all()):
+                        err_msg = (
+                            f"normalisation='fixed': the measured average or spread of {name} is "
+                            "not finite. Nothing is bounded or replaced."
+                        )
+                        logger.error(err_msg)
+                        raise RuntimeError(err_msg)
+                    layer = layers[name]
+                    layer.mean.copy_(mean.to(layer.mean.dtype))
+                    layer.spread.copy_(spread.to(layer.spread.dtype))
+                    smallest_spread = min(smallest_spread, float(layer.spread.min()))
+    finally:
+        torch.set_rng_state(rng_torch)
+        if rng_cuda is not None:
+            torch.cuda.set_rng_state_all(rng_cuda)
+        np.random.set_state(rng_np)
+        random.setstate(rng_py)
+    record = {
+        "layers": len(layers),
+        "passes": len(stages),
+        "windows": len(windows),
+        "smallest_spread": smallest_spread,
+    }
+    logger.info(
+        f"🔧 normalisation='fixed': measured the average and spread of {record['layers']} layers "
+        f"on {record['windows']} windows in {record['passes']} passes, with the untrained "
+        f"network. Smallest spread of any channel: {smallest_spread:.6g}."
+    )
+    return record
+
+
 def _shared_parameters(model: nn.Module) -> list[tuple[str, nn.Parameter]]:
     """The weights every task's loss reaches: all but the private `*_reg` / `*_class` decoders.
 
@@ -1812,6 +1955,16 @@ def training_loop(
     # re-accumulate BN stats on the real scaled windows. config.bn_recal_from=None (default) ⇒
     # normal training, byte-unchanged.
     _bn_recal = config.get("bn_recal_from")
+    # #863: what the model's 15 normalisation layers are. Read from the model: it is what the
+    # forward passes use. A model built by hand without the attribute is the network as before.
+    _normalisation = getattr(model, "normalisation", "batch")
+    if _bn_recal and _normalisation != "batch":
+        err_msg = (
+            f"bn_recal_from={_bn_recal!r} recomputes batch normalisation statistics, but the "
+            f"model was built with normalisation={_normalisation!r} and has none (#863)."
+        )
+        logger.error(err_msg)
+        raise ValueError(err_msg)
     if _bn_recal:
         model.load_state_dict(torch.load(_bn_recal, map_location=device, weights_only=True))
         _reset_bn_stats(model)
@@ -1824,6 +1977,18 @@ def training_loop(
     # 2. The Planner (Strategic)
     planner = CurriculumLearner(config, handler)
     log_curriculum_report(planner.subjects, planner.subject_maxima, config)
+
+    # #863 `normalisation='fixed'`: measure every layer's average and spread now, with the
+    # untrained network, before anything else reads a loss from it. They are not touched again.
+    if _normalisation == "fixed":
+        _measure_fixed_normalisation(ctx, handler, config)
+    # The numbers those layers compute with, as they stand before the first lesson ('none':
+    # average 0 and spread 1). Compared at the end of training, bit for bit.
+    _numbers_at_start = {
+        name: (m.mean.clone(), m.spread.clone())
+        for name, m in model.named_modules()
+        if isinstance(m, FixedNorm2d)
+    }
 
     # #729: freeze one divisor per task from dry lessons, before the first weight update. Not on a
     # `bn_recal_from` pass, which trains nothing.
@@ -2260,7 +2425,48 @@ def training_loop(
     # not running. The second is far worse, so the default stays, and
     # `test_the_code_default_matches_the_schema_default` pins the two equal so they cannot drift.
     bn_recalibration: dict | None = None  # None only for a bn_recal_from run
-    if config.get("bn_recalibrate", True) and not _bn_recal:
+    if _normalisation != "batch":
+        # #863: nothing to recalibrate, whatever `bn_recalibrate` says. The pass would also leave
+        # the model in eval mode; this leaves it as training left it, as `bn_recalibrate: False`
+        # does.
+        # The record below says the numbers were not changed, so that is checked here, on this
+        # run: every `model.train()` and every forward pass lies between the two readings.
+        _layers = dict(model.named_modules())
+        _changed = [
+            name
+            for name, (mean, spread) in _numbers_at_start.items()
+            if not (
+                torch.equal(_layers[name].mean, mean) and torch.equal(_layers[name].spread, spread)
+            )
+        ]
+        if _changed:
+            err_msg = (
+                f"normalisation={_normalisation!r}: the saved average or spread of "
+                f"{len(_changed)} layer(s) changed during training: {_changed[:6]}"
+                f"{' …' if len(_changed) > 6 else ''}. They must stay as they were before the "
+                "first lesson; this run is not the arm its config names (#863)."
+            )
+            logger.error(err_msg)
+            raise RuntimeError(err_msg)
+        bn_recalibration = {
+            "status": "not applicable",
+            "reason": (
+                f"normalisation={_normalisation!r}: the network has no batch normalisation, so "
+                "there are no batch statistics to recompute after training. "
+                + (
+                    "The average and spread of every layer were measured once, before the first "
+                    "lesson."
+                    if _normalisation == "fixed"
+                    else "Every layer has average 0 and spread 1: a learned scale and shift only."
+                )
+                + (
+                    " Compared at the end of training: the numbers of all "
+                    f"{len(_numbers_at_start)} layers are bit for bit what they were before the "
+                    "first lesson."
+                )
+            ),
+        }
+    elif config.get("bn_recalibrate", True) and not _bn_recal:
         _bn_snapshot = {
             k: v.clone()
             for k, v in model.state_dict().items()

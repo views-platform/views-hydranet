@@ -102,6 +102,26 @@ def check_reg_activation(name: object) -> None:
     raise ValueError(err_msg)
 
 
+#: What the 15 normalisation layers of the network are (experiment, views-hydranet issue #863).
+#: 'batch': `nn.BatchNorm2d`, as always. 'fixed': an average and a spread per channel, measured
+#: once before the first lesson with the untrained network, never taken from the window that is
+#: being trained on. 'none': average 0 and spread 1, so only a learned scale and shift remain.
+NORMALISATIONS: tuple[str, ...] = ("batch", "fixed", "none")
+
+
+def check_normalisation(value: object) -> None:
+    """Raise ``ValueError`` unless ``value`` is a declared normalisation.
+
+    The one check, used by the config schema and by the model (every model build, including the
+    reload of a saved model). Torch-free.
+    """
+    if value in NORMALISATIONS:
+        return
+    err_msg = f"normalisation={value!r} is not valid. Expected one of: {list(NORMALISATIONS)}."
+    logger.error(err_msg)
+    raise ValueError(err_msg)
+
+
 # The values `rollout_feedback` accepts once resolved (None, the default, resolves to one of them
 # at forecast time). 'teacher_forced' fed the real month instead of the forecast; it was removed on
 # 2026-11-20 (issue #634), when the owner decided there will be no more teacher forcing. Kept
@@ -568,6 +588,10 @@ class HydraNetConfig(BaseModel):
     # How many windows the recalibration reads; unset = 10 x windows_per_lesson. Read by
     # `_recalibrate_bn` and until #817 accepted only through extra="allow".
     bn_recal_windows: int | None = Field(default=None, ge=1)
+    # Experiment (#863): what the 15 normalisation layers are; see `NORMALISATIONS`. 'batch'
+    # (default) builds the network exactly as before. With 'fixed' and 'none' the network has no
+    # batch normalisation, so the recalibration above has nothing to do and does not run.
+    normalisation: str = Field(default="batch")
     # #377 (2026-09-16): a fresh install resolved a torch whose CUDA build the driver could not
     # run, torch fell back to CPU, and a roster model trained for 6 h 46 m under a banner that
     # blamed the hardware. Default False keeps every existing config byte-identical (the banner
@@ -945,6 +969,12 @@ class HydraNetConfig(BaseModel):
     @classmethod
     def validate_body(cls, v: str) -> str:
         check_body(v)
+        return v
+
+    @field_validator("normalisation")
+    @classmethod
+    def validate_normalisation(cls, v: str) -> str:
+        check_normalisation(v)
         return v
 
     @field_validator("forecast_composition")
