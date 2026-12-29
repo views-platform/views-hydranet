@@ -1,197 +1,192 @@
-# Fixed averages in HydraNet's batch normalisation: the experiment plan
+# Is HydraNet's batch normalisation suboptimal or destructive? The battery
 
-Written 29 December 2026, before any code and before any pod. Nothing here is approved yet.
-The pre-registration (hypotheses, predictions, what would refute them) is `PREREGISTRATION.md`
-in this folder. This file says what is built and run, in which order, and what it costs.
+Revision 2, 29 December 2026. Revision 1 (one experiment, two new arms) was reviewed by two
+independent reviewers, who both said "change first"; section 8 lists what changed. Nothing here is
+approved. No code is written and no pod is asked for.
 
-Every claim is marked **Checked** (checked in this session on the thing itself), **Read** (taken
-from a file or an earlier session, with the source) or **Estimated**.
+The pre-registration (what is claimed, predicted and what refutes it) is `PREREGISTRATION.md`.
+
+Marks: **Checked** (in this session, on the thing itself), **Read** (from a file or an earlier
+session, source given), **Estimated**.
 
 ## 1. The question
 
-Does HydraNet give the right size in its largest cells at forecast month 1 when its batch
-normalisations stop using the statistics of the window at hand during training?
+The owner, 29 December: "The prime question right now is: is the batch normalisation implemented
+in a suboptimal or directly destructive way?" and: the battery must answer that, without the
+answer being hidden behind the other faults we have found.
 
-"The largest cells" are cells with 100 or more recorded deaths in the last known month.
-"Forecast month 1" is the first forecast month, where no draw has been fed back yet.
+Everything is read at forecast month 1, where no draw has been fed back.
 
-## 2. What we know
+## 2. What exactly is under suspicion
 
-### 2.1 The problem
-
-**Read** (`reports/2026-12-25_fao_too_low/LOG_LINK.md` section 2, and `predictions_today_A.txt`,
-`predictions_today_B.txt` there; re-read today). Today's model (copper_kettle configuration, NB
-body, package 0.3.1), forecast month 1, state-based violence, cells with 100 or more deaths last
-month: the body's mean summed is 10.1% of the recorded deaths in run A and 5.1% in run B. In the
-class of 1,000 or more deaths it is 1.9% in run B (20 cells).
-
-### 2.2 The two lab conditions
-
-**Checked** in the lab on 27 to 29 December (local repository `unet-lab`, file `RESULTS.md`; the
-lab is HydraNet's U-Net alone, with no LSTM, no gate and no forecast: it gives a month back from
-that same month). A squared-error network is right in size on every seed run only when both hold:
-
-1. **No statistics of the batch at hand in training.** With batch normalisation, counts in and
-   counts out gives 4% of the recorded deaths in the largest class; with averages measured once
-   before training ("fixed averages"), or with no normalisation, 96% to 105% (six runs, two
-   seeds).
-2. **Input and loss on the same scale.** Logarithm in and counts out gives 15% and 21% in the
-   largest class; logarithm in and logarithm out gives 77% to 115% (five seeds).
-
-With the NB body (logarithm in, mean through a softplus) fixed averages alone gave 26% and 5% in
-the two largest classes, against 8% and 1% with batch normalisation (one seed each).
-
-### 2.3 Condition 2 on the real HydraNet
-
-**Read** (`predictions_logE_A.txt`; views-models#842). HydraNet reads log(1 + deaths) and gives its
-NB mean through a softplus, so it is a mixed-scale set-up. The run of 25 and 26 December changed
-one line: mean = exp(raw) (body `nll_exp_nb`). Run A, month 1, state-based, cells with 100 or more
-deaths last month: 56.6% of recorded (90% interval 36.8 to 115.9), against 10.1% today. Class
-100-999: 71.1% against 13.5%.
-
-**Checked** today in the pod logs: run B of that body trained, and its forecast stopped at the
-first start month, forecast month 17, on the size limit of ADR-082 (a draw of 36 million). It
-left no record. Its trained model file is saved.
-
-### 2.4 Condition 1 on the real HydraNet
-
-**Checked** today in HydraNet's code (`train/training_engine.py`): training feeds one window of
-32 by 32 cells and one month per call of the network. So each batch normalisation takes its
-average and spread over 1,024 cells of one month. The four LSTM layers come before the first batch
-normalisation. Forecasting uses saved averages.
-
-**Checked** today on saved, trained models, without training anything (`unet-lab`,
-`probes/hydranet_bn/`, results in its `RESULTS.md`). 30 windows, months 121 to 456, fed month by
-month with the memory carried. The whole history of a window is made ten times larger, and the
-body's mean is compared with the unchanged run. State-based violence, median factor:
-
-| the cell's deaths in the input month | batch's own statistics (as in training) | saved averages (as in forecasting) |
+| | suspicion | what we have |
 |---|---|---|
-| 1-9 | 2.42 | 3.33 |
-| 10-99 | 1.37 | 1.99 |
-| 100-999 | 1.05 | 1.63 |
-| 1,000+ (273 cell-months) | 0.99 | 1.52 |
+| S1 | In training, each batch normalisation uses the average and spread of one window in one month (1,024 cells). A factor common to the window never reaches the body. | **Checked** on five saved models: a window ten times larger gets the same mean in its cells with 100 or more deaths (factor 0.96 to 1.06 in the three softplus models). Twice larger: the same picture. **Checked** on one model: the size of a single cell is passed on equally under both kinds of statistics (1.12 and 1.14). |
+| S2 | Training uses the window's own statistics, forecasting uses saved averages. So the model forecasts with a behaviour it was not trained with. | **Checked**: in cells with 1,000 or more deaths the body's mean is 0.78 of the forecasting value when the training statistics are used. In the two models with the exponential mean, a window ten times larger gets 12 to 24 times the mean in forecasting and 1.2 to 2 times with the training statistics. One of those two models is the one whose forecast exploded. |
+| S3 | Statistics of 1,024 cells, most of them empty, are noisy. That noise goes into every training step. | **Checked**: in the first layer the window's spread is 0.52 to 1.31 of the saved one (10th to 90th percentile). |
+| S4 | A fault in the code that handles the saved averages (which passes update them, the recomputation after training). | Not examined. The code's own notes record earlier faults of this kind (C-184, C-328). |
 
-The model is the copper_kettle calibration model of 23 December (NB body with softplus, 300
-lessons; the configuration of arm N). The same test is running on the four saved models of arms N
-and E (both periods); its numbers are added here when they are in.
+All of this was measured on models that were trained the old way. Such a measurement shows what
+those weights do. It cannot show what a HydraNet would learn with another normalisation. Only
+training shows that, and that is what the battery does.
 
-Under the statistics the model trains with, a war ten times as large gets the same mean in its
-cells with 100 or more deaths. Under the saved averages the same weights give more. In small cells
-the answer is there under both.
+Sources: `unet-lab/RESULTS.md` (sections of 29 December), `unet-lab/probes/hydranet_bn/`.
 
-What this measurement does not show: that a HydraNet trained with fixed averages gives the right
-size. It shows what trained weights do under the two statistics, not what would be learned.
+## 3. The known faults that could hide the answer, and what stops each one
 
-## 3. The experiment
+| | known fault | how it would hide the answer | what the battery does |
+|---|---|---|---|
+| M1 | HydraNet reads logarithms and gives the NB mean on the count scale. The mean then follows the logarithm of last month's deaths. (**Read**, `LOG_LINK.md`; lab conclusion 2.) | The body stays too low whatever the normalisation. "No effect" would be read as "batch normalisation is fine". | Step 1 uses a body with input and loss on the same scale: logarithm in, squared error on the logarithm. |
+| M2 | A softplus on a log-scale output. In the lab that set-up died as soon as batch normalisation was taken out. HydraNet's only squared-error body has it (**Checked**: `mse_softplus_point`). | The network dies without batch normalisation, and that is read as "removing it is harmful". | Step 1 adds a body with no activation on the output. The existing body with the softplus runs once beside it, to show the trap in HydraNet itself. |
+| M3 | The NB's shape goes very small in large cells; the loss then barely pulls on the mean. (**Read**, lab, 27 December.) | The mean stays low although the size is visible. | No NB in step 1. Step 2 has the NB and reads the shape. |
+| M4 | Draws are fed back for 36 months. Forecasts can explode and stop on the size limit. | A stopped forecast leaves no numbers. Later months mix the body with the feedback. | Forecast month 1 only, read from the trained model by a reader. No 36-month forecast. |
+| M5 | The gate and the rule that combines it with the body. | A cell set to 0 by the gate looks like a body that is too low. | The body's own output is read, before the gate. The gate is reported beside it. |
+| M6 | Runs with different seeds differ, and batch normalisation has made HydraNet's seeds disagree before. | A difference between two arms could be the seed. | Two seeds for every arm of step 1. The movement between seeds is measured, not guessed. |
+| M7 | The December runs are on older code and other pods. | A difference could be the code or the pod. | Every arm of a step is new, from one commit, started in one batch. The December runs are shown beside, as information. |
+| M8 | A network that trains badly under a new normalisation. | It would be read as "no effect" or "harmful", when it only did not train. | A 40-lesson rehearsal of every arm first. Written signs of a run that did not train (pre-registration, section 6). The loss of every arm logged and compared lesson by lesson. |
+| M9 | Percent of recorded deaths is the wrong reading for a squared error on the logarithm: its best possible answer is below 100% by construction. | A perfect model would look too low. | Step 1 is read on the log scale: the average of (estimate minus outcome) per size class, which is 0 for a perfect model. Two yardsticks are computed from the record. |
+| M10 | "Fixed averages" is one way to remove the window's statistics. | If that one way fails, nothing is learned about batch normalisation. | Two ways run side by side: fixed averages, and no normalisation (a learned scale and shift per channel). |
+| M11 | The training code switches the network to training mode on every window. | A "fixed" setting made by switching the layers' mode would be undone without notice, and the run would train with the window's statistics after all. | The new layer always computes with the saved numbers, whatever the mode. A test proves it, and every run logs a check at its end. |
+| M12 | The reader of forecast month 1 is new code. | Every number wrong in the same way. | The reader must reproduce three existing records closely, and all arms are read by the reader, never one by a record and one by the reader. |
+| M13 | Weight decay acts differently once the normalisation is gone. | An effect could come from that and not from the size becoming visible. | Not separated. Said beside every result. Same in all arms. |
 
-A two-by-two table on the real HydraNet. Two cells exist. Two are new.
+## 4. The battery
 
-| | batch's own statistics (today) | fixed averages (new) |
+### Step 0. Free, on the laptop, before any pod
+
+- **0a. An audit of the code that handles batch normalisation (S4).** Which passes change the
+  saved averages, what the recomputation after training does, and whether forecasting on the whole
+  map uses them as training's windows did. Read-only. An independent agent does it with a clean
+  context.
+- **0b. The lab made to look like HydraNet's training.** One window and one month per batch
+  (today the lab uses one window over all months), and the task "give next month" (today: the same
+  month). Logarithm in, squared error on the logarithm, no softplus. With batch normalisation and
+  without. This is the simulation that the project's rules ask for before a design decision.
+
+**Step 0 informs the predictions. It does not decide whether step 1 runs.** A lab without an LSTM
+cannot say what HydraNet learns.
+
+### Step 1. The clean test bed, in the real HydraNet (pods)
+
+One body in which nothing else is known to hide the size: logarithm in, squared error on the
+logarithm, no activation on the output (new body, working name `mse_identity_point`).
+
+| arm | normalisation | seeds |
 |---|---|---|
-| mean = softplus(raw) (today) | **N**: exists, 24 December (views-models#840) | **NF**: new |
-| mean = exp(raw) | **E**: exists, 25 December (views-models#842) | **EF**: new |
+| B | batch normalisation as today | 42, 43 |
+| F | fixed averages (measured once before training, never from the window) | 42, 43 |
+| X | none (a learned scale and shift per channel) | 42, 43 |
+| T | batch normalisation as today, with HydraNet's existing body `mse_softplus_point` | 42 |
+| Tx | no normalisation, with `mse_softplus_point` | 42 |
 
-Each arm has two periods, as #840 and #842 had: run A (trained on months 121 to 456, start months
-456 to 468) and run B (trained on 121 to 504, start months 504 to 516). So there are four new
-training runs: NF-A, NF-B, EF-A, EF-B.
+Arms B, F and X answer the question. Arms T and Tx show whether trap M2 is real in HydraNet: the
+lab says Tx dies.
 
-Each new run differs from its existing partner in one thing: how the batch normalisations get
-their averages. Everything else is that partner's: copper_kettle's configuration, 300 lessons,
-seed 42, the same two data files (checked by sha256, no new download), the same package versions.
+All arms: copper_kettle's configuration except `body` and the normalisation; 300 lessons; trained
+on months 121 to 504 (the period of run B, which has the large cells: 223 cell-start-months with
+100 or more state-based deaths in 67 cells, 20 cells with 1,000 or more; **Read**,
+`predictions_today_B.txt`); the data file of views-models#840 checked by sha256. Training only.
+Then the reader for the 13 start months 504 to 516.
 
-### 3.1 What "fixed averages" is
+Eight training runs.
 
-- Before the first lesson, the averages and spreads of every batch normalisation are measured with
-  the untrained network on 30 windows, by the routine that today recomputes them after training.
-- During training every batch normalisation uses these saved numbers. Its own scale and shift are
-  still learned.
-- After training nothing is recomputed. Forecasting uses the same numbers as training.
+### Step 2. The NB bodies (pods), after step 1 is read
 
-A batch normalisation with fixed averages is a learnable scale and shift per channel with a
-particular starting value. The lab ran both forms ("fixed" and "none") and both worked there.
+The bodies that HydraNet delivers with. Here faults M1 and M3 are present on purpose: the step
+shows whether they hide what step 1 found.
 
-All 15 batch normalisations change together, the gate's too. That is one switch.
+| arm | body | normalisation |
+|---|---|---|
+| N | NB, mean = softplus(raw) (today's model) | batch |
+| NF | the same | the form that did best in step 1 |
+| E | NB, mean = exp(raw) | batch |
+| EF | the same | the form that did best in step 1 |
 
-### 3.2 The code
+Seed 42, the same period and data as step 1, all four new from one commit. Four training runs.
+A second seed is the owner's choice after the first is read.
 
-One new option in HydraNet's configuration, `bn_statistics`, with the values `batch` (default,
-today's behaviour) and `fixed`. On a branch from tag v0.3.1 plus the commit of the exp body
-(783feaa), installed on the pod from the commit, as #842 did. No release.
+**Step 2 runs whatever step 1 shows**, unless the owner says otherwise. If no form does better
+than batch normalisation in step 1, step 2 uses fixed averages.
 
-Tests, written first and shown to fail:
-1. With `fixed`, a window gives the same body output in training mode and in forecasting mode
-   (dropout off).
-2. With `fixed`, the saved averages are the same before and after a lesson.
-3. With `fixed`, the recomputation after training does not run, and the model's settings file says
-   `fixed`.
-4. With `batch`, a short training run gives the same weights, bit for bit, as the code before
-   the change.
-5. With `fixed`, the whole history of a window times ten changes the body's mean in training mode
-   (the known-answer form of section 2.4).
+## 5. What every outcome of step 1 says
 
-Then a code review at low or medium and an independent audit of the new tests.
+"Right" and "too low" are defined on the log scale in the pre-registration (section 5). For the
+classes of 100 to 999 and of 1,000 or more deaths last month, state-based violence:
 
-### 3.3 Reading forecast month 1 without the 36-month forecast
+| B (today) | F and X | what it says about batch normalisation |
+|---|---|---|
+| too low | right | As implemented it hides the size. It is destructive for the size. |
+| right | right | It is not what hides the size. The fault is in the NB bodies (M1, M3). Step 2 shows whether it adds to it. |
+| too low | too low | Something else in HydraNet hides the size even with a clean body: the LSTM, the windows, the weight decay or the balance between the body's and the gate's loss. That is the next thing to open. |
+| right | too low, or not trained | It helps. Removing it harms, or the replacement did not train (the signs of M8 say which). |
+| F and X disagree | | The way of replacing it matters. Said with both numbers. |
+| the two seeds of an arm disagree | | Reported as "moves with the seed", with a third seed offered. |
 
-The question is about forecast month 1. The 36-month forecast is not needed for it, costs 2 hours
-per run, and can stop on the size limit and leave no record (run B of arm E did).
+Beside it, for S2: the gap between training statistics and saved averages on the new models of arm
+B (the ten-times test and the ratio of the two means). In arms F and X that gap is zero by
+construction.
 
-So a small reader is built: for each start month it feeds the recorded history through the trained
-network as the forecast does (saved averages, the forecast's dropout passes) and saves the body's
-mean, shape and the gate for forecast month 1, in the format of the existing recorder. The existing
-scoring script (`reports/2026-12-25_fao_too_low/score_predictions.py`) then reads all arms.
+No outcome leaves the question where it is now.
 
-**The reader is not used until it reproduces the three records we have**: arm N run A, arm N run
-B and arm E run A. The tolerance is fixed in the pre-registration. If it cannot reproduce them, the
-fallback is the full evaluation as in #842, with its cost and its risk of a stop.
+## 6. Code
 
-The reader also gives arm E run B its first month-1 numbers, from the saved model.
+On a branch from tag v0.3.1 plus the commit of the exp body. No release. Tests first.
 
-### 3.4 What is read
+1. **The normalisation setting** `normalisation`: `batch` (default, today), `fixed`, `none`. A
+   layer that computes with saved numbers whatever the mode (M11). Tests: same output in training
+   and forecasting mode; saved numbers unchanged by a lesson; no recomputation after training;
+   the settings file of the model names the value; with `batch`, a short training run gives the
+   same weights as the code before the change; with `fixed` and `none`, a window ten times larger
+   changes the body's output in training mode.
+2. **The body** `mse_identity_point`: squared error on log(1 + deaths), output used as it is.
+   Tests: far below zero it still has a gradient; it starts at log(1.5), as the lab's.
+3. **The reader** of forecast month 1 (M12). A script, not package code.
+4. **A log line per lesson** with the loss of each violence type, and per run the distance between
+   each layer's live statistics and its saved ones (M8).
 
-Fixed in `PREREGISTRATION.md`. In short: the body's mean in % of recorded deaths at forecast month
-1, per violence type, per period, per size class of last month's deaths, with every start month
-shown beside the pooled number; the slope of the mean on last month's deaths; the shape; the gate;
-and the ten-times test of section 2.4 on the new models.
+Review at low or medium and an independent audit of the new tests, as always.
 
-Not read: forecast months 2 to 36, and whether the forecast is usable. That is a later question
-and depends on the feedback of draws (`reports/2026-12-25_fao_too_low/PULL_BACK.md`).
+## 7. Cost and order
 
-## 4. Order of work
+**Checked** (pod logs of views-models#842): 300 lessons take 3 hours 35 minutes. **Read**
+(views-models#842): $0.75 per pod hour.
 
-1. The owner reads this plan and the pre-registration, with the two reviews. Nothing below starts
-   before his yes.
-2. Issues: one in views-hydranet for the option, one in views-models asking for the four runs
-   (as #842), with the price confirmed first.
-3. The option and its tests, on a branch, with the review gate.
-4. The reader, checked against the three records. On the laptop if it fits (one forward pass over
-   the grid per month, no draws), else on a pod.
-5. The four runs: training only, then the reader on the pod before it is shut down.
-6. The reading, against the pre-registration. One report, every prediction marked right or wrong.
+| | runs | pod hours (Estimated) | cost (Estimated) |
+|---|---|---|---|
+| rehearsals, 40 lessons, every arm of step 1 | 5 short | 4 | $3 |
+| step 1 | 8 | 32 | $24 |
+| step 2 | 4 | 16 | $12 |
+| the reader on the pods | | 2 | $2 |
+| **all** | | **54** | **$41** |
 
-## 5. Cost
+The earlier estimate of $21 to $25 was for revision 1. The battery costs more because every arm
+is new (M7) and step 1 has two seeds (M6).
 
-**Checked** in the pod logs of #842: training 300 lessons took 3 hours 35 minutes; the 36-month
-evaluation took 2 hours 4 minutes more.
+Order: the owner's yes to the design; step 0; the code with its tests; the reader checked on the
+three December records; rehearsals; step 1; its reading; step 2; its reading. A pod starts only
+with the owner's yes for that step and its price, confirmed by the models session.
 
-**Read** (views-models#842, a comment of 25 December): $0.75 per pod hour.
+## 8. What changed after the two reviews of revision 1
 
-**Estimated**: four training runs of 3.6 hours with 20 minutes of set-up each: about 16 pod hours,
-about $12. With margin $15. The reader's pod time is not known until it is built; I expect minutes
-per run. The 36-month evaluation is not part of this and would add about $1.60 per run.
+- The two planned measurements that speak for a small effect are now in section 2, beside the
+  one that speaks for a large one.
+- The claim "both conditions are needed together" is gone. The record of 26 December already
+  contradicted it.
+- No December run is used as a partner (M7). Two seeds in step 1 (M6).
+- Rehearsals and written signs of a run that did not train (M8).
+- Every hypothesis has a "supported if" and a "refuted if" with nothing between them.
+- The reader is checked more tightly, and reads every arm (M12).
+- The wrong statement about scheduled sampling is removed (it is switched off in this
+  configuration; **Checked**).
+- The check that could not fail (the ten-times test with a border of 1.2) is now reported only.
+- New: the clean test bed (step 1), because revision 1 tested batch normalisation only through
+  the NB bodies, where M1 and M3 could hide it.
 
-## 6. What needs the owner's yes
+## 9. Harm conditions (checked at the end)
 
-- The design: the two new arms, both periods, the reading at forecast month 1 only.
-- The session-made choices listed in `PREREGISTRATION.md` section 3.
-- The pods and their price, once the models session has confirmed it.
-- Any merge.
-
-## 7. Harm conditions (checked at the end)
-
-- A number is reported pooled over violence types, or over forecast months.
-- The reader is used although it did not reproduce the three records.
-- A new run differs from its partner in more than the one option.
-- A run that stops or gives a value that is not a number is restarted with changed settings.
-- A pod starts without the owner's yes for it.
+- A number pooled over violence types, or over forecast months.
+- Arms of one step that differ in more than the stated setting.
+- A run that stops, dies or gives a value that is not a number is restarted with changed settings.
+- A cheap test on trained weights is used to cancel a step.
+- The reader used without having passed its check.
+- A pod started without the owner's yes for it.
