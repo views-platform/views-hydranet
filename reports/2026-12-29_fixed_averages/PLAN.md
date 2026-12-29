@@ -169,6 +169,14 @@ On a branch from tag v0.3.1 plus the commit of the exp body. No release. Tests f
 
 Review at low or medium and an independent audit of the new tests, as always.
 
+**State on 29 December, evening:** items 1, 2 and the lesson log of item 4 are written on branch
+`experiment/normalisation-battery` (three commits on top of 783feaa; issue #863), with tests
+first. With `batch` a two-lesson run gives the same weights, bit for bit, as the code before the
+change (**Read** from the helper that built it). The independent review and the audit of the
+tests are running. Not built yet: the reader, and the per-run distance between live and saved
+statistics. Known limits of what is built: the loss of the best single number exists only for
+squared-error bodies; the gradient's size is one number per lesson for the whole network.
+
 ## 7. Cost and order
 
 **Checked** (pod logs of views-models#842): 300 lessons take 3 hours 35 minutes. **Read**

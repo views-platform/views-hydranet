@@ -45,10 +45,20 @@ normalisation does.**
 9. **The smallest difference that counts: 0.2 on the log scale** (the typical estimate changes by
    about 22%). Ground: it is the size of the lab's movement between seeds, and far below the
    shortfall we are looking for (a factor of 10 is 2.3 on that scale).
-10. The config of a body without a distribution cannot be copper_kettle's in two settings that the
-    package refuses for such a body (`n_head_samples` 4 and `rollout_feedback` 'sample'). Neither
-    acts in training or at forecast month 1 (**Read** from the reviewers, who checked the code;
-    to be checked again when the code is written).
+10. The config of a body without a distribution cannot be copper_kettle's in five settings that
+    the package refuses for such a body: `n_head_samples` (4 becomes 1), `rollout_feedback`
+    ('sample' becomes 'mean'), `dump_body_mean` (off), `forecast_composition` ('threshold_gate'
+    becomes 'self_zeroed') and `gate_threshold` (removed). **Read** from the helper that built the
+    code, who tried each one. **Checked** by me in the training code: these settings act in the
+    forecast and in the two feedback paths of training, which are both switched off in this
+    configuration. They are the same in arms B, F, X, T and Tx. Step 2's NB arms keep
+    copper_kettle's own values.
+11. Every arm sets `trajectory_log_path`, so the per-lesson log is written. copper_kettle does not
+    set it. It writes a file and changes nothing in training.
+12. The fixed averages are the average and spread over all cells, months and windows of the 30
+    measuring windows together (with the batch normalisation's own small constant under the
+    square root). That is not what today's recomputation saves, which is the average of the
+    spreads of single window-months.
 
 ## 4. Doubts, written before any run
 
