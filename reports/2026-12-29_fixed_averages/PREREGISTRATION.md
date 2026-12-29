@@ -97,7 +97,12 @@ For one replacement (F or X) in one class:
 recorded deaths)) over the same classes for the 61 start months 432 to 492, all inside the
 training period. A body that has learned the size has E-fit near 0 there. Its 90% interval
 resamples cells. Sixty-one start months are used because 13 would leave 7 cell-start-months in 6
-cells in the class 1,000+ (**Read**, counted by a reviewer on the data file).
+cells in the class 1,000+ (**Read**, counted by a reviewer on the data file). With 61 the class
+1,000+ still has only 15 cell-start-months in 9 cells, and its outcome is uncertain by about 0.39.
+So in that class the anchor will probably be "undecided", and the likely wording there is
+"larger; repair not decided" or "no difference". The class 100-999 has 542 cell-start-months in
+163 cells. The contrast itself is not affected: it uses the test start months (41
+cell-start-months in 20 cells in the class 1,000+).
 - Arm B is **short on its own training months** in a class if, on both seeds, the whole interval
   of E-fit lies below -0.2.
 - It is **not short** if, on both seeds, the whole interval lies above -0.2.
