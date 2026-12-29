@@ -237,6 +237,40 @@ def test_the_forecast_object_is_left_as_it_was(tmp_path):
     assert not (tmp_path / "dump").exists()  # no one-month body-mean files
 
 
+@pytest.mark.parametrize("body", ["nll_softplus_nb", "mse_identity_point"])
+def test_the_history_goes_through_the_network_once(tmp_path, body, monkeypatch):
+    cfg = config(body)
+    model, handler = network(cfg), volume(deaths(), cfg)
+    calls, own = [], type(model).forward
+    monkeypatch.setattr(type(model), "forward", lambda *a: calls.append(1) or own(*a))
+    reader.read(forecaster(model, cfg), handler, [131, 135, 146], tmp_path / "out")
+    # the months before the last start month (121 to 145) once, then month 1: 3 months, 3 passes
+    assert len(calls) == 25 + 3 * PASSES
+    assert "forward" not in vars(model) and "init_hTtime" not in vars(model)
+
+
+def test_the_model_is_given_back_when_the_reading_fails(tmp_path):
+    cfg = config("mse_identity_point")
+    model, handler = network(cfg), volume(deaths(), cfg)
+
+    def failing(*args, **kwargs):
+        raise RuntimeError("stopped")
+
+    with pytest.raises(RuntimeError, match="stopped"):
+        reader.read(forecaster(model, cfg), handler, [135], tmp_path / "out", forecast=failing)
+    assert "forward" not in vars(model) and "init_hTtime" not in vars(model)
+
+
+def test_another_history_than_the_one_read_is_refused(tmp_path):
+    cfg = config("mse_identity_point")
+    inference = forecaster(network(cfg), cfg)
+    once = reader.HistoryOnce(inference, volume(deaths(), cfg), {5})
+    once.origin = 5
+    with pytest.raises(RuntimeError, match="not the input that was read"):
+        inference.generate_posterior_samples(volume(deaths(seed=1), cfg), origin=5)
+    once.undo()
+
+
 class Pictures:
     """A picture-maker that is switched on, as on the pods. Any use of it is an error here."""
 

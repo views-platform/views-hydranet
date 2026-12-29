@@ -32,7 +32,11 @@ function itself, with these three differences on the object, all put back afterw
   3. the body-mean dump is off (`dump_body_mean` would write one-month files that look like a
      run's).
 
-The history, the dropout mask of each pass (named by seed, origin and pass, so the same as in a
+The history is read once and not once per start month and pass (`HistoryOnce`, added 29 December
+after the first pod runs, where reading it again took 53 seconds per start month). The numbers
+are bit for bit those of the package's own reading: the tests compare them.
+
+The dropout mask of each pass (named by seed, origin and pass, so the same as in a
 full forecast from that origin) and the forward pass are the package's. For a distribution body
 the script listens to `_draw_month`, as the recorder does, and calls it unchanged. The package
 still makes its month-1 draws and checks them against its size limit (ADR-082): if it refuses a
@@ -81,8 +85,10 @@ import re
 import runpy
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
+import torch
 
 WHERE = re.compile(r"^forecast, origin (\d+), pass (\d+), trajectory (\d+), month (\d+)$")
 NB_FAMILIES = ("nb", "exp_nb")  # their activated parameters are a mean and a shape, in that order
@@ -280,6 +286,65 @@ def one_start_month(inference, handler, origin, kind, n_types, h, w, forecast):
     return out
 
 
+class HistoryOnce:
+    """The history read once for all start months and passes, instead of once for each.
+
+    The network's memory (`h_next`) is made by its LSTM layers from the month's input and the
+    memory before it. They come first in the forward pass and hold no dropout and no
+    normalisation, so the memory after month t is the same in every pass and for every start
+    month after t. The package reads the history again each time; here the network reads it once,
+    the memory before every wanted start month is kept, and the package's reading of the months
+    before the start month is answered from there. The start month itself, which gives forecast
+    month 1, goes through the network as always, with the pass's own dropout mask: a mask is
+    drawn at the first forward of a pass from the pass's own stream, whichever month that is.
+
+    While it is in place the model object has its own `forward` and `init_hTtime`; `undo` takes
+    them away again."""
+
+    def __init__(self, inference, handler, origins):
+        model, self.model = inference.model, inference.model
+        x = handler.to_pytorch(inference.device, include_identities=False).to(inference.device)
+        names = [n for n in handler.channel_map if n in handler.feature_cols]
+        used = list(inference.config.get("features", []))
+        used += list(inference.config.get("static_channels") or [])
+        self.x = x[:, :, [names.index(n) for n in used]]
+        self.kept, self.origin, self.t = {}, None, None
+        self.own_forward, self.own_start = model.forward, model.init_hTtime
+        state = model.init_hTtime(
+            hidden_channels=model.base, H=self.x.shape[-2], W=self.x.shape[-1]
+        )
+        state = state.float().to(inference.device)
+        with torch.no_grad():
+            for t in range(max(origins) + 1):
+                if t in origins:
+                    self.kept[t] = state.cpu()
+                if t < max(origins):
+                    state = model(self.x[:, t], state).h_next
+        model.forward, model.init_hTtime = self.forward, self.start
+
+    def start(self, *args, **kwargs):
+        """The package begins to read the history."""
+        self.t = 0
+        return self.own_start(*args, **kwargs)
+
+    def forward(self, x, h):
+        if self.t is None or self.origin is None:
+            raise RuntimeError("a forward pass that is not part of reading a start month")
+        t, self.t = self.t, self.t + 1
+        if not torch.equal(x, self.x[:, t]):
+            raise RuntimeError(f"month {t} of the history is not the input that was read")
+        if t == self.origin:
+            return self.own_forward(x, h)
+        if t > self.origin:
+            raise RuntimeError("a month after the start month was read")
+        # only the last of these is used: the memory before the start month
+        state = self.kept[self.origin].to(h.device) if t == self.origin - 1 else h
+        return SimpleNamespace(h_next=state)
+
+    def undo(self):
+        del self.model.forward, self.model.init_hTtime
+
+
 def read(inference, handler, wanted, out, partition=None, forecast=None):
     """Save forecast month 1 for the start months `wanted` (see `parse_months`) into `out`.
 
@@ -325,14 +390,17 @@ def read(inference, handler, wanted, out, partition=None, forecast=None):
     inference.config = {**inference.config, "steps": [1]}  # a copy: the run's config stays
     inference.viz = VisualDiagnostics({"diagnostic_visualizations": False})
     inference.body_mean_dump_dir = None
+    history = HistoryOnce(inference, handler, set(origins))
     try:
         for origin, month in zip(origins, months):
+            history.origin = origin
             arrays = one_start_month(inference, handler, origin, kind, len(types), h, w, forecast)
             part = out / f"month1_origin{origin}.part.npz"
             np.savez_compressed(part, origin=origin, last_known_month=month, **arrays)
             part.rename(out / f"month1_origin{origin}.npz")
             print(f"month 1 read: last known month {month} (origin {origin})", flush=True)
     finally:
+        history.undo()
         inference.config, inference.viz, inference.body_mean_dump_dir = as_it_was
     check(out)
 
