@@ -172,13 +172,17 @@ On a branch from tag v0.3.1 plus the commit of the exp body. No release. Tests f
 
 Review at low or medium and an independent audit of the new tests, as always.
 
-**State on 29 December, evening:** items 1, 2 and the lesson log of item 4 are written on branch
-`experiment/normalisation-battery` (three commits on top of 783feaa; issue #863), with tests
-first. With `batch` a two-lesson run gives the same weights, bit for bit, as the code before the
-change (**Read** from the helper that built it). The independent review and the audit of the
-tests are running. Not built yet: the reader, and the per-run distance between live and saved
-statistics. Known limits of what is built: the loss of the best single number exists only for
-squared-error bodies; the gradient's size is one number per lesson for the whole network.
+**State on 29 December, late evening.** The code of items 1, 2 and the lesson log is on branch
+`experiment/normalisation-battery` (head 8c58edf; issue #863), reviewed, its tests audited. The
+reader is in `reader/`. Written before any run had finished: `reading/read_step1.py` (section 5, 8
+and signs 4 to 6), `reading/read_log.py` (signs 1 to 3), `recompute/recompute_averages.py` (arm
+B'). Each was tested against known answers and against planted faults. The choices that the
+pre-registration left open are listed at the top of `read_step1.py`.
+
+Arm B' has a third variant, `first`: today's own recomputation with new draws of windows and
+dropout. It shows how much the averages move by the draw alone, so that `late` can be told from
+that. It decides nothing by itself. The runs' script does not log the distance between live and
+saved statistics (item 4); it is not built, and no rule uses it.
 
 ## 7. Cost and order
 
