@@ -1,8 +1,9 @@
 # Pre-registration of the battery: is HydraNet's batch normalisation suboptimal or destructive?
 
-Revision 2, 29 December 2026. Written before any code, any pod and any run of step 0.
-`PLAN.md` says what is built, why each known fault cannot hide the answer, and the cost.
-This file fixes the claims, the readings, the predictions and the rules.
+Revision 3, 29 December 2026. Written before any code, any pod and any run of step 0.
+Revision 2 was reviewed by two independent reviewers. Both found the arms sound and the reading
+rules not; section 12 lists what changed. `PLAN.md` says what is built, why each known fault
+cannot hide the answer, and the cost.
 
 Marks: **Checked**, **Read** (source given), **Estimated**.
 
@@ -19,27 +20,35 @@ normalisation does.**
 ## 2. The variables
 
 - Step 1, arms B, F, X: one setting differs, `normalisation` (`batch`, `fixed`, `none`). The body
-  is `mse_identity_point` in all three. Two seeds each.
+  is `mse_identity_point` in all three. Two seeds each. A seed sets both the weights' start and
+  the windows, so the arms of one seed train on the same windows in the same order.
 - Step 1, arms T, Tx: the body `mse_softplus_point`, with `batch` and with `none`. They test trap
   M2 of `PLAN.md` and nothing else.
-- Step 2: within each body (NB with softplus mean, NB with exp mean) one setting differs,
-  `normalisation`.
+- Arm B': the trained models of arm B, with their saved averages recomputed on other windows
+  (`PLAN.md` section 4). No training.
+- Step 2: within each body, one setting differs, `normalisation`.
 
 ## 3. Choices made by the session, for the owner to accept or change
 
 1. The clean body is "logarithm in, squared error on the logarithm, no activation". Ground: the
    only set-up that the lab showed right in size on five seeds with HydraNet's own input scale.
-2. Two replacements for batch normalisation: fixed averages and none. Ground: `PLAN.md` M10.
-3. Fixed averages are measured before training on 30 windows with the untrained network, by the
-   routine that recomputes them today.
+2. Two replacements for batch normalisation: fixed averages and none. They are not two
+   independent ways: fixed averages are "none" with another starting scale. If they disagree, that
+   points to the starting scale or to training speed in 300 steps.
+3. Fixed averages are measured before training on 30 windows with the untrained network, layer by
+   layer, each layer seeing the layers before it already fixed.
 4. All 15 batch normalisations change together, the gate's too.
-5. One period: trained on months 121 to 504, start months 504 to 516. Ground: it has the large
-   cells. Price: one period only.
-6. Seeds 42 and 43 in step 1; seed 42 in step 2.
-7. 300 lessons, as the December runs.
+5. One period: trained on months 121 to 504, start months 504 to 516.
+6. Seeds 42 and 43 in step 1.
+7. 300 lessons, as the December runs. That is 300 steps of the optimiser.
 8. Forecast month 1 only, read by the reader.
-9. The borders in section 5 (0.36 on the log scale; the signs of a run that did not train).
-10. Step 2's normalisation is the form that did best in step 1.
+9. **The smallest difference that counts: 0.2 on the log scale** (the typical estimate changes by
+   about 22%). Ground: it is the size of the lab's movement between seeds, and far below the
+   shortfall we are looking for (a factor of 10 is 2.3 on that scale).
+10. The config of a body without a distribution cannot be copper_kettle's in two settings that the
+    package refuses for such a body (`n_head_samples` 4 and `rollout_feedback` 'sample'). Neither
+    acts in training or at forecast month 1 (**Read** from the reviewers, who checked the code;
+    to be checked again when the code is written).
 
 ## 4. Doubts, written before any run
 
@@ -48,146 +57,171 @@ normalisation does.**
 2. **Few large cells.** 20 cells carry the class of 1,000 or more state-based deaths. Non-state
    violence has 32 cell-start-months with 100 or more, one-sided has 17. One-sided is reported and
    not judged.
-3. **The clean body is not the delivered body.** A result in step 1 says what batch normalisation
-   does to the network. Whether it matters for the NB is step 2.
-4. **Removing batch normalisation changes more than the statistics.** The weight decay acts
-   differently, the noise in training goes away, and the gap between training and forecasting
-   closes. Step 1 cannot say which of these does what (`PLAN.md` M13). It answers "is batch
+3. **The test year is one year.** The average outcome of its largest cells is itself uncertain by
+   0.37 (class 100-999) and 0.50 (class 1,000+) on the log scale (90% interval from resampling
+   cells; **Read**, computed by a reviewer on the data file). That luck is the same for every arm.
+   So "right" and "too low" against the outcome are not used to decide. The difference between
+   arms is, and it does not depend on the outcome at all (section 5).
+4. **The clean body is not the delivered body.** Whether a result matters for the NB is step 2.
+5. **Removing batch normalisation changes more than the statistics.** The noise in training goes
+   away and the gap between training and forecasting closes. The weight decay is small here (it
+   shrinks the weights by about 3.5% over 300 steps; **Read**, worked out by both reviewers).
+   Gradient clipping may act differently; its use is logged in every arm. Step 1 answers "is batch
    normalisation as implemented harmful for the size", not "by which route".
-5. **The gate shares the first three layers with the body.** A change in the gate can move the
-   body. The gate is reported.
-6. **The replacement may train badly.** Section 6 says how that is seen.
-7. **The reader is new.** Section 7.
-8. **The lab is the reason for the design, not evidence for HydraNet.** It has no LSTM.
-9. **Forecast month 1 is not the delivery.** A model right at month 1 can still explode later.
+6. **The gate shares the first three layers with the body.** The gate is reported.
+7. **300 steps are few.** A replacement that is only slower would look like "no effect" or
+   "harmful". Section 6 is there for that.
+8. **The lab is the reason for the design, not evidence for HydraNet.** It has no LSTM. Its
+   numbers are shares of summed deaths, not differences on the log scale.
+9. **Forecast month 1 is not the delivery.**
 
 ## 5. The reading of step 1, fixed now
 
-For each arm, seed, violence type and start month:
+For each arm, seed, violence type, start month and cell:
 - z: the body's output for forecast month 1, averaged over the forecast's dropout passes. It is
   the model's estimate of log(1 + deaths).
-- t: log(1 + recorded deaths) of that month.
 - The cell's class: its recorded deaths in the last known month (0, 1-9, 10-99, 100-999, 1,000+).
 
-**E** is the average of z - t over the cell-start-months of a class. A perfect model of this kind
-has E = 0 in every class. The 90% interval resamples cells; a cell brings all its start months.
-Every start month goes to the csv beside the pooled number. Nothing is pooled over violence types.
+**The deciding number is the contrast**, per class and per seed:
+C(F) = average over the class of (z of arm F minus z of arm B), same seed, same cells, same start
+months. C(X) likewise. The recorded outcome is not in it, so the test year's luck is not in it.
+Its 90% interval resamples cells; a cell brings all its start months.
 
-Label of one arm and seed in one class:
-- **right**: E between -0.36 and +0.36 (the typical estimate is 70% to 143% of the typical
-  outcome; the band the lab used).
-- **too low**: E below -0.36. **too high**: E above +0.36.
-- **did not train**: a sign of section 6 is present. Then no other label is given.
+For one replacement (F or X) in one class:
+- **larger**: on both seeds C is 0.2 or more and its interval lies above 0.
+- **no difference**: on both seeds the whole interval of C lies between -0.2 and +0.2.
+- **smaller**: on both seeds C is -0.2 or less and its interval lies below 0.
+- **between**: anything else. Both numbers are shown, and what a third seed costs.
 
-Label of an arm, from state-based violence, the classes 100-999 and 1,000+, both seeds:
-- **RIGHT**: all four labels are "right".
-- **TOO LOW**: on each seed at least one of the two classes is "too low", and none is "too high".
-- **DID NOT TRAIN**: both seeds did not train.
-- **MIXED**: anything else. All four numbers are shown.
+**The anchor**, which says whether "larger" is a repair: E-fit, the average of (z minus log(1 +
+recorded deaths)) over the same classes for 13 start months inside the training period (480 to
+492). A body that has learned the size has E-fit near 0 there, and there is no test-year luck in
+it. Arm B is **short on its own training months** in a class if E-fit is -0.2 or less on both
+seeds.
 
-Beside the labels, always shown: the two yardsticks from the record (the forecast "same as last
-month", and the class's own average outcome); the slope of z on log(1 + deaths last month); the
-difference between the two seeds of each arm; non-state and one-sided violence; the small classes;
-the gate's exact Brier score.
+Shown beside, and deciding nothing: E on the 13 test start months for every arm, with its
+interval; two yardsticks from the record (the forecast "same as last month", and the class's own
+average outcome); the slope of z on log(1 + deaths last month); the difference between the two
+seeds of each arm; non-state and one-sided violence; the small classes; the gate's exact Brier
+score; the ten-times test on the new models.
 
-**Seed rule.** A difference in E between two arms that is smaller than twice the largest
-difference between two seeds of one arm (same class) is reported as "not larger than the seed".
+Nothing is pooled over violence types. Every start month goes to the csv.
 
 ## 6. The signs of a run that did not train
 
-Written now, read from the run's own log and its month-1 output:
-- the body's loss for state-based violence, averaged over lessons 291 to 300, is not below its
-  average over lessons 11 to 20;
-- or the loss is not a number at any lesson (the run then stops: that is the result);
-- or z is the same value, within 0.01, in more than 99% of the cells with deaths last month;
-- or, for a body with a softplus, z is below 0.01 in every cell with 100 or more deaths last month.
+The arms of one seed see the same windows, so their losses can be compared lesson by lesson.
+Logged at every lesson, per violence type: the body's loss, and the loss that the best single
+number for that window would have had.
 
-The 40-lesson rehearsal of each arm is read for the first two signs before the 300 lessons start.
-A rehearsal with a sign is told to the owner; the arm still runs its 300 lessons unless he says
-otherwise, because 40 lessons may be too few to judge.
+A run **did not train** if one of these holds:
+1. its loss is not a number at any lesson (the run then stops: that is the result);
+2. over lessons 291 to 300, its body loss for state-based violence is 0.9 or more of the loss of
+   the best single number (it is no better than a constant);
+3. for F, X and Tx: over lessons 291 to 300, its body loss for state-based violence is more than
+   1.5 times arm B's (arm T's for Tx) on the same lessons;
+4. at forecast month 1, over the cells with deaths in the last known month, the spread (standard
+   deviation) of z is below 0.05;
+5. at forecast month 1, over those cells, the rank correlation of z with the deaths of the last
+   known month is below 0.3;
+6. for a body with a softplus: z is below 0.01 in every cell with 100 or more deaths last month.
+
+A run with a sign is labelled "did not train" and gets no other label. For the 40-lesson
+rehearsal the signs 1 to 3 are read on lessons 31 to 40. A rehearsal with a sign is told to the
+owner; the arm still runs its 300 lessons unless he says otherwise.
 
 ## 7. The reader's check, before any arm is read
 
+The reader is built from the package's own forecast code, stopped after forecast month 1, with
+the same seeds for the dropout passes. The memory is built once per model, because the LSTM
+layers have no dropout and no batch normalisation (**Read** from a reviewer who checked the code;
+to be checked again when the reader is written).
+
 1. On the saved models of today's body (runs A and B of 24 December) and of the exp body (run A of
-   26 December), the reader's month-1 output is compared with the record, for every dropout pass:
-   the body's mean, the shape and the gate. Required: the same first month of history; in every
-   class including 1,000+, summed means within 1% of the record's; correlation over cells of the
+   26 December), the reader's output is compared with the record, for every dropout pass: the
+   body's mean, the shape and the gate. Required: the same first month of history; in every class
+   including 1,000+, summed means within 1% of the record's; correlation over cells of the
    logarithm of the mean at least 0.999.
-2. If the dropout passes cannot be reproduced exactly, the reason is written down and the border
-   is set from repeated reader runs with different passes, before any new arm is read.
-3. On one new model of arm F: the reader against the package's own forecast code for one start
-   month.
-4. Every arm, new or old, is read by the reader. No number from a record is compared with a number
-   from the reader.
+2. If that cannot be reached, the reader is not used until the reason is found and written down.
+   A reader compared only with itself is not a check.
+3. On one new model each of arms B, F and X: the reader against the package's own forecast for
+   one start month.
+4. Every arm is read by the reader. No number from a record is compared with one from the reader.
 
-If 1 fails and 2 does not explain it, the reader is not used, and the owner is told.
+## 8. Supported, refuted, between: step 1
 
-## 8. Supported, refuted, not answered: step 1
+Judged in state-based violence, in each of the two classes 100-999 and 1,000+.
 
-| arm B | arms F and X | H-BN |
+| the best of F and X in the class | arm B on its own training months | H-BN in that class |
 |---|---|---|
-| RIGHT | anything | **refuted**: with a clean body, batch normalisation as implemented does not keep the body from the size |
-| TOO LOW | at least one is RIGHT | **supported** |
-| TOO LOW | both TOO LOW | **not the cause alone**: something else in HydraNet hides the size from a clean body; named as the next thing to open |
-| TOO LOW | none RIGHT, at least one MIXED or DID NOT TRAIN | **not answered**: a third seed, or another replacement; the owner chooses |
-| MIXED or DID NOT TRAIN | anything | **not answered**: a third seed of arm B |
+| larger | short | **supported**: batch normalisation as implemented keeps the body from the size |
+| larger | not short | **larger, not a repair**: the replacement gives larger estimates, but B had learned its training months. Reported with the test-month E of all arms |
+| no difference (both F and X) | short or not | **refuted**: no effect of batch normalisation larger than 0.2 in a clean body |
+| smaller (both F and X), and they trained | short or not | **refuted, and it helps**: without it the estimates are lower |
+| between | | **between**: numbers shown, a third seed offered |
+| F and X both did not train | | **not answered**: the replacements failed in 300 lessons; the owner chooses between more lessons and another replacement |
+| B did not train | | **not answered** |
+
+"The best of F and X": the one with the larger C among those that trained. If F is "larger" and X
+is "no difference" or the reverse, the class is "supported" or "larger, not a repair" as the
+table says, and the report states that the two replacements disagree and by how much.
+
+H-BN over the two classes: **supported** if supported in at least one and not refuted in the
+other; **refuted** if refuted in both; otherwise the two class results are reported as they are.
+
+If H-BN is refuted and arm B is short on its own training months: something other than batch
+normalisation keeps a clean body from the size. That is named as the next thing to open.
 
 Trap M2 (arms T and Tx): **confirmed in HydraNet** if Tx did not train and X did; **not
 confirmed** if Tx trained.
 
+Arm B' (saved averages recomputed): the same contrast against arm B, C(B'), read by the same
+rules. "Larger" means the averages that HydraNet saves today lower its estimates.
+
 ## 9. Predictions (Estimated, before any run)
 
 There are two grounds, and they disagree.
-- **From the lab:** with batch normalisation the logarithm set-up gave 46% and 26% of the deaths
-  in the two largest classes, and 77% to 115% without. That predicts B TOO LOW and F, X RIGHT.
+- **From the lab:** with batch normalisation the logarithm set-up gave 46% and 26% of the summed
+  deaths in the two largest classes. Without normalisation it gave 77% to 115% (five seeds). With
+  fixed averages it gave 77% and 64% (one seed). On the log scale that is a contrast of roughly
+  0.5 to 1.3. That predicts "larger".
 - **From the measurements on saved HydraNet models:** the size of a single cell is passed on
-  equally under both kinds of statistics, and the window's statistics are close to the saved ones.
-  That predicts a small difference, and B RIGHT.
+  equally under both kinds of statistics (1.12 against 1.14), and the window's statistics are close
+  to the saved ones. That predicts "no difference".
 
 My own, with numbers:
-- Arm B, class 1,000+, E between -0.9 and -0.2 on both seeds. I give "B is TOO LOW" about an even
-  chance.
-- Arms F and X: RIGHT if they train. I give one chance in four that one of them shows a sign of
-  section 6.
-- F and X differ from each other by less than the seed rule's border.
-- The two seeds of an arm differ by less than 0.25 in E in the class 100-999 (the lab moved by 15
-  to 20 points).
-- Arm T trains and is TOO LOW (lab: 25% and 15%). Arm Tx does not train (lab: dead).
-- The small classes (0 and 1-9 deaths last month): E within 0.36 of arm B's in F and X.
+- C(X) in the class 1,000+: between 0.0 and 0.6. I give "larger" about one chance in three, "no
+  difference" one in three, "between" one in three.
+- C(F) and C(X) differ by less than 0.2 on the same seed.
+- The two seeds of a contrast differ by less than 0.25.
+- Arm B is short on its own training months in the class 1,000+ (E-fit below -0.2). I am not sure.
+- No arm of B, F, X shows a sign of section 6. I give one chance in four that X or F does.
+- Arm T trains. Arm Tx does not train (the lab's softplus set-up died without normalisation).
+- C(B') is below 0.2 in both classes. I don't know its sign.
+- The small classes (0 and 1-9 deaths last month): C within -0.2 to 0.2 for F and X.
 - The gate's exact Brier score moves by less than 10% between arms. I am not sure.
 
 ## 10. Step 2: the NB bodies
 
 Read as the December runs were (`reports/2026-12-25_fao_too_low/score_predictions.py`), by the
-reader, for each violence type separately:
-- P1: the body's mean summed, in % of recorded deaths, cells with 100 or more deaths last month,
-  and the classes 100-999 and 1,000+, with the 90% interval from resampling cells.
-- P3: the slope of the logarithm of the mean on the logarithm of last month's deaths.
-- P5: the median shape in cells with 100 or more deaths last month.
-- L: the NB's logarithmic score at month 1, averaged over cells, per class. A proper score.
-- The small classes and the gate, as in step 1.
+reader, for each violence type separately. The deciding number is again a contrast with no
+outcome in it: the average over a class of (log of the body's mean in the arm with the
+replacement, minus the same in the batch arm), with its interval from resampling cells. The same
+words as in section 5: larger (0.2 or more, interval above 0), no difference (interval inside
+-0.2 to 0.2), smaller, between. Shown beside: P1 (the mean summed, in % of recorded deaths), the
+slope, the shape, the NB's logarithmic score per class, the small classes, the gate.
 
-Rules, with nothing between them. "The form" is the normalisation that did best in step 1.
-For each body (softplus mean, exp mean), state-based violence, cells with 100 or more deaths:
-- **batch normalisation harms this body** if the arm with the form has a P1 at least 1.5 times
-  the batch arm's **and** a better L in the class 100-999.
-- **no harm seen** if its P1 is below 1.25 times the batch arm's.
-- **between**: 1.25 to 1.5 times, or P1 and L disagree. Reported as "between", with what a second
-  seed costs.
+**H-mask** is supported if step 1 supported H-BN and step 2 gives "no difference" for the body
+with the softplus mean. It is refuted if step 2 gives "larger" for that body. If step 1 refuted
+H-BN, H-mask is not judged.
 
-**H-mask** is supported if step 1 supported H-BN and step 2 gives "no harm seen" for the softplus
-body. It is refuted if step 2 gives "batch normalisation harms this body" for the softplus body.
-If step 1 refuted H-BN, H-mask has nothing to hide and is not judged.
+Step 2 has one seed per arm as planned, so "between" is likely, and a second seed is offered with
+its price. Which four runs step 2 is made of is fixed with the owner after step 1 is read. The
+plan's set is N, NF, E, EF on seed 42. The reviewers' alternative is the exp pair alone on two
+seeds, because the models with the exp mean differ most between training statistics and saved
+averages (12 to 24 times against 1.2 to 2).
 
-Predictions for step 2 (Estimated): softplus body "no harm seen" or "between" (the softplus mean
-follows the logarithm of last month's deaths whatever the normalisation). Exp body: I don't know.
-The models with the exp mean differ most between training statistics and saved averages (12 to 24
-times against 1.2 to 2), so this is the arm where I expect the largest change, in either
-direction.
-
-The border of 1.5 is a guess until step 1 has measured the difference between seeds. If step 1's
-seeds differ by more than the border allows, the border is rewritten before step 2 starts, and
-the owner approves it.
+Predictions for step 2 (Estimated): softplus mean: "no difference" or "between". Exp mean: I don't
+know.
 
 ## 11. Rules for everything
 
@@ -196,3 +230,27 @@ the owner approves it.
 - No result of step 0, and no test on trained weights, cancels a step.
 - Every prediction of sections 9 and 10 is marked right or wrong in the report.
 - What comes after, by outcome: `PLAN.md` section 5. Any next experiment is the owner's choice.
+
+## 12. What changed from revision 2, after the second pair of reviews
+
+- **The deciding number is now the difference between arms, not a label against the outcome.**
+  Both reviewers showed that the fixed border of 0.36 sat inside the test year's own uncertainty,
+  so the luck of that year would have decided the verdict for all arms at once. The difference
+  between arms on the same cells does not contain the outcome.
+- **A smallest difference that counts (0.2) is fixed**, and "no difference" is a result that can
+  be reached, not only a failure to see one.
+- **An anchor on the training months** says whether a larger estimate is a repair, and separates
+  "cannot learn the size" from "does not carry to the test year".
+- **The signs of a run that did not train are rebuilt.** The old first sign could not fire: the
+  training windows get quieter over the lessons, so the loss falls for a network that learns
+  nothing. The new signs compare with arm B and with the best constant on the same lessons, and
+  add the spread and the rank correlation of the output.
+- The gaps in the table of section 8 are closed (an arm that is too high, replacements that
+  disagree, replacements that do not train).
+- Arm B' is new: one reviewer found that today's saved averages are computed on the busiest
+  windows only (**Checked** by me afterwards in `training_engine.py` and the model's settings
+  file: threshold ratio 0.665).
+- The reader is built from the package's own code and is never checked against itself.
+- The lab's numbers in section 9 now include the fixed-averages run (64%), which revision 2 left
+  out.
+- Step 2 decides on a contrast as well, and its four runs are fixed with the owner after step 1.
