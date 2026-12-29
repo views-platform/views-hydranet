@@ -26,7 +26,7 @@ import torch.nn as nn
 from tqdm import tqdm
 
 from views_hydranet.architectures.fixed_norm import FixedNorm2d
-from views_hydranet.body.bodies import Body, build_body
+from views_hydranet.body.bodies import Body, MeanSquaredErrorBody, build_body
 from views_hydranet.body.vocabulary import body_name
 from views_hydranet.distributions import resolve_family
 from views_hydranet.distributions.base import DistributionFamily
@@ -260,6 +260,47 @@ def _shared_grad_columns(config: dict) -> list[str]:
     return [f"shared_grad/body/{n}" for n in config["regression_targets"]] + [
         f"shared_grad/gate/{n}" for n in config["classification_targets"]
     ]
+
+
+def _best_constant_columns(config: dict) -> list[str]:
+    """The columns of the best single number's loss: one per body target, in the body's order,
+    then `grad_clipped` (#863). They follow the per-task loss columns; the optional probe and
+    fixed-window columns stay the last ones."""
+    return [f"best_constant/body/{n}" for n in config["regression_targets"]] + ["grad_clipped"]
+
+
+def _best_single_number_loss(
+    body: Body,
+    targets: torch.Tensor,
+    target_weights: dict[str, float] | None,
+    reg_names: list[str],
+) -> torch.Tensor | None:
+    """Per body target: the loss that the best single number for this window would have had.
+
+    ``targets`` is what the window's steps are scored against, ``[B, steps, n_reg, H, W]``. The
+    result is on the scale of ``per_task``, which the trajectory file writes as
+    ``loss/body/<target>``: the loss per step (a mean over cells) summed over the window's steps,
+    times the target's weight. A body whose loss stays at or above this number has learned
+    nothing a constant does not give.
+
+    For a squared error the best single number is the target's average over the window's cells
+    and steps, and its loss is the target's variance there (divided by the count), times the
+    number of steps. That holds for the output as the body reports it; the softplus body cannot
+    report a number below 0, and its targets are not below 0.
+
+    None for a body without that formula (a distribution's best constant is a set of parameters
+    found by a search, a ranking body has no best constant): the file then leaves the cells
+    empty, which reads as not measured.
+    """
+    if not isinstance(body, MeanSquaredErrorBody):
+        return None
+    average = targets.mean(dim=(0, 1, 3, 4), keepdim=True)
+    best = ((targets - average) ** 2).mean(dim=(0, 3, 4)).sum(dim=0)  # [n_reg]
+    if target_weights is not None:
+        best = best * torch.tensor(
+            [target_weights[name] for name in reg_names], dtype=best.dtype, device=best.device
+        )
+    return best.detach()
 
 
 def _open_trajectory_file(path: str):
@@ -677,9 +718,11 @@ def _process_sequence(
     task's weighted balancer term summed over the window, WITH its graph, so a caller can take one
     task's gradient. Off by default; when off, ``task_terms`` is None and nothing is retained.
 
-    Returns dict with keys: total, reg, cls, h, per_task, task_terms, task_names, per_step_losses.
-    ``per_task`` is the summed 6-vector the balancer combines (body then gate, in
-    ``task_names`` order); ``reg``/``cls`` are its two partial sums.
+    Returns dict with keys: total, reg, cls, h, per_task, task_terms, task_names, per_step_losses,
+    best_constant. ``per_task`` is the summed 6-vector the balancer combines (body then gate, in
+    ``task_names`` order); ``reg``/``cls`` are its two partial sums. ``best_constant`` (#863) is,
+    per body target, the loss of the best single number for this window on the scale of
+    ``per_task`` (`_best_single_number_loss`), or None when it is not measured.
     """
     seq_len = train_tensor.shape[1]
     total_loss = torch.tensor(0.0).to(device)
@@ -1141,6 +1184,13 @@ def _process_sequence(
         "task_terms": task_terms_sum,
         "task_names": [f"body/{n}" for n in idx.reg_names] + [f"gate/{n}" for n in idx.cls_names],
         "per_step_losses": (step_total, step_reg, step_cls),
+        # #863. Not under a supervision window: the body's loss is then over some cells only,
+        # and the best single number over those cells is not built.
+        "best_constant": None
+        if apply_body_mask
+        else _best_single_number_loss(
+            body, train_tensor[:, 1:, idx.reg, :, :], target_weights, idx.reg_names
+        ),
     }
 
 
@@ -1488,6 +1538,8 @@ def train(
         "reg": result["reg"],
         "cls": result["cls"],
         "per_task": result.get("per_task"),
+        # #863: the loss of the best single number per body target; None when not measured.
+        "best_constant": result.get("best_constant"),
         # The shared-trunk gradient probe reads this; None unless `keep_task_terms`.
         "task_terms": result.get("task_terms"),
         # The number of supervised steps in the window: the dry loss-scale pass divides by it.
@@ -2079,7 +2131,11 @@ def training_loop(
         _probe_cols = _shared_grad_columns(config) if _probe_on else []
         _fixed_cols = _fixed_window_columns(config) if _n_fixed else []
         _traj_writer.writerow(
-            _TRAJECTORY_BASE_COLUMNS + _traj_task_cols + _probe_cols + _fixed_cols
+            _TRAJECTORY_BASE_COLUMNS
+            + _traj_task_cols
+            + _best_constant_columns(config)
+            + _probe_cols
+            + _fixed_cols
         )
         _traj_file.flush()
         logger.info(f"📈 trajectory-log ON → {_traj_path}")
@@ -2128,6 +2184,7 @@ def training_loop(
             lesson_reg = 0.0
             lesson_cls = 0.0
             lesson_per_task = None
+            lesson_best_constant = None  # #863: summed over the lesson's windows, as per_task is
             windows_trained = 0  # C-312: how many windows actually backpropagated
 
             # ADR-056: compute epsilon once per lesson
@@ -2249,6 +2306,11 @@ def training_loop(
                 if losses.get("per_task") is not None:
                     _pt = losses["per_task"].detach().cpu().numpy()
                     lesson_per_task = _pt if lesson_per_task is None else lesson_per_task + _pt
+                if losses.get("best_constant") is not None:
+                    _bc = losses["best_constant"].cpu().numpy()
+                    lesson_best_constant = (
+                        _bc if lesson_best_constant is None else lesson_best_constant + _bc
+                    )
 
                 # --- PER-WINDOW MEMORY RELEASE (C-07) ---
                 del sample_handler, losses, w_loss
@@ -2320,6 +2382,18 @@ def training_loop(
                     _pt_row = _trajectory_per_task_cells(
                         lesson_per_task, len(_traj_task_cols), config["windows_per_lesson"]
                     )
+                    # #863: the lesson mean of the best single number's loss per body target, as
+                    # the per-task cells are a lesson mean; and whether the clipping below
+                    # changes this lesson's gradient. `clip_grad_norm_` scales the gradient down
+                    # when its norm is above the limit, and `raw_grad_norm` is that norm.
+                    _bc_row = _trajectory_per_task_cells(
+                        lesson_best_constant,
+                        len(config["regression_targets"]),
+                        config["windows_per_lesson"],
+                    )
+                    _clipped = bool(config.get("clip_grad_norm")) and raw_grad_norm > config.get(
+                        "clip_grad_max_norm", 1.0
+                    )
                     _traj_writer.writerow(
                         [
                             lesson_idx,
@@ -2330,6 +2404,8 @@ def training_loop(
                             "" if _traj_acc["fed_max"] is None else _traj_acc["fed_max"],
                         ]
                         + _pt_row
+                        + _bc_row
+                        + [int(_clipped)]
                         + (
                             (_probe_norms if _probe_norms is not None else [""] * len(_probe_cols))
                             if _probe_on

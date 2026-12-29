@@ -137,6 +137,12 @@ def test_the_header_is_exactly_these_literal_column_names(written_csv):
         "loss/body/lr_ged_sb",
         "loss/body/lr_ged_ns",
         "loss/body/lr_ged_os",
+        # #863: the loss of the best single number per body target, and whether the gradient
+        # was clipped. After the per-task losses, so every earlier column keeps its place.
+        "best_constant/body/lr_ged_sb",
+        "best_constant/body/lr_ged_ns",
+        "best_constant/body/lr_ged_os",
+        "grad_clipped",
     ]
 
 
