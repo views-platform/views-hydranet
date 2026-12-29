@@ -165,6 +165,10 @@ Judged in state-based violence, in each of the two classes 100-999 and 1,000+.
 is "no difference" or the reverse, the class is "supported" or "larger, not a repair" as the
 table says, and the report states that the two replacements disagree and by how much.
 
+"Supported" also needs the replacement itself not to overshoot: its own E-fit on the training
+months must not be above +0.2 on both seeds. If it is, the class is "larger, and too high", and
+is reported so.
+
 H-BN over the two classes: **supported** if supported in at least one and not refuted in the
 other; **refuted** if refuted in both; otherwise the two class results are reported as they are.
 
