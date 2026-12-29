@@ -158,7 +158,10 @@ On a branch from tag v0.3.1 plus the commit of the exp body. No release. Tests f
    for a body without a distribution, and only distribution bodies get a starting value. About
    seven files, and the list of bodies says a new entry is the owner's decision (ADR-081). Two
    settings of copper_kettle are refused for such a body and must differ (pre-registration,
-   section 3, choice 10). Tests: far below zero it still has a gradient; it starts at log(1.5).
+   section 3, choice 10). Tests: far below zero it still has a gradient; the head's bias starts at log(1.5). The output
+   itself does not start at exactly that value: the random starting weights add to it, more under
+   `batch` and `fixed` than under `none` (**Read** from the code review, which measured it). So
+   the arms begin at slightly different outputs. That belongs to what the normalisation is.
 3. **The reader** of forecast month 1 (M12). A script built from the package's own forecast code,
    stopped after month 1, with the memory built once per model.
 4. **Logged at every lesson**, per violence type: the body's loss, the loss of the best single
