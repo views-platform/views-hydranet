@@ -88,7 +88,8 @@ All arms: copper_kettle's configuration except `body` and the normalisation; 300
 on months 121 to 504 (the period of run B, which has the large cells: 223 cell-start-months with
 100 or more state-based deaths in 67 cells, 20 cells with 1,000 or more; **Read**,
 `predictions_today_B.txt`); the data file of views-models#840 checked by sha256. Training only.
-Then the reader for the 13 start months 504 to 516.
+Then the reader for the 13 test start months 504 to 516 and for the 61 start months 432 to 492
+inside the training period (the anchor).
 
 Eight training runs.
 

@@ -94,10 +94,14 @@ For one replacement (F or X) in one class:
 - **between**: anything else. Both numbers are shown, and what a third seed costs.
 
 **The anchor**, which says whether "larger" is a repair: E-fit, the average of (z minus log(1 +
-recorded deaths)) over the same classes for 13 start months inside the training period (480 to
-492). A body that has learned the size has E-fit near 0 there, and there is no test-year luck in
-it. Arm B is **short on its own training months** in a class if E-fit is -0.2 or less on both
-seeds.
+recorded deaths)) over the same classes for the 61 start months 432 to 492, all inside the
+training period. A body that has learned the size has E-fit near 0 there. Its 90% interval
+resamples cells. Sixty-one start months are used because 13 would leave 7 cell-start-months in 6
+cells in the class 1,000+ (**Read**, counted by a reviewer on the data file).
+- Arm B is **short on its own training months** in a class if, on both seeds, the whole interval
+  of E-fit lies below -0.2.
+- It is **not short** if, on both seeds, the whole interval lies above -0.2.
+- Otherwise the anchor is **undecided** in that class, and is reported with its intervals.
 
 Shown beside, and deciding nothing: E on the 13 test start months for every arm, with its
 interval; two yardsticks from the record (the forecast "same as last month", and the class's own
@@ -124,6 +128,10 @@ A run **did not train** if one of these holds:
 5. at forecast month 1, over those cells, the rank correlation of z with the deaths of the last
    known month is below 0.3;
 6. for a body with a softplus: z is below 0.01 in every cell with 100 or more deaths last month.
+
+If arm B itself shows sign 2, in its rehearsal or in its 300 lessons, the sign is at fault and
+not arm B: late windows are quiet, and the best single number may already be hard to beat there.
+Sign 2 is then dropped for every arm, and the owner is told.
 
 A run with a sign is labelled "did not train" and gets no other label. For the 40-lesson
 rehearsal the signs 1 to 3 are read on lessons 31 to 40. A rehearsal with a sign is told to the
@@ -155,13 +163,16 @@ Judged in state-based violence, in each of the two classes 100-999 and 1,000+.
 |---|---|---|
 | larger | short | **supported**: batch normalisation as implemented keeps the body from the size |
 | larger | not short | **larger, not a repair**: the replacement gives larger estimates, but B had learned its training months. Reported with the test-month E of all arms |
+| larger | undecided | **larger; repair not decided**: the estimates are larger, and the training months cannot say whether B was short. Reported with the intervals |
 | no difference (both F and X) | short or not | **refuted**: no effect of batch normalisation larger than 0.2 in a clean body |
 | smaller (both F and X), and they trained | short or not | **refuted, and it helps**: without it the estimates are lower |
 | between | | **between**: numbers shown, a third seed offered |
 | F and X both did not train | | **not answered**: the replacements failed in 300 lessons; the owner chooses between more lessons and another replacement |
 | B did not train | | **not answered** |
 
-"The best of F and X": the one with the larger C among those that trained. If F is "larger" and X
+"The best of F and X": the one with the larger C among those that trained. If only one of them
+trained, the table is read with that one alone, and the report says that the other did not
+train. If F is "larger" and X
 is "no difference" or the reverse, the class is "supported" or "larger, not a repair" as the
 table says, and the report states that the two replacements disagree and by how much.
 
@@ -244,7 +255,8 @@ know.
 - **A smallest difference that counts (0.2) is fixed**, and "no difference" is a result that can
   be reached, not only a failure to see one.
 - **An anchor on the training months** says whether a larger estimate is a repair, and separates
-  "cannot learn the size" from "does not carry to the test year".
+  "cannot learn the size" from "does not carry to the test year". After the reviewers' second
+  look it uses 61 start months and its interval, not 13 start months and its point.
 - **The signs of a run that did not train are rebuilt.** The old first sign could not fire: the
   training windows get quieter over the lessons, so the loss falls for a network that learns
   nothing. The new signs compare with arm B and with the best constant on the same lessons, and
