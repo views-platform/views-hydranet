@@ -31,7 +31,8 @@ def config(normalisation="batch"):
         "window_dim": 8, "min_events": 1, "max_events": 100, "sampling_strategy": "threshold",
         "slope_ratio": 0.75, "roof_ratio": 0.7, "min_ratio": 0.05, "max_ratio": 0.95,
         "weight_init": "xavier_norm", "learning_rate": 1e-3, "weight_decay": 0.1,
-        "scheduler": "none", "clip_grad_norm": False, "loss_class": "weighted_bce", "loss_class_pos_weight": 2.0,
+        "scheduler": "none", "clip_grad_norm": False,
+        "loss_class": "weighted_bce", "loss_class_pos_weight": 2.0,
         "transformations": {"log1p": tiny.TYPES},
         "derivations": {"binary": [
             {"from": n, "to": "by_" + n[3:], "threshold": 0} for n in tiny.TYPES
