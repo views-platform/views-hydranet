@@ -230,6 +230,16 @@ My own, with numbers:
 - The small classes (0 and 1-9 deaths last month): C within -0.2 to 0.2 for F and X.
 - The gate's exact Brier score moves by less than 10% between arms. I am not sure.
 
+**Added after step 0b, before any pod run (29 December, evening).** The lab was run with
+HydraNet's training regime (the next month as the task, statistics of one window in one month;
+`unet-lab/RESULTS.md`). With that normalisation the lab network gave the largest state-based cells
+a hundredth or less of their size; without normalisation the contrast on the same cells was +2.5
+to +4.5 in the class 1,000+ and +1.75 to +3.0 in 100-999, on two seeds. My prediction for the
+lab's contrast (0.3 to 1.2) was wrong by a wide margin. The lab has no LSTM, so this does not
+settle anything for HydraNet. I change my own prediction for step 1: C(X) in the class 1,000+
+between 0.3 and 3; "larger" two chances in three. The predictions above stay as written, so both
+can be marked.
+
 ## 10. Step 2: the NB bodies
 
 Read as the December runs were (`reports/2026-12-25_fao_too_low/score_predictions.py`), by the
