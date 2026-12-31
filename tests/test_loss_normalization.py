@@ -8,7 +8,7 @@ the trajectory CSV.
 
 What these tests pin, each by running the real `training_loop` on a tiny synthetic world:
 * off is unchanged: dividing by ones trains bit-identical weights to not dividing at all;
-* the dry pass changes nothing it measures: weights, BatchNorm buffers and every RNG state are
+* the dry pass changes nothing it measures: weights, saved numbers and every RNG state are
   identical before and after it;
 * the divisors are exactly the per-step losses training's own first lesson produces;
 * each divisor lands on its own task: the probe's lesson-0 gradient norm for task i shrinks by
@@ -186,7 +186,7 @@ def test_the_dry_pass_leaves_weights_buffers_and_every_rng_untouched(handler):
     scale = _measure_loss_scale(ctx, handler, config)
 
     assert scale.shape == (N_TASKS,)
-    assert _same_state(before, model), "the dry pass moved a weight or a BatchNorm buffer"
+    assert _same_state(before, model), "the dry pass moved a weight or a saved number"
     assert torch.equal(torch.get_rng_state(), rng_torch)
     after_np = np.random.get_state()
     assert after_np[0] == rng_np[0] and np.array_equal(after_np[1], rng_np[1])
@@ -484,29 +484,6 @@ def test_the_probe_measures_on_the_shared_weights(handler, tmp_path, monkeypatch
         assert float(sub[0][col]) < float(full[0][col]), col
 
 
-def test_a_bn_recalibration_pass_does_not_measure_divisors(handler, tmp_path, monkeypatch):
-    """A `bn_recal_from` pass trains nothing, so it must not run the dry pass."""
-    from views_hydranet.train import training_engine
-    from views_hydranet.train.training_engine import make
-
-    config = dict(CONFIG)
-    model, _, _, _ = make(config, torch.device("cpu"))
-    artifact = tmp_path / "m.pt"
-    torch.save(model.state_dict(), artifact)
-
-    def must_not_run(*args, **kwargs):
-        raise AssertionError("the dry pass ran on a BN-recalibration pass")
-
-    monkeypatch.setattr(training_engine, "_measure_loss_scale", must_not_run)
-    summary, _, _ = _train(
-        handler,
-        bn_recal_from=str(artifact),
-        loss_normalization="initial",
-        loss_normalization_lessons=1,
-    )
-    assert summary["loss_scale"] is None
-
-
 def test_zero_dry_lessons_is_refused(valid):
     from pydantic import ValidationError
 
@@ -544,11 +521,9 @@ def test_fixed_window_losses_move_when_the_model_learns(handler, tmp_path):
     "overrides",
     [
         {},
-        # Flips draw from the global numpy generator, and switching the post-training BN
-        # recalibration off keeps any BatchNorm move visible: without these two, a check that
-        # failed to restore numpy, or ran on the real model, left the weights equal anyway
-        # (independent guard audit, 2026-12-03).
-        {"random_flips": True, "bn_recalibrate": False},
+        # Flips draw from the global numpy generator: without them, a check that failed to restore
+        # numpy left the weights equal anyway (independent guard audit, 2026-12-03).
+        {"random_flips": True},
     ],
 )
 def test_the_fixed_window_check_changes_no_weight(handler, tmp_path, overrides):
@@ -567,6 +542,7 @@ def test_lesson_zeros_fixed_values_are_each_tasks_per_step_loss_on_those_windows
     from views_hydranet.train.training_engine import (
         TrainingContext,
         _fixed_windows,
+        _measure_normalisation,
         make,
         train,
         training_loop,
@@ -580,6 +556,9 @@ def test_lesson_zeros_fixed_values_are_each_tasks_per_step_loss_on_those_windows
 
     windows = _fixed_windows(handler, config, 3)
     ctx = TrainingContext(untrained, optimizer, scheduler, *criterion, config, device)
+    # As the loop does before it trains: lock the generators, then measure.
+    ReproducibilityGate.lock_entropy(np_seed=config["np_seed"], torch_seed=config["torch_seed"])
+    _measure_normalisation(ctx, handler, config)
     ReproducibilityGate.lock_entropy(np_seed=config["torch_seed"], torch_seed=config["torch_seed"])
     total, steps = None, 0
     with torch.no_grad():

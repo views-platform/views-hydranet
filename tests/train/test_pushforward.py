@@ -175,7 +175,6 @@ def test_the_second_step_consumes_the_models_own_field_not_ground_truth():
     """
     from views_hydranet.train.training_engine import (
         _attach_static_channels,
-        _batchnorm_eval,
         _family_feedback_log1p,
     )
 
@@ -214,10 +213,7 @@ def test_the_second_step_consumes_the_models_own_field_not_ground_truth():
     ).detach()
 
     def pf_from(inp, state):
-        # mirrors the engine: the extra forward runs with BN frozen so it cannot write running
-        # statistics (see the C-184 note in _process_sequence)
-        with _batchnorm_eval(m):
-            o = m(inp, state)
+        o = m(inp, state)
         y2 = short[:, 2, idx.reg]
         n = crit.n_params
         return sum(
@@ -289,72 +285,12 @@ def test_the_last_step_is_skipped_rather_than_indexing_past_the_end():
     assert torch.isfinite(out["total"]).all()
 
 
-def _bn_state(model):
-    """Snapshot every BatchNorm running buffer, so a test can prove none of them moved."""
-    out = {}
-    for name, m in model.named_modules():
-        if isinstance(m, torch.nn.modules.batchnorm._BatchNorm):
-            out[name] = (
-                m.running_mean.clone(),
-                m.running_var.clone(),
-                m.num_batches_tracked.clone(),
-            )
-    return out
-
-
-def test_the_extra_forward_does_not_touch_batchnorm_running_statistics():
-    """The pushforward must not write model STATE — only a loss term.
-
-    Found by review, and it was real: the extra ``model(...)`` call runs while the model is in
-    ``train()`` mode, so it updated ``running_mean``/``running_var``/``num_batches_tracked`` on all
-    15 BN layers. Measured before the fix on a T=6 window: ``num_batches_tracked`` 5 -> 9, and
-    ``bn_enc_conv0.running_mean`` moved by 0.054. Roughly half the saved BN statistics would have
-    come from self-fed, off-distribution inputs.
-
-    That is not a cosmetic leak. BN buffers go into the artifact and are used at eval, and the
-    C-184 recalibration (``bn_recalibrate: True`` by default) recomputes them with
-    ``momentum=None`` — a cumulative average, so the pushforward forwards would carry EQUAL weight.
-    An arm with ``pushforward_weight > 0`` would then differ from its ``0.0`` control at the BN
-    layer for reasons having nothing to do with the auxiliary loss: the A/B confounded, silently.
-
-    ``torch.no_grad()`` is not a defence — it stops gradients, not buffer updates.
-    """
-    counts = {}
-    for weight in (0.0, 0.5):
-        x, model, h, idx, fam = _fixture(seed=11)
-        before = _bn_state(model)
-        _process_sequence(
-            x,
-            model,
-            h,
-            **family_loss_and_body("nb", fam),
-            criterion_class=nn.BCEWithLogitsLoss(),
-            multitaskloss_instance=_MTL(),
-            idx=idx,
-            device=torch.device("cpu"),
-            family=fam,
-            ss_feedback="mean",
-            forecast_composition="soft_gate",
-            pushforward_weight=weight,
-        )
-        after = _bn_state(model)
-        assert before, "the fixture model has no BatchNorm layers — this test cannot bite"
-        counts[weight] = {k: int(v[2]) for k, v in after.items()}
-
-    assert counts[0.0] == counts[0.5], (
-        "the pushforward changed how many batches BatchNorm has seen "
-        f"({counts[0.0]} vs {counts[0.5]}). Its extra forward is updating BN running statistics, "
-        "which are model state saved into the artifact and recomputed by the C-184 recalibration "
-        "— an arm would differ from its control at the BN layer for reasons unrelated to the loss."
-    )
-
-
 def test_the_pushforward_is_skipped_when_gradients_are_off():
     """Under ``no_grad`` the term is computed and thrown away — that is pure cost.
 
-    ``_recalibrate_bn`` drives the same ``train()`` code path under ``no_grad`` to recompute BN
-    statistics. Nothing there can consume a loss, so the extra forward buys nothing and costs a
-    full second pass per step.
+    The dry lessons, the fixed-window check and the measuring of the normalisation (ADR-084) drive
+    the same ``train()`` code path under ``no_grad``. The extra forward would cost a full second
+    pass per step there.
     """
     x, model, h, idx, fam = _fixture(seed=13)
     kwargs = dict(
@@ -375,8 +311,7 @@ def test_the_pushforward_is_skipped_when_gradients_are_off():
 
     assert torch.equal(off, on), (
         f"under no_grad, pushforward_weight=1.0 changed the loss ({on.item()} vs {off.item()}). "
-        "The term is still being computed on a path that cannot use it — pure cost during BN "
-        "recalibration."
+        "The term is still being computed on a path that cannot use it — pure cost."
     )
 
 
@@ -429,7 +364,6 @@ def test_the_fed_field_gets_its_statics_from_t_plus_one_not_t():
     """
     from views_hydranet.train.training_engine import (
         _attach_static_channels,
-        _batchnorm_eval,
         _family_feedback_log1p,
     )
 
@@ -466,8 +400,7 @@ def test_the_fed_field_gets_its_statics_from_t_plus_one_not_t():
     ).detach()
 
     def pf_with(static_source):
-        with _batchnorm_eval(m):
-            o = m(_attach_static_channels(fed, static_source, idx), out0.h_next)
+        o = m(_attach_static_channels(fed, static_source, idx), out0.h_next)
         y2 = x[:, 2, idx.reg]
         n = crit.n_params
         return sum(

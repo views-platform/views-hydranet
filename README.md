@@ -136,7 +136,7 @@ anything else in the config is irrelevant to time.
 | origins | 13 validation origins | **evaluation, linearly** |
 | targets | 3 regression + 3 classification (`*_sb`, `*_ns`, `*_os`) | both, mildly |
 | `diagnostic_visualizations` | `True` — about 12 figures per lesson | ≈ +1 h on training |
-| BatchNorm recalibration | `bn_recalibrate: True`, 30 forward-only windows after training | minutes |
+| measuring the normalisation | 5 passes over 30 windows before training (ADR-084); the measured times below are from before it | not measured |
 
 A global run (`region="land_gaul"`, 360 × 720) or a bigger `n_posterior_samples` is a **different
 workload** — start a new table, do not overwrite a row.
@@ -161,7 +161,7 @@ measured runs is the laptop being used at the same time, not the models: the fas
 
 **Training is deterministic here.** All four models retrained on 2026-09-16 from the PyPI wheel
 produced artifacts **byte-identical** to the ones trained from the checkout on 2026-09-07/08 — every
-tensor, BatchNorm buffers included (`reports/2026-09-15_pypi_smoke/`). Same seed, same data, same
+tensor, the saved statistics of the normalisation included (`reports/2026-09-15_pypi_smoke/`). Same seed, same data, same
 torch build, same GPU ⇒ same weights. A different torch build or GPU is not expected to reproduce
 them bit for bit.
 

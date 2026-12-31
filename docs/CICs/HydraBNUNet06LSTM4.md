@@ -13,7 +13,7 @@
 
 ## 1. Purpose
 
-> A recurrent Batch-Norm U-Net with a 4-cell ("Quad") ConvLSTM temporal core (line 45) that maps a
+> A recurrent U-Net with fixed normalisation (ADR-084; the name keeps its old "BN") and a 4-cell ("Quad") ConvLSTM temporal core (line 45) that maps a
 > SINGLE timestep `x [B,C,H,W]` + carried hidden state `h` to six task heads — 3 regression + 3
 > classification for the State-Based / Non-State / One-Sided targets — and the next hidden state
 > (lines 502-685).
@@ -63,7 +63,7 @@ steps are chained.
   (`width` is 1 for a point head and the family's parameter count otherwise).
 - `set_locked_dropout(enabled: bool)` (lines 687-701) / `reset_locked_dropout()` (lines 703-709) —
   toggle / refresh MC-dropout (ADR-057). `set_locked_dropout` switches ONLY the `LockedDropout`
-  submodules to train mode (line 700), leaving BatchNorm running stats and the train-only
+  submodules to train mode (line 700), leaving the train-only
   `reg_latent` path untouched (line 694).
 - `init_hTtime(hidden_channels, H, W) -> [1, hidden_channels, H, W]` zero state, float32 (lines
   711-724).
@@ -210,7 +210,7 @@ for _ in range(n_posterior):
 - **Green (the pre-activation output, `reg_latent`):** `tests/test_model_output_reg_latent.py`.
 - **Beige (integration through the rollout):** `tests/test_training_engine.py`,
   `tests/test_pipeline_integration.py`, `tests/test_scheduled_sampling.py`,
-  `tests/test_bn_recalibrate.py` (BN-recal for the C-184 recurrent-BN seed-bimodality),
+  `tests/architectures/test_fixed_norm.py` (the normalisation layers, every architecture),
   `tests/test_inference_orchestrator_pf.py`, `tests/distributions/test_head_wiring.py`.
 - Must protect against regression: the 15-site `ModuleDict` structure (masks change the posterior),
   the named-access `ModelOutput` shape, and the `"standard"` byte-identical fallback.
@@ -231,9 +231,9 @@ for _ in range(n_posterior):
 - **Un-adopted / banked:** the per-site `LockedDropout` `ModuleDict` (ADR-057 / C-128) is wired but
   MC-dropout is not the default inference path; enabling it changes the epistemic posterior, so it is
   a deliberate opt-in, not free.
-- **History, not to re-litigate:** recurrent BatchNorm caused seed-bimodal basins (C-184), mitigated
-  by post-train BN recalibration (default-on, tested in `test_bn_recalibrate.py`) — a property of the
-  BN layers here, addressed outside the class.
+- **History:** the normalisation layers were `nn.BatchNorm2d` until ADR-084 (2026-12-31). Their saved
+  statistics caused seed-bimodal basins (C-184), and in training they kept the size of a window from
+  the body (#863). The layers keep their `bn_` names, because saved models are read by them.
 - **Expected to change:** new distribution families extend behavior WITHOUT new branches in this file
   (the ADR-067 strangler-fig: `resolve_family` returns `None` for legacy, a family for new — lines
   96-99, 138-141). A new head param-count arrives via `family.n_params`, not an edit here.

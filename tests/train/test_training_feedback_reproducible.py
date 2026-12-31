@@ -30,7 +30,6 @@ def _config():
         ss_warmup_lessons=0,
         ss_feedback="sample",
         total_lessons=3,
-        bn_recalibrate=False,
         # As in production: only the counts are input, so a fed-back draw replaces all of them.
         features=["lr_f1", "lr_f2", "lr_f3"],
         input_channels=3,

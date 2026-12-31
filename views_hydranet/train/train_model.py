@@ -122,7 +122,7 @@ def train_model_artifact(
         # #695: the first and last month the model was trained on. `training_loop` measured them
         # on the data and put them on the model; they are NOT taken from the config, which says
         # what should have been trained on. Evaluation and forecasting refuse a model without
-        # them. None only after a `bn_recal_from` pass, which trains nothing.
+        # them.
         train_months = getattr(model, "train_months", None)
         config_snapshot["train_months"] = None if train_months is None else list(train_months)
         # #595: the version of this package that trained and saved the model.
@@ -152,11 +152,9 @@ def train_model_artifact(
             # must ride in the manifest — else two runs with different K share a snapshot and
             # silently defeat reproducibility.
             config_snapshot["n_head_samples"] = config.get("n_head_samples", 1)
-        # #817: whether the BatchNorm statistics saved in the model were recalibrated after
-        # training (`status` done, off or failed). The loader refuses a model whose
-        # recalibration failed.
-        if summary.get("bn_recalibration") is not None:
-            config_snapshot["bn_recalibration"] = summary["bn_recalibration"]
+        # ADR-084: the windows the normalisation was measured on, and per layer the smallest and
+        # largest spread. Provenance only; the numbers themselves are in the weights file.
+        config_snapshot["normalisation_measurement"] = summary["normalisation_measurement"]
         artifact_path.with_suffix(".pt.config.json").write_text(
             json.dumps(config_snapshot, indent=2)
         )
@@ -168,18 +166,5 @@ def train_model_artifact(
 
     else:
         logger.info("Skipping artifact save (sweep/dry-run active).")
-
-    # #817 (C-378): a failed BatchNorm recalibration stops the run, after the weights and the
-    # record are saved, so a finished training run is not lost and cannot be used unnoticed.
-    recal = summary.get("bn_recalibration") or {}
-    if recal.get("status") == "failed":
-        where = f" The weights are saved as {artifact_path.name}." if save_artifact else ""
-        err_msg = (
-            "The BatchNorm recalibration after training failed: "
-            f"{recal.get('error')}.{where} Its record says so, and the loader refuses it. "
-            "Nothing was bounded or replaced (#817)."
-        )
-        logger.error(err_msg)
-        raise RuntimeError(err_msg)
 
     return model, summary

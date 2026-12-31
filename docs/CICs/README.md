@@ -51,9 +51,10 @@ Contracts must be clear enough that:
 ## Active Contracts
 
 ### Model & Training Core
-- `HydraBNUNet06LSTM4.md` — the recurrent BN-U-Net + Quad-ConvLSTM model (per-timestep `forward`).
+- `HydraBNUNet06LSTM4.md` — the recurrent U-Net + Quad-ConvLSTM model (per-timestep `forward`).
+- `FixedNorm2d.md` — normalisation with numbers measured once before training (ADR-084).
 - `LockedDropout.md` — consistent-mask (variational) dropout for the AR rollout (ADR-057).
-- `TrainingEngine.md` — the recurrent training loop, scheduled-sampling feedback, BN recalibration.
+- `TrainingEngine.md` — the recurrent training loop, scheduled-sampling feedback, the measuring of the normalisation.
 - `CurriculumLearner.md`
 - `ScheduledSamplingMixer.md`
 - `BodySupervisionResolver.md`

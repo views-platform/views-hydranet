@@ -335,9 +335,7 @@ class HydranetManager(ForecastingModelManager):
                 f"The model has no usable record of the months it was trained on (found: "
                 f"{record!r}). It cannot be evaluated or used to forecast. A model saved before "
                 f"the fix of views-hydranet#695 has no record, and was trained on other months "
-                f"than its partition names: train it again. A model saved by a `bn_recal_from` "
-                f"pass has none either, because that pass trains nothing: use the model it was "
-                f"made from, or train one without `bn_recal_from`."
+                f"than its partition names: train it again."
             )
             logger.error(err_msg)
             raise ValueError(err_msg)

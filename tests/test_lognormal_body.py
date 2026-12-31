@@ -115,7 +115,6 @@ def _loop_cfg():
         transformations={"log1p": ["lr_f1", "lr_f2", "lr_f3"]},
         features=["lr_f1", "lr_f2", "lr_f3"],
         input_channels=3,
-        bn_recalibrate=False,
         run_type="calibration",
     )
 

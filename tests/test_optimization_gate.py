@@ -56,6 +56,7 @@ class TestGreenOptimizationGate:
         device = torch.device("cpu")
         model = torch.nn.Linear(2, 1).to(device)  # Changed to 2
         model.base = 1
+        model.NORMALISATION_STAGES = ()  # no normalisation layer to measure
         model.init_hTtime = lambda hidden_channels, H, W: torch.zeros(
             (1, 1, 1, 1), requires_grad=True
         )

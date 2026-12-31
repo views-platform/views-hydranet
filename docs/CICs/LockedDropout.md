@@ -91,7 +91,7 @@ per-step white noise that standard `nn.Dropout` injects — and that the free-ru
 - Consumed only by the architecture as per-site dropout modules (`HydraBNrecurrentUnet_06_LSTM4.py:333-335`, applied at
   the 15 call sites `:560-677`).
 - Locking is orchestrated by the model, not the module: `set_locked_dropout(enabled)` flips `locked` and puts only the
-  dropout submodules into train mode (BatchNorm running stats and the `reg_latent` path untouched), iterating
+  dropout submodules into train mode (the `reg_latent` path untouched), iterating
   `self.modules()`; `reset_locked_dropout(generator)` clears every site's mask and hands every site the stream
   the next masks are drawn from.
 - Inference (`HydraNetInference`) enables locking once at init (`hydranet_inference.py:130-131`) and calls

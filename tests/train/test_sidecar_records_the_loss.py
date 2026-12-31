@@ -30,7 +30,8 @@ def _save(tmp_path, **overrides):
     cfg = loop_config(loss_class="weighted_bce", **overrides)
     paths = MagicMock()
     paths.artifacts = tmp_path
-    with patch("views_hydranet.train.train_model.training_loop", return_value={"final_loss": 0.1}):
+    summary = {"final_loss": 0.1, "normalisation_measurement": {}}
+    with patch("views_hydranet.train.train_model.training_loop", return_value=summary):
         train_model_artifact(paths, cfg, CPU, MagicMock(), save_artifact=True)
     (sidecar_path,) = tmp_path.glob("*.pt.config.json")
     (weights_path,) = tmp_path.glob("*.pt")

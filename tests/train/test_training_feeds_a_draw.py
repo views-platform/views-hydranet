@@ -127,7 +127,6 @@ def test_training_passes_on_a_draw_for_a_distribution_body(monkeypatch, stated):
         transformations={"log1p": ["lr_f1", "lr_f2", "lr_f3"]},
         features=["lr_f1", "lr_f2", "lr_f3"],
         input_channels=3,
-        bn_recalibrate=False,
     )
     if stated is not None:
         cfg["ss_feedback"] = stated

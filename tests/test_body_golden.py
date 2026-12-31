@@ -56,7 +56,8 @@ from views_hydranet.utils.utils import choose_loss, choose_model  # noqa: E402
 
 GOLDEN = Path(__file__).parent / "golden" / "body_golden.json"
 #: Every parameter's gradient per case. First recorded from the older route before #629 deleted
-#: it; re-recorded by `--write` on 2026-12-19 (#784), see the test that reads it.
+#: it; re-recorded by `--write` on 2026-12-19 (#784) and 2026-12-31 (#865), see the test that
+#: reads it.
 GOLDEN_GRAD_ALL = Path(__file__).parent / "golden" / "body_grad_all_golden.json"
 CPU = torch.device("cpu")
 
@@ -259,6 +260,11 @@ def test_every_gradient_matches_the_recording(case):
     head-bias gradients differed by up to 3e-8 between the two routes (measured 2026-11-16) and
     which this test therefore compared with a tolerance. With one route and its own recording,
     every case is compared bit for bit on the recording machine.
+
+    Recorded again on 2026-12-31 (ADR-084, #865), because the network changed: its normalisation
+    layers no longer use the batch. What ties it to code that was tested: every number of all ten
+    cases is equal to what the experiment's code gives (`experiment/normalisation-battery`,
+    commit 8c58edf) with `normalisation='none'`, which is this layer before it is measured.
     """
     golden = json.loads(GOLDEN_GRAD_ALL.read_text())
     assert set(golden["cases"]) == set(CASES), "the full-gradient golden lost a case"

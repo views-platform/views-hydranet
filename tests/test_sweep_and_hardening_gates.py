@@ -80,7 +80,7 @@ def test_manager_sweep_skip_save_logic(tmp_path):
         ),
         patch(
             "views_hydranet.train.train_model.training_loop",
-            return_value={"final_loss": 0.1},
+            return_value={"final_loss": 0.1, "normalisation_measurement": {}},
         ),
         patch("torch.save") as mock_save,
     ):

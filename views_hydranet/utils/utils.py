@@ -219,9 +219,9 @@ def init_weights(m: nn.Module, config: dict[str, Any]) -> None:
 
     Every convolution weight (``nn.Conv2d``, ``nn.ConvTranspose2d``) and every ``nn.Linear`` weight
     follows the named scheme. Biases are not touched: they keep torch's default, and the forget
-    gates' start near 1 (#774) is set in a bias at construction. BatchNorm keeps torch's weight 1
-    and bias 0. Until 2026-12-21 ``nn.ConvTranspose2d`` was left out, which left the twelve
-    upsampling layers, about 27% of the weights, at torch's default (#761).
+    gates' start near 1 (#774) is set in a bias at construction. The normalisation layers
+    keep weight 1 and bias 0. Until 2026-12-21 ``nn.ConvTranspose2d`` was left out, which left the
+    twelve upsampling layers, about 27% of the weights, at torch's default (#761).
     """
     scheme = config["weight_init"]
     init = {

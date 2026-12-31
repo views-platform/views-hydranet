@@ -5,6 +5,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from views_hydranet.architectures.fixed_norm import FixedNorm2d
 from views_hydranet.architectures.locked_dropout import LockedDropout
 from views_hydranet.distributions import resolve_family
 
@@ -63,6 +64,18 @@ class HydraBNUNet06_LSTM4(nn.Module):
     Attributes:
         base (int): The number of hidden channels used as the architectural baseline.
     """
+
+    #: The normalisation layers in the order a forward pass reaches them, grouped so that no layer
+    #: of a group feeds another of the same group: the encoder's two, the bottleneck's, then the
+    #: first layer of each of the six decoders, then their second. Training measures one group per
+    #: pass (ADR-084). An architecture that adds a layer extends this.
+    NORMALISATION_STAGES = (
+        ("bn_enc_conv0",),
+        ("bn_enc_conv1",),
+        ("bn_bottleneck_conv",),
+        tuple(f"bn_dec_conv0_head{h}_{b}" for h in (1, 2, 3) for b in ("reg", "class")),
+        tuple(f"bn_dec_conv1_head{h}_{b}" for h in (1, 2, 3) for b in ("reg", "class")),
+    )
 
     def __init__(
         self,
@@ -182,16 +195,16 @@ class HydraBNUNet06_LSTM4(nn.Module):
             bias=False,
         )
 
-        self.bn_enc_conv0 = nn.BatchNorm2d(base)
+        self.bn_enc_conv0 = FixedNorm2d(base)
         self.pool0 = nn.MaxPool2d(2, 2, padding=0)
 
         self.enc_conv1 = nn.Conv2d(base, base * 2, kernel_size, padding=1, bias=False)
-        self.bn_enc_conv1 = nn.BatchNorm2d(base * 2)
+        self.bn_enc_conv1 = FixedNorm2d(base * 2)
         self.pool1 = nn.MaxPool2d(2, 2, padding=0)
 
         # bottleneck
         self.bottleneck_conv = nn.Conv2d(base * 2, base * 4, kernel_size, padding=1, bias=False)
-        self.bn_bottleneck_conv = nn.BatchNorm2d(base * 4)
+        self.bn_bottleneck_conv = FixedNorm2d(base * 4)
 
         # HEAD1 reg
         self.upsample0_head1_reg = nn.ConvTranspose2d(
@@ -200,7 +213,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv0_head1_reg = nn.Conv2d(
             base * 4, base * 2, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv0_head1_reg = nn.BatchNorm2d(base * 2)
+        self.bn_dec_conv0_head1_reg = FixedNorm2d(base * 2)
 
         self.upsample1_head1_reg = nn.ConvTranspose2d(
             base * 2, base, 2, stride=2, padding=0, output_padding=0
@@ -208,7 +221,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv1_head1_reg = nn.Conv2d(
             base * 2 + topskip_static, base, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv1_head1_reg = nn.BatchNorm2d(base)
+        self.bn_dec_conv1_head1_reg = FixedNorm2d(base)
 
         self.dec_conv4_head1_reg = nn.Conv2d(base, reg_out_ch, kernel_size, padding=1)
 
@@ -219,7 +232,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv0_head1_class = nn.Conv2d(
             base * 4, base * 2, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv0_head1_class = nn.BatchNorm2d(base * 2)
+        self.bn_dec_conv0_head1_class = FixedNorm2d(base * 2)
 
         self.upsample1_head1_class = nn.ConvTranspose2d(
             base * 2, base, 2, stride=2, padding=0, output_padding=0
@@ -227,7 +240,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv1_head1_class = nn.Conv2d(
             base * 2 + topskip_static, base, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv1_head1_class = nn.BatchNorm2d(base)
+        self.bn_dec_conv1_head1_class = FixedNorm2d(base)
 
         self.dec_conv4_head1_class = nn.Conv2d(base, output_channels, 3, padding=1)
 
@@ -238,7 +251,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv0_head2_reg = nn.Conv2d(
             base * 4, base * 2, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv0_head2_reg = nn.BatchNorm2d(base * 2)
+        self.bn_dec_conv0_head2_reg = FixedNorm2d(base * 2)
 
         self.upsample1_head2_reg = nn.ConvTranspose2d(
             base * 2, base, 2, stride=2, padding=0, output_padding=0
@@ -246,7 +259,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv1_head2_reg = nn.Conv2d(
             base * 2 + topskip_static, base, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv1_head2_reg = nn.BatchNorm2d(base)
+        self.bn_dec_conv1_head2_reg = FixedNorm2d(base)
 
         self.dec_conv4_head2_reg = nn.Conv2d(base, reg_out_ch, 3, padding=1)
 
@@ -257,7 +270,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv0_head2_class = nn.Conv2d(
             base * 4, base * 2, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv0_head2_class = nn.BatchNorm2d(base * 2)
+        self.bn_dec_conv0_head2_class = FixedNorm2d(base * 2)
 
         self.upsample1_head2_class = nn.ConvTranspose2d(
             base * 2, base, 2, stride=2, padding=0, output_padding=0
@@ -265,7 +278,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv1_head2_class = nn.Conv2d(
             base * 2 + topskip_static, base, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv1_head2_class = nn.BatchNorm2d(base)
+        self.bn_dec_conv1_head2_class = FixedNorm2d(base)
 
         self.dec_conv4_head2_class = nn.Conv2d(base, output_channels, kernel_size, padding=1)
 
@@ -276,7 +289,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv0_head3_reg = nn.Conv2d(
             base * 4, base * 2, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv0_head3_reg = nn.BatchNorm2d(base * 2)
+        self.bn_dec_conv0_head3_reg = FixedNorm2d(base * 2)
 
         self.upsample1_head3_reg = nn.ConvTranspose2d(
             base * 2, base, 2, stride=2, padding=0, output_padding=0
@@ -284,7 +297,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv1_head3_reg = nn.Conv2d(
             base * 2 + topskip_static, base, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv1_head3_reg = nn.BatchNorm2d(base)
+        self.bn_dec_conv1_head3_reg = FixedNorm2d(base)
 
         self.dec_conv4_head3_reg = nn.Conv2d(base, reg_out_ch, kernel_size, padding=1)
 
@@ -303,7 +316,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
             base * 4, base * 2, 2, stride=2, padding=0, output_padding=0
         )
         self.dec_conv0_head3_class = nn.Conv2d(base * 4, base * 2, 3, padding=1, bias=False)
-        self.bn_dec_conv0_head3_class = nn.BatchNorm2d(base * 2)
+        self.bn_dec_conv0_head3_class = FixedNorm2d(base * 2)
 
         self.upsample1_head3_class = nn.ConvTranspose2d(
             base * 2, base, 2, stride=2, padding=0, output_padding=0
@@ -311,7 +324,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv1_head3_class = nn.Conv2d(
             base * 2 + topskip_static, base, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv1_head3_class = nn.BatchNorm2d(base)
+        self.bn_dec_conv1_head3_class = FixedNorm2d(base)
 
         self.dec_conv4_head3_class = nn.Conv2d(base, output_channels, kernel_size, padding=1)
 

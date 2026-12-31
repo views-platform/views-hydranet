@@ -41,8 +41,8 @@ def _run(monkeypatch, *, diagnostics_on: bool):
     real_record = TrainingForensics.record
 
     def counting_forward(self, *a, **k):
-        # The midpoint biopsy is the only forward in evaluation mode: training and the BatchNorm
-        # recalibration both run with the model in training mode.
+        # The midpoint biopsy is the only forward in evaluation mode: training and the measuring
+        # of the normalisation both run with the model in training mode.
         if not self.training:
             counts["eval_forwards"] += 1
         return real_forward(self, *a, **k)
@@ -88,7 +88,7 @@ def test_the_trained_model_is_the_same_with_and_without_the_diagnostics(monkeypa
     """The reason the work may be skipped: it never changed a weight.
 
     Two runs from the same seed, one with the biopsy and the recorder running and one without.
-    Every tensor of the saved state must be equal, BatchNorm statistics included.
+    Every tensor of the saved state must be equal, the normalisation's numbers included.
     """
     with monkeypatch.context() as m:
         _, _, with_diagnostics = _run(m, diagnostics_on=True)
@@ -100,8 +100,8 @@ def test_the_trained_model_is_the_same_with_and_without_the_diagnostics(monkeypa
 
 
 def test_an_empty_stage_label_means_forward_only_even_with_diagnostics_on():
-    """The BatchNorm recalibration calls `train()` with `stage_label=""` so that no biopsy runs.
-    That must hold when diagnostics are on too."""
+    """The measuring of the normalisation calls `train()` with `stage_label=""` so that no biopsy
+    runs. That must hold when diagnostics are on too."""
     from views_hydranet.train.training_engine import TrainingContext, train
     from views_hydranet.utils.volume_sampler import VolumeSampler
 

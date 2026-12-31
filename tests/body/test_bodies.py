@@ -138,7 +138,7 @@ def test_activate_reproduces_what_the_head_reports(name):
 
 def test_the_mse_body_does_not_score_the_raw_output():
     """ADR-079 §5 condition 4. Skipping softplus trains one number and reports another."""
-    cfg, _, criterion, out, target = _setup("mse")
+    cfg, _, criterion, out, target = _setup("mse", seed=8)
     body = build_body(cfg, criterion)
     raw = out.reg_latent
     assert (raw[:, 0] < 0).any(), "the fixture needs a negative raw output or this proves nothing"

@@ -4,8 +4,8 @@ Two vehicles, because the two things under test live at different levels:
 
 * :func:`seq_fixture` — the real ``HydraBNUNet06_LSTM4`` plus a sparse log1p field, for anything
   that needs ``_process_sequence`` and a genuine autograd graph (BPTT reach, per-parameter
-  gradient health). ``TinyModel`` in the top-level ``tests/conftest.py`` has neither BatchNorm nor
-  a ConvLSTM, so it cannot exercise either.
+  gradient health). ``TinyModel`` in the top-level ``tests/conftest.py`` has neither a
+  normalisation layer nor a ConvLSTM, so it cannot exercise either.
 * :func:`loop_config` / :func:`loop_handler` — a minimal but *real* end-to-end ``training_loop``
   vehicle (real ``make()``, real optimizer, real data), for the guards that are inline in
   ``training_loop`` and therefore unreachable any other way: the gradient clip and the
