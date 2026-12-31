@@ -1,0 +1,97 @@
+STEP 1, read by PREREGISTRATION.md sections 5, 6 and 8
+
+Did it train?
+  B42: mse_identity_point, normalisation batch; spread of z 0.71, rank correlation 0.68: no sign
+  B43: mse_identity_point, normalisation batch; spread of z 0.86, rank correlation 0.68: no sign
+  F42: mse_identity_point, normalisation fixed; spread of z 0.87, rank correlation 0.68: no sign
+  F43: mse_identity_point, normalisation fixed; spread of z 0.99, rank correlation 0.69: no sign
+  X42: mse_identity_point, normalisation none; spread of z 0.93, rank correlation 0.69: no sign
+  X43: mse_identity_point, normalisation none; spread of z 0.88, rank correlation 0.70: no sign
+  T42: mse_softplus_point, normalisation batch; spread of z 0.75, rank correlation 0.66: no sign
+  Tx42: mse_softplus_point, normalisation none; spread of z 0.00, rank correlation 0.00: DID NOT TRAIN: sign 4 (spread of z 0.000); sign 5 (rank correlation 0.00); sign 6 (z below 0.01 in every cell with 100 or more deaths)
+  Blate42: mse_identity_point, normalisation batch; spread of z 0.75, rank correlation 0.65: no sign
+  Blate43: mse_identity_point, normalisation batch; spread of z 0.86, rank correlation 0.68: no sign
+  Bmap42: mse_identity_point, normalisation batch; spread of z 1.24, rank correlation 0.67: no sign
+  Bmap43: mse_identity_point, normalisation batch; spread of z 5.54, rank correlation 0.71: no sign
+  Bfirst42: mse_identity_point, normalisation batch; spread of z 0.70, rank correlation 0.68: no sign
+  Bfirst43: mse_identity_point, normalisation batch; spread of z 0.86, rank correlation 0.68: no sign
+
+State-based violence, 100-999 deaths in the last known month
+  B42: E on training months -1.39 (-1.53 to -1.22; 542 in 163 cells)
+  B43: E on training months -0.92 (-1.05 to -0.79; 542 in 163 cells)
+  F42: E on training months -0.61 (-0.74 to -0.46; 542 in 163 cells)
+  F43: E on training months -0.26 (-0.38 to -0.14; 542 in 163 cells)
+  F42 minus B42: C +0.69 (+0.60 to +0.77; 182 in 67 cells)
+  F43 minus B43: C +0.62 (+0.53 to +0.71; 182 in 67 cells)
+  arm F: larger
+  X42: E on training months -0.49 (-0.62 to -0.35; 542 in 163 cells)
+  X43: E on training months -0.71 (-0.82 to -0.59; 542 in 163 cells)
+  X42 minus B42: C +0.91 (+0.81 to +0.99; 182 in 67 cells)
+  X43 minus B43: C +0.16 (+0.06 to +0.25; 182 in 67 cells)
+  arm X: between
+  T42: E on training months -1.12 (-1.24 to -0.98; 542 in 163 cells)
+  T42 minus B42: C +0.21 (+0.12 to +0.31; 182 in 67 cells)
+  arm T: one seed
+  Tx42: E on training months -4.17 (-4.38 to -3.89; 542 in 163 cells)
+  Tx42 minus B42: C -2.63 (-2.83 to -2.44; 182 in 67 cells)
+  arm Tx: did not train, no label
+  Blate42: E on training months -1.28 (-1.44 to -1.11; 542 in 163 cells)
+  Blate43: E on training months -0.91 (-1.04 to -0.78; 542 in 163 cells)
+  Blate42 minus B42: C +0.04 (-0.02 to +0.09; 182 in 67 cells)
+  Blate43 minus B43: C +0.01 (+0.01 to +0.01; 182 in 67 cells)
+  arm Blate: no difference
+  Bmap42: E on training months +0.66 (+0.45 to +0.87; 542 in 163 cells)
+  Bmap43: E on training months +16.50 (+15.19 to +17.49; 542 in 163 cells)
+  Bmap42 minus B42: C +1.98 (+1.80 to +2.15; 182 in 67 cells)
+  Bmap43 minus B43: C +17.24 (+15.90 to +18.49; 182 in 67 cells)
+  arm Bmap: larger
+  Bfirst42: E on training months -1.39 (-1.53 to -1.23; 542 in 163 cells)
+  Bfirst43: E on training months -0.91 (-1.04 to -0.77; 542 in 163 cells)
+  Bfirst42 minus B42: C +0.01 (-0.00 to +0.03; 182 in 67 cells)
+  Bfirst43 minus B43: C +0.01 (+0.01 to +0.01; 182 in 67 cells)
+  arm Bfirst: no difference
+  arm B on its own training months: short
+  VERDICT: supported
+    best of F and X: F
+    the two disagree: F larger (+0.65), X between (+0.53)
+
+State-based violence, 1000+ deaths in the last known month
+  B42: E on training months -3.29 (-3.79 to -2.92; 15 in 9 cells)
+  B43: E on training months -2.57 (-3.30 to -1.98; 15 in 9 cells)
+  F42: E on training months -1.58 (-2.07 to -1.06; 15 in 9 cells)
+  F43: E on training months -1.17 (-1.86 to -0.59; 15 in 9 cells)
+  F42 minus B42: C +1.10 (+0.96 to +1.26; 41 in 20 cells)
+  F43 minus B43: C +1.24 (+0.98 to +1.56; 41 in 20 cells)
+  arm F: larger
+  X42: E on training months -1.59 (-2.15 to -1.06; 15 in 9 cells)
+  X43: E on training months -2.03 (-2.76 to -1.37; 15 in 9 cells)
+  X42 minus B42: C +1.56 (+1.43 to +1.70; 41 in 20 cells)
+  X43 minus B43: C +0.48 (+0.28 to +0.69; 41 in 20 cells)
+  arm X: larger
+  T42: E on training months -2.66 (-3.06 to -2.29; 15 in 9 cells)
+  T42 minus B42: C +0.37 (+0.21 to +0.55; 41 in 20 cells)
+  arm T: one seed
+  Tx42: E on training months -6.54 (-6.92 to -6.12; 15 in 9 cells)
+  Tx42 minus B42: C -3.11 (-3.35 to -2.84; 41 in 20 cells)
+  arm Tx: did not train, no label
+  Blate42: E on training months -3.22 (-3.72 to -2.82; 15 in 9 cells)
+  Blate43: E on training months -2.56 (-3.29 to -1.97; 15 in 9 cells)
+  Blate42 minus B42: C -0.00 (-0.14 to +0.11; 41 in 20 cells)
+  Blate43 minus B43: C +0.02 (+0.02 to +0.02; 41 in 20 cells)
+  arm Blate: no difference
+  Bmap42: E on training months -0.95 (-1.64 to -0.34; 15 in 9 cells)
+  Bmap43: E on training months +19.50 (+14.27 to +22.97; 15 in 9 cells)
+  Bmap42 minus B42: C +2.45 (+2.17 to +2.72; 41 in 20 cells)
+  Bmap43 minus B43: C +21.71 (+19.67 to +23.63; 41 in 20 cells)
+  arm Bmap: larger
+  Bfirst42: E on training months -3.26 (-3.78 to -2.87; 15 in 9 cells)
+  Bfirst43: E on training months -2.55 (-3.29 to -1.96; 15 in 9 cells)
+  Bfirst42 minus B42: C +0.04 (+0.01 to +0.08; 41 in 20 cells)
+  Bfirst43 minus B43: C +0.02 (+0.02 to +0.02; 41 in 20 cells)
+  arm Bfirst: no difference
+  arm B on its own training months: short
+  VERDICT: supported
+    best of F and X: F
+
+H-BN over the two classes: supported
+Trap M2, a softplus on a log-scale output: confirmed in HydraNet (Tx did not train and X did)
