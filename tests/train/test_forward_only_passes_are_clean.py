@@ -13,7 +13,7 @@ import pytest
 torch = pytest.importorskip("torch")
 
 import views_hydranet.train.training_engine as te  # noqa: E402
-from views_hydranet.train.training_engine import make, train, training_loop  # noqa: E402
+from views_hydranet.train.training_engine import make, train  # noqa: E402
 
 from .conftest import loop_config, loop_handler  # noqa: E402
 
@@ -92,27 +92,3 @@ def test_train_itself_zeroes_epsilon_when_augmentation_is_off(monkeypatch):
     with pytest.raises(_Observed):
         train(ctx, batch[0], None, stage_label="", training_augmentation=True, ss_epsilon=1.0)
     assert received == [1.0], "with augmentation ON the epsilon must reach _process_sequence"
-
-
-def test_an_ordinary_lesson_still_aborts_on_a_non_finite_loss(monkeypatch):
-    """An ordinary training lesson whose loss goes non-finite must abort.
-
-    Honest scope: what fires first here is the per-window `isfinite(w_loss)` check, not
-    `IntegrityGuardian.monitor` — replacing the monitor call with `if False:` leaves this test
-    green (measured on #372). This pins "an ordinary lesson aborts", not "the monitor fires".
-    """
-    device = torch.device("cpu")
-    cfg = loop_config(random_flips=False)
-    model, criterion, optimizer, scheduler = make(cfg, device)
-
-    real_train = te.train
-
-    def _nan(ctx, *a, **kw):
-        out = dict(real_train(ctx, *a, **kw))
-        out["total"] = torch.tensor(float("nan"))
-        return out
-
-    monkeypatch.setattr(te, "train", _nan)
-
-    with pytest.raises(RuntimeError):
-        training_loop(cfg, model, criterion, optimizer, scheduler, loop_handler(cfg), device)

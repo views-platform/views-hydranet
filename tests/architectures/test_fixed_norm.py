@@ -132,6 +132,21 @@ def test_no_architecture_has_a_layer_that_normalises_with_the_batch(name):
 
 
 @pytest.mark.parametrize("name", sorted(architecture_names()))
+def test_a_far_away_cell_does_not_change_what_the_body_gives_here(name):
+    """However a normalisation by the window is written, as a layer or as a function call, it lets
+    one cell reach every other one. Without it a cell reaches only its surroundings."""
+    model = _build(name).eval()
+    x = torch.rand(1, 3, 128, 128, generator=torch.Generator().manual_seed(4))
+    moved = x.clone()
+    moved[..., -1, -1] += 100.0
+    h = model.init_hTtime(model.base, 128, 128).float()
+    with torch.no_grad():
+        was, now = model(x, h).reg, model(moved, h).reg
+    assert not torch.equal(now[..., -8:, -8:], was[..., -8:, -8:])
+    assert torch.allclose(now[..., :8, :8], was[..., :8, :8], rtol=0, atol=1e-6)
+
+
+@pytest.mark.parametrize("name", sorted(architecture_names()))
 def test_the_stages_name_every_layer_once_in_the_order_a_forward_pass_reaches_them(name):
     """No layer may stand in an earlier stage than one that feeds it. Checked on the graph: a
     change of a layer's bias must not change the input of another layer of its stage or of an

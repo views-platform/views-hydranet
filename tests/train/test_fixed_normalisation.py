@@ -7,6 +7,7 @@ dropout on as in forecasting (ADR-057), and measuring must not change what train
 
 from __future__ import annotations
 
+import hashlib
 import json
 import random
 from types import SimpleNamespace
@@ -197,6 +198,37 @@ def test_measuring_runs_clean_windows_with_dropout_on(monkeypatch):
     assert dropout == {True}
 
 
+def _measure_one(x: torch.Tensor):
+    net = torch.nn.Sequential(FixedNorm2d(x.shape[1]))
+    return net[0], measure_normalisation(net, (("0",),), lambda: net(x))["layers"]["0"]
+
+
+def test_a_small_spread_on_a_large_average_is_measured():
+    """In float32 the sums would lose it."""
+    x = 1000 + 0.1 * torch.randn(1, 1, 64, 64, generator=torch.Generator().manual_seed(1))
+    layer, _ = _measure_one(x)
+    assert float(layer.spread[0]) == pytest.approx(float(x.double().std()), rel=2e-3)
+
+
+def test_the_extra_step_of_the_pushforward_is_not_measured():
+    """It feeds the network its own output, which is not what the first lesson starts on."""
+    counts = {
+        "body": "nll_softplus_nb",
+        "features": ["lr_f1", "lr_f2", "lr_f3"],
+        "input_channels": 3,
+        "ss_feedback": "mean",
+        "forecast_composition": "soft_gate",
+    }
+    numbers = []
+    for weight in (0.0, 1.0):
+        cfg, model, ctx, handler = _rig(pushforward_weight=weight, **counts)
+        torch.manual_seed(5)
+        te._measure_normalisation(ctx, handler, cfg)
+        numbers.append(_numbers(model))
+    for key, value in numbers[0].items():
+        assert torch.equal(numbers[1][key], value), key
+
+
 # ── 🟩 measuring does not disturb training ──────────────────────────────────────────────────
 
 
@@ -224,6 +256,23 @@ def test_measuring_leaves_the_random_generators_where_they_were(monkeypatch):
     assert drawn
     assert torch.equal(torch.get_rng_state(), before[0])
     assert (_numpy_state(), random.getstate()) == before[1:]
+
+
+def test_the_generators_of_the_gpu_are_put_back_too(monkeypatch):
+    back = []
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "get_rng_state_all", lambda: ["as it was"])
+    monkeypatch.setattr(torch.cuda, "set_rng_state_all", back.append)
+    with te._random_states_kept():
+        pass
+    assert back == [["as it was"]]
+
+
+def test_a_measuring_pass_draws_no_picture_and_records_nothing():
+    cfg, model, ctx, _ = _rig()
+    ctx.viz, ctx.forensics, ctx.loss_scale = object(), object(), torch.ones(6)
+    quiet = te._silent_context(ctx, model, cfg)
+    assert (quiet.viz, quiet.forensics, quiet.loss_scale) == (None, None, None)
 
 
 def test_measuring_moves_no_weight_and_leaves_no_gradient():
@@ -271,7 +320,13 @@ def test_the_loss_scale_is_measured_on_the_normalised_network(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "setting", [{"bn_recalibrate": True}, {"bn_recal_windows": 30}, {"bn_recal_from": "a.pt"}]
+    "setting",
+    [
+        {"bn_recalibrate": True},
+        {"bn_recalibrate": False},
+        {"bn_recal_windows": 30},
+        {"bn_recal_from": "a.pt"},
+    ],
 )
 def test_a_setting_of_the_old_recalibration_is_refused_with_the_reason(setting):
     from views_hydranet.utils.config_initializer import HydraNetConfig
@@ -370,6 +425,23 @@ def test_a_saved_model_comes_back_with_its_numbers_and_says_what_they_were_measu
             "largest_spread": pytest.approx(float(layer.spread.max())),
             "channels_at_floor": 0,
         }
+
+
+def test_a_saved_model_with_a_number_missing_is_refused_by_the_loader(tmp_path):
+    cfg = loop_config(run_type="calibration")
+    _, saved, _ = _save(tmp_path, cfg)
+    weights = torch.load(saved, weights_only=True)
+    del weights["bn_enc_conv1.spread"]
+    torch.save(weights, saved)
+    saved.with_suffix(".pt.sha256").write_text(hashlib.sha256(saved.read_bytes()).hexdigest())
+    with pytest.raises(RuntimeError, match="bn_enc_conv1.spread"):
+        _load(tmp_path, cfg, saved)
+
+
+def test_a_channel_counts_as_constant_when_the_added_constant_is_the_larger_part():
+    noise = torch.randn(1, 2, 64, 64, generator=torch.Generator().manual_seed(1))
+    _, record = _measure_one(noise * torch.tensor([5e-6, 5e-5]).sqrt().view(1, 2, 1, 1))
+    assert record["channels_at_floor"] == 1
 
 
 def test_a_channel_that_is_constant_on_the_measuring_windows_is_counted():
