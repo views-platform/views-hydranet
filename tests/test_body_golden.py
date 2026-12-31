@@ -264,8 +264,8 @@ def test_every_gradient_matches_the_recording(case):
     Recorded again on 2026-12-31 (ADR-084, #865), because the network changed: its normalisation
     layers no longer use the batch. What ties it to code that was tested: every number of all ten
     cases is equal to what the experiment's code gives (`experiment/normalisation-battery`,
-    commit 8c58edf) with `normalisation='none'`, which is this layer before it is measured; the squared error is that
-    code's `mse_identity_point` (ADR-085).
+    commit 8c58edf) with `normalisation='none'`, which is this layer before it is measured; the
+    squared error is that code's `mse_identity_point` (ADR-085).
     """
     golden = json.loads(GOLDEN_GRAD_ALL.read_text())
     assert set(golden["cases"]) == set(CASES), "the full-gradient golden lost a case"
