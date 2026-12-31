@@ -32,7 +32,7 @@ def _make_config(mode="stochastic"):
         "sampling_strategy": "threshold",
         "time_steps": 2,
         "steps": [1, 2],
-        "body": "mse_softplus_point",
+        "body": "mse_identity_point",
         "max_forecast_to_training_ratio": 1000.0,  # ADR-082: required for this body
     }
 

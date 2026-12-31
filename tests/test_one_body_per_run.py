@@ -31,7 +31,7 @@ from tests.test_training_months_match_partition import (
 from views_hydranet.utils.config_initializer import HydraNetConfig
 
 EVALUATED = "test_longer_than_forecast"
-COUNT_BODY = "mse_softplus_point"
+COUNT_BODY = "mse_identity_point"
 RANKING_BODY = "listwise_softplus_point"  # the same one-channel head as COUNT_BODY
 ANOTHER_BODY = "another body than"
 NO_RECORD = "does not record the body"
@@ -118,13 +118,15 @@ def test_two_distribution_bodies_of_the_same_width_are_told_apart(tmp_path):
 
 
 def test_a_saved_model_whose_record_states_no_body_is_refused(run_and_root):
-    """Such a record is from before 2026-11-20. Its head is rebuilt from a guess (both point
-    bodies build the same head), and a guess is not compared with the config."""
+    """Such a record is from before 2026-11-20. Its body is read from the old settings, and what
+    was not recorded as a body is not compared with the config."""
     run, root = run_and_root
     (path,) = (root / "artifacts").glob("*.pt.config.json")
     record = json.loads(path.read_text())
     del record["body"]
-    record.update(output_distribution="standard", reg_activation="softplus")  # the old spelling
+    record.update(  # the old spelling
+        output_distribution="standard", reg_activation="softplus", loss_reg="listwise_level"
+    )
     path.write_text(json.dumps(record))
     with pytest.raises(ValueError, match=NO_RECORD):
         evaluate(run)

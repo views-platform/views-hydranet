@@ -1,4 +1,4 @@
-"""The `body` setting and its five values (ADR-081, issue #633, story #668).
+"""The `body` setting and its values (ADR-081, issue #633, story #668).
 
 🟩 Green and 🟫 beige by the ADR-005 taxonomy: what each value fixes, and the configs refused.
 """
@@ -18,7 +18,7 @@ from views_hydranet.body.vocabulary import (
 # ADR-081 §2, the declared vocabulary and the rename table, written out here so that a change to
 # the table in the code is a change this test sees.
 EXPECTED = {
-    "mse_softplus_point": ("standard", "mse"),
+    "mse_identity_point": ("standard", "mse"),
     "listwise_softplus_point": ("standard", "listwise_level"),
     # Added 2026-12-03 (owner, views-models#729): the ranking loss weighted by level number.
     "listwise_loggain_softplus_point": ("standard", "listwise_level_loggain"),
@@ -31,7 +31,7 @@ EXPECTED = {
 
 # The five combinations the 37 views-models configs wrote before #633 (ADR-081 §2 rename table).
 OLD_SPELLING = [
-    ("mse", "standard", "mse_softplus_point"),
+    ("mse", "standard", "mse_softplus_point"),  # removed (ADR-085)
     ("listwise_level", "standard", "listwise_softplus_point"),
     ("mse", "nb", "nll_softplus_nb"),
     ("mse", "truncated_nb", "nll_softplus_truncated_nb"),

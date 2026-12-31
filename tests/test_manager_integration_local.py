@@ -65,7 +65,7 @@ INTEGRATION_CFG = {
     "scheduler": "none",
     "warmup_steps": 1,
     "clip_grad_norm": True,
-    "body": "mse_softplus_point",
+    "body": "mse_identity_point",
     "max_forecast_to_training_ratio": 1000.0,  # ADR-082: required for this body
     "loss_class": "bce",
     "loss_class_gamma": 1,

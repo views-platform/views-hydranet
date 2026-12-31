@@ -1,8 +1,7 @@
-"""The regression-head activation: softplus only (ADR-079 Rule 1, amended 2026-11-20, #632).
+"""The activation of a "standard" regression head (ADR-079 Rule 1, ADR-085).
 
-`reg_activation` stays as a setting so that a second activation can be added later. Today the only
-implemented one is softplus; a model built without the setting gets softplus, and any other value
-is refused by the model (and by the config schema, #650). ReLU was the default until 2026-11-20.
+Softplus for the ranking bodies, none for the squared error. The body names it. Any other value is
+refused by the model. ReLU was the default until 2026-11-20 (#632).
 """
 
 import pytest
@@ -24,9 +23,9 @@ def _act(output_distribution, reg_activation):
     return m._reg_activation
 
 
-def test_the_implemented_activations_are_softplus_alone():
+def test_the_implemented_activations_are_softplus_and_none():
     """A literal, so adding an activation is a deliberate change here, not a side effect."""
-    assert IMPLEMENTED_REG_ACTIVATIONS == ("softplus",)
+    assert IMPLEMENTED_REG_ACTIVATIONS == ("softplus", "identity")
 
 
 def test_default_standard_is_softplus():
@@ -43,6 +42,6 @@ def test_anything_else_is_refused_and_names_what_is_implemented(value):
     with pytest.raises(ValueError) as excinfo:
         _act("standard", value)
     assert str(excinfo.value) == (
-        f"reg_activation={value!r} is not implemented. Only ['softplus'] is implemented at "
-        "present (ADR-079 Rule 1, views-hydranet issue #632)."
+        f"reg_activation={value!r} is not implemented. Only ['softplus', 'identity'] is "
+        "implemented at present (ADR-079 Rule 1, views-hydranet issue #632)."
     )

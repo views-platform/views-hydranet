@@ -39,8 +39,8 @@ def _save(tmp_path, **overrides):
 
 
 def test_a_mean_squared_error_model_records_its_body(tmp_path):
-    sidecar, _ = _save(tmp_path, body="mse_softplus_point")
-    assert sidecar["body"] == "mse_softplus_point"
+    sidecar, _ = _save(tmp_path, body="mse_identity_point")
+    assert sidecar["body"] == "mse_identity_point"
     assert "loss_reg_listwise_transform" not in sidecar
     assert "loss_reg_y_max" not in sidecar
 
@@ -55,7 +55,7 @@ def test_a_ranking_model_records_its_body_its_bound_and_the_function_actually_us
 
 
 def test_the_two_one_output_bodies_do_not_write_the_same_sidecar(tmp_path):
-    a, _ = _save(tmp_path / "a", body="mse_softplus_point")
+    a, _ = _save(tmp_path / "a", body="mse_identity_point")
     b, _ = _save(tmp_path / "b", body="listwise_softplus_point", loss_reg_y_max=1e4)
     assert a["body"] != b["body"]
 
@@ -74,7 +74,7 @@ def test_a_distribution_model_records_its_body_and_none_of_the_old_settings(
 @pytest.mark.parametrize(
     "overrides",
     [
-        {"body": "mse_softplus_point"},
+        {"body": "mse_identity_point"},
         {"body": "listwise_softplus_point", "loss_reg_y_max": 1e4},
         {"body": "nll_softplus_nb"},
     ],
@@ -89,11 +89,6 @@ def test_a_saved_model_reloads_strictly(tmp_path, overrides):
 @pytest.mark.parametrize(
     "old_record,body",
     [
-        ({"output_distribution": "standard", "reg_activation": "softplus"}, "mse_softplus_point"),
-        (
-            {"output_distribution": "standard", "reg_activation": "softplus", "loss_reg": "mse"},
-            "mse_softplus_point",
-        ),
         (
             {
                 "output_distribution": "standard",
@@ -104,7 +99,7 @@ def test_a_saved_model_reloads_strictly(tmp_path, overrides):
         ),
         ({"output_distribution": "nb", "reg_activation": None}, "nll_softplus_nb"),
     ],
-    ids=["point_no_loss", "point_mse", "point_ranking", "nb"],
+    ids=["point_ranking", "nb"],
 )
 def test_a_record_saved_before_633_still_loads(tmp_path, old_record, body):
     """Every sidecar written before #633 states the three old settings, not `body`. The fetcher

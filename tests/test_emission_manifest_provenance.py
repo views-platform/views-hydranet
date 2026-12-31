@@ -482,7 +482,7 @@ def test_a_defect_inside_the_provenance_block_is_reported_as_a_defect(tmp_path, 
 # Written out by hand, not derived from the vocabulary's flag, so a wrong flag cannot also make
 # this list wrong.
 _COUNT_BODIES = (
-    "mse_softplus_point",
+    "mse_identity_point",
     "nll_softplus_nb",
     "nll_softplus_truncated_nb",
     "nll_softplus_mixture_nb",
@@ -521,7 +521,7 @@ def test_the_forecast_targets_are_labelled_by_what_the_body_outputs(tmp_path, bo
 
 def test_the_label_follows_the_config_the_run_used_not_the_manager_s(tmp_path):
     """The manager's merged config says count body; the run used a ranker. The ranker wins."""
-    fake, predictions = _fake_manager(tmp_path, {"body": "mse_softplus_point"})
+    fake, predictions = _fake_manager(tmp_path, {"body": "mse_identity_point"})
     _write(fake, _ctx(orchestrator_config={"body": "listwise_loggain_softplus_point"}))
 
     assert read_manifest(predictions / MANIFEST_FILENAME).quantities["lr_sb_best"] == "score"

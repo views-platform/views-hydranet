@@ -80,10 +80,10 @@ def check_output_distribution(name: str) -> None:
     raise ValueError(err_msg)
 
 
-#: The activations a `standard` regression head can apply (ADR-079 Rule 1, amended 2026-11-20,
-#: issue #632). The setting `reg_activation` stays so that a second activation can be added here
-#: later; today softplus is the only one. ReLU was removed: its heads died on rare targets (C-178).
-IMPLEMENTED_REG_ACTIVATIONS: tuple[str, ...] = ("softplus",)
+#: The activations a `standard` regression head can apply: softplus for the ranking bodies, nothing
+#: ("identity") for the squared error (ADR-079 Rule 1, ADR-085). The body names it in `BODY_NAMES`;
+#: a config cannot. ReLU was removed: its heads died on rare targets (C-178).
+IMPLEMENTED_REG_ACTIVATIONS: tuple[str, ...] = ("softplus", "identity")
 
 
 def check_reg_activation(name: object) -> None:
@@ -1832,7 +1832,7 @@ class HydraNetConfig(BaseModel):
                     f"'{self.body}' gives the {body_class.__name__}, which trains on every "
                     f"cell (requires_all_cells) — the window would be silently ignored. Use "
                     f"body_supervision='all' with this loss, or the mean squared error body "
-                    f"(body='mse_softplus_point') with a supervision window."
+                    f"(body='mse_identity_point') with a supervision window."
                 )
                 logger.error(err_msg)
                 raise ValueError(err_msg)

@@ -61,7 +61,7 @@ def test_the_refusal_is_about_the_ranking_loss_not_about_standard_heads(valid_co
     _, tf = _move_out_of_log1p(valid_config_dict, "identity")
     cfg = {
         **valid_config_dict,
-        "body": "mse_softplus_point",
+        "body": "mse_identity_point",
         "transformations": tf,
     }
-    assert HydraNetConfig(**cfg).body == "mse_softplus_point"
+    assert HydraNetConfig(**cfg).body == "mse_identity_point"

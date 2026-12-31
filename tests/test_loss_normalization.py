@@ -59,7 +59,7 @@ CONFIG = {
     "learning_rate": 1e-3,
     "weight_decay": 0.0,
     "scheduler": "none",
-    "body": "mse_softplus_point",
+    "body": "mse_identity_point",
     "loss_class": "weighted_bce",
     "loss_class_pos_weight": 2.0,
     "clip_grad_norm": True,

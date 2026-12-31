@@ -33,9 +33,8 @@ Batch normalisation was too low on its own training months in both groups, so la
 
 ## What the evidence does not cover
 
-- It was measured on one body: a squared error on the logarithm with no activation on the output. That body is on the branch of the experiment and not in this package. **No body of this package has been trained with fixed averages in a real run.** In short runs on made-up data this code gives bit for bit the weights of the experiment's code, for every body of the package.
-- **`mse_softplus_point`, the only squared-error body of this package, is expected to fail under this decision.** With no normalisation it did not train in the same experiment (one seed). In an earlier experiment with the U-Net alone, the same loss and the same softplus with fixed averages died: the raw output went far below 0, where a softplus passes almost no gradient, and the estimate was 0 everywhere (one run of 300 steps). Without the softplus, and nothing else changed, it trained. Batch normalisation hid this. What to do with that body is not decided here.
-- A body with a negative binomial and a softplus on its mean trained with fixed averages in that same experiment (one run), and gave the largest cells about 4 times what it gave with batch normalisation, still only 5% of the record.
+- It was measured on one body: a squared error on the logarithm with no activation on the output. That body came into this package together with this decision (ADR-085), because the squared-error body before it does not survive without batch normalisation. In short runs on made-up data this code gives bit for bit the weights of the experiment's code, for every body.
+- **No count body of this package has been trained with fixed averages in a real run.** In an earlier experiment with the U-Net alone, the negative binomial with a softplus on its mean trained with fixed averages (one run), and gave the largest cells about 4 times what it gave with batch normalisation, still only 5% of the record.
 - Only forecast month 1 was read. Whether forecasts stay stable over 36 months is not known.
 - Two seeds. The group of 1,000 or more is 41 pairs of cell and start month, in 20 cells.
 - It is not the whole fault. With fixed averages the typical estimate is still 11% and 29% of the record in cells with 1,000 or more, and 27% and 45% in cells with 100 to 999.

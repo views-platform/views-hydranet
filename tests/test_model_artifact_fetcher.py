@@ -281,6 +281,7 @@ class TestGreenStateDictSerialization:
                     "dropout_rate": 0.0,
                     # Otherwise refused as a ReLU head (#632 S2).
                     "reg_activation": "softplus",
+                    "loss_reg": "listwise_level",
                 }
             )
         )
@@ -346,6 +347,7 @@ class TestGreenStateDictSerialization:
                     "dropout_rate": 0.0,
                     # Otherwise refused as a ReLU head (#632 S2).
                     "reg_activation": "softplus",
+                    "loss_reg": "listwise_level",
                 }
             )
         )

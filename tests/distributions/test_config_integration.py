@@ -37,7 +37,7 @@ def test_family_output_distributions_accepted(valid_config_dict, fam):
 
 
 def test_the_point_body_is_still_accepted(valid_config_dict):
-    cfg = _cfg(valid_config_dict, body="mse_softplus_point")
+    cfg = _cfg(valid_config_dict, body="mse_identity_point")
     assert HydraNetConfig(**cfg).body_distribution == "standard"
 
 
@@ -106,7 +106,7 @@ def test_n_head_samples_below_one_rejected(valid_config_dict, bad_k):
 
 
 def test_k_gt_1_on_a_point_body_raises(valid_config_dict):
-    cfg = _cfg(valid_config_dict, body="mse_softplus_point", n_head_samples=3)
+    cfg = _cfg(valid_config_dict, body="mse_identity_point", n_head_samples=3)
     with pytest.raises(ValidationError, match="n_head_samples"):
         HydraNetConfig(**cfg)
 

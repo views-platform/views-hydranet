@@ -42,10 +42,7 @@ class _ZeroModel(torch.nn.Module):
 
     def forward(self, x: torch.Tensor, hidden):  # noqa: ANN001 - stub
         b = x.shape[0]
-        # A prediction of exactly 0 after the head's softplus: softplus(-1e4) underflows to 0.0 in
-        # float32. The body route (#629) reads the raw output and checks it against `reg`.
-        raw = torch.full((b, self.n_reg, self.h, self.w), -1e4)
-        reg = torch.nn.functional.softplus(raw)
+        reg = raw = torch.zeros(b, self.n_reg, self.h, self.w)
         cls = torch.zeros(b, self.n_cls, self.h, self.w)
         return types.SimpleNamespace(reg=reg, cls=cls, reg_latent=raw, h_next=hidden)
 

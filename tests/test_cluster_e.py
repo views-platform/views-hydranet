@@ -8,7 +8,6 @@ C-48: QS99 tail regularizer (distribution-free pinball)
 
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
 
 from tests._body_for import body_for
 from views_hydranet.architectures.HydraBNrecurrentUnet_06_LSTM4 import ModelOutput
@@ -275,8 +274,8 @@ def make_tiny_model():
 
         def forward(self, x, h):
             out = self.conv(x)
-            # As the real head: softplus on the output, the raw output for the body route (#629).
-            return ModelOutput(reg=F.softplus(out), cls=out, h_next=h, reg_latent=out)
+            # As the real head of the squared error: the raw output as it is (ADR-085).
+            return ModelOutput(reg=out, cls=out, h_next=h, reg_latent=out)
 
         def init_hTtime(self, hidden_channels, H, W):
             return torch.zeros(1, hidden_channels, H, W)

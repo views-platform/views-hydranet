@@ -1,6 +1,6 @@
 """Issue #632 S2: a saved model whose regression head was trained with ReLU is refused on reload.
 
-ADR-079 Rule 1: a `standard` head applies softplus. ReLU and softplus have the same weights, so a
+ADR-079 Rule 1: no head applies ReLU. A head's weights do not show its activation, so a
 ReLU model would load without an error and forecast different numbers (C-179). These tests drive
 the real reload, `ModelArtifactFetcher.fetch_model_artifact`, on both of its routes: the weights
 with a config sidecar, and the older whole pickled model without one.
@@ -50,7 +50,9 @@ def _save_with_sidecar(tmp_path, sidecar: dict) -> None:
     which is exactly why a ReLU sidecar must be refused rather than trusted.
     """
     distribution = sidecar.get("output_distribution", "standard")
-    body = "mse_softplus_point" if distribution == "standard" else f"nll_softplus_{distribution}"
+    body = (
+        "listwise_softplus_point" if distribution == "standard" else f"nll_softplus_{distribution}"
+    )
     model = choose_model({**ARCH, "body": body}, CPU)
     torch.save(model.state_dict(), tmp_path / NAME)
     (tmp_path / NAME).with_suffix(".pt.config.json").write_text(json.dumps(sidecar))
@@ -65,7 +67,7 @@ def test_a_sidecar_that_does_not_record_exactly_softplus_is_refused(tmp_path, re
     _save_with_sidecar(
         tmp_path, {**ARCH, "output_distribution": "standard", "reg_activation": recorded}
     )
-    with pytest.raises(ValueError, match=r"Only softplus is implemented"):
+    with pytest.raises(ValueError, match=r"No head applies ReLU now"):
         _fetcher(tmp_path).fetch_model_artifact()
 
 
@@ -91,7 +93,7 @@ def test_the_refusal_comes_before_the_weights_are_read(tmp_path):
     (tmp_path / NAME).with_suffix(".pt.config.json").write_text(
         json.dumps({**ARCH, "output_distribution": "standard", "reg_activation": "relu"})
     )
-    with pytest.raises(ValueError, match="Only softplus is implemented"):
+    with pytest.raises(ValueError, match="No head applies ReLU now"):
         _fetcher(tmp_path).fetch_model_artifact()
 
 
@@ -107,6 +109,7 @@ def test_a_removed_body_keeps_its_own_message(tmp_path):
 
 def test_a_standard_softplus_sidecar_loads_with_its_weights(tmp_path):
     sidecar = {**ARCH, "output_distribution": "standard", "reg_activation": "softplus"}
+    sidecar["loss_reg"] = "listwise_level"
     _save_with_sidecar(tmp_path, sidecar)
     saved = torch.load(tmp_path / NAME, weights_only=True)
     model, _ = _fetcher(tmp_path).fetch_model_artifact()
@@ -141,10 +144,10 @@ def _pickle(tmp_path, model: nn.Module) -> None:
 
 def test_a_pickled_relu_model_is_refused(tmp_path):
     """A model pickled before 2026-11-20 carries `F.relu`; that is reproduced here directly."""
-    model = choose_model({**ARCH, "body": "mse_softplus_point"}, CPU)
+    model = choose_model({**ARCH, "body": "listwise_softplus_point"}, CPU)
     model._reg_activation = F.relu
     _pickle(tmp_path, model)
-    with pytest.raises(ValueError, match=r"reg_activation='relu'.*Only softplus is implemented"):
+    with pytest.raises(ValueError, match=r"reg_activation='relu'.*No head applies ReLU now"):
         _fetcher(tmp_path).fetch_model_artifact()
 
 
@@ -165,10 +168,12 @@ def test_a_pickled_model_without_a_head_activation_is_refused(tmp_path):
         _fetcher(tmp_path).fetch_model_artifact()
 
 
-def test_a_pickled_softplus_model_loads(tmp_path):
-    _pickle(tmp_path, choose_model({**ARCH, "body": "mse_softplus_point"}, CPU))
+@pytest.mark.parametrize("body", ["listwise_softplus_point", "mse_identity_point"])
+def test_a_pickled_model_with_an_activation_of_today_loads_with_it(tmp_path, body):
+    saved = choose_model({**ARCH, "body": body}, CPU)
+    _pickle(tmp_path, saved)
     model, _ = _fetcher(tmp_path).fetch_model_artifact()
-    assert model._reg_activation is F.softplus
+    assert model._reg_activation is saved._reg_activation
 
 
 # --- a script that loads weights itself ---------------------------------------------------------
@@ -188,8 +193,7 @@ def test_the_io_gain_diagnostic_refuses_a_standard_sidecar_without_an_activation
     with pytest.raises(ValueError, match=r"no activation.*ReLU was the default"):
         module.load_model(tmp_path / NAME, CPU)
 
-    _save_with_sidecar(
-        tmp_path, {**ARCH, "output_distribution": "standard", "reg_activation": "softplus"}
-    )
+    softplus = {"output_distribution": "standard", "reg_activation": "softplus"}
+    _save_with_sidecar(tmp_path, {**ARCH, **softplus, "loss_reg": "listwise_level"})
     model, _ = module.load_model(tmp_path / NAME, CPU)
     assert model._reg_activation is F.softplus

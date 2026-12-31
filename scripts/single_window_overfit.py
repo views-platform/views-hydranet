@@ -35,7 +35,7 @@ ARCH = {
     "dropout_rate": 0.0,  # capacity test: dropout OFF (max capacity, deterministic)
     # A softplus point head (the only kind since #632): it can still concentrate mass on a few
     # cells, which is what the capacity question asks.
-    "body": "mse_softplus_point",
+    "body": "mse_identity_point",
     "static_channels": [],
 }
 

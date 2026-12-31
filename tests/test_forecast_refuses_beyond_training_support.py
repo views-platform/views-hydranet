@@ -614,6 +614,9 @@ def test_the_manager_hands_over_the_largest_values_of_the_recorded_months_in_own
     frame.loc[(recorded[0], 2), FEATURES[0]] = 70.0  # the record's first month
     frame.loc[(recorded[1], 2), FEATURES[2]] = 60.0  # the record's last month
     config = {**make_config(table), "transformations": {transform: FEATURES}}
+    # What is handed over is under test, not the rule: a network of two lessons may forecast
+    # anything.
+    config["max_forecast_to_training_ratio"] = 1e30
     run = train(table, tmp_path, frame=frame, config=config)
 
     if case == "in memory":

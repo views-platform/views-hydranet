@@ -159,7 +159,11 @@ class BodyStep:
 
 
 class MeanSquaredErrorBody(Body):
-    """One output per cell: a prediction on the scale of the transformed target."""
+    """One output per cell: a prediction on the scale of the transformed target, as it comes.
+
+    No activation: the output can be negative, and its gradient is the squared error's everywhere
+    (ADR-085).
+    """
 
     width = 1
     can_sample = False
@@ -171,7 +175,7 @@ class MeanSquaredErrorBody(Body):
         self.criterion = criterion
 
     def _activate_head(self, raw_head: torch.Tensor) -> torch.Tensor:
-        return F.softplus(raw_head)
+        return raw_head
 
     def _loss(
         self,
@@ -285,8 +289,6 @@ def body_class_for(distribution: str, loss_name: str | None) -> type[Body] | Non
     """
     if distribution in _LIVE_DISTRIBUTIONS:
         return DistributionBody
-    # A "standard" head always applies softplus (ADR-079 Rule 1, issue #632); the model refuses
-    # any other activation, so the setting need not be read here.
     if distribution == "standard":
         if loss_name == "mse":
             return MeanSquaredErrorBody

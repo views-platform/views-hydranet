@@ -38,7 +38,7 @@ class TestGreen:
     @pytest.mark.parametrize(
         "body,extra",
         [
-            ("mse_softplus_point", {}),
+            ("mse_identity_point", {}),
             (
                 "listwise_softplus_point",
                 # ADR-082 does not cover a ranking body, so it must not state the factor.
@@ -63,7 +63,7 @@ class TestGreen:
         ]:
             cfg.pop(key, None)
         config = HydraNetConfig(**cfg)
-        assert config.body == "mse_softplus_point"
+        assert config.body == "mse_identity_point"
 
     @pytest.mark.parametrize(
         "alias,expected",

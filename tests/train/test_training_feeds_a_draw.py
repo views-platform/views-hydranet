@@ -44,7 +44,7 @@ def test_unset_ss_feedback_is_a_draw_for_a_distribution_body():
 
 
 def test_unset_ss_feedback_is_the_prediction_for_a_point_body():
-    assert _config(body="mse_softplus_point").ss_feedback == "mean"
+    assert _config(body="mse_identity_point").ss_feedback == "mean"
 
 
 @pytest.mark.parametrize("epsilon", [0.0, 0.5])

@@ -38,10 +38,10 @@ def test_reg_activation_respected_on_reload():
         "weight_init": "xavier_norm",
         "h_init": "abs_rand_exp-100",
     }
-    m = choose_model({**sidecar, "body": "mse_softplus_point"}, torch.device("cpu"))
-    assert m._reg_activation.__name__ == "softplus"
+    m = choose_model({**sidecar, "body": "mse_identity_point"}, torch.device("cpu"))
+    assert m._reg_activation.__name__ == "identity"
     old = {**sidecar, "output_distribution": "standard", "reg_activation": "relu"}
-    with pytest.raises(ValueError, match="Only softplus is implemented"):
+    with pytest.raises(ValueError, match="No head applies ReLU now"):
         body_record_from_old_sidecar(old, "old.pt")
 
 

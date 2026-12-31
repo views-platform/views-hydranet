@@ -121,7 +121,7 @@ def loop_config(**overrides):
         "max_ratio": 0.9,
         "run_type": "train",
         "scheduler": "none",
-        "body": "mse_softplus_point",
+        "body": "mse_identity_point",
         "loss_class": "focal",
         "loss_class_alpha": 0.25,
         "loss_class_gamma": 2.0,

@@ -45,7 +45,7 @@ CLS = ["by_sb_best", "by_ns_best", "by_os_best"]
 TARGETS = REG + CLS
 S = 3
 RANKERS = ["listwise_softplus_point", "listwise_loggain_softplus_point"]
-COUNTER = "mse_softplus_point"
+COUNTER = "mse_identity_point"
 
 CFG = {
     "run_type": "calibration",

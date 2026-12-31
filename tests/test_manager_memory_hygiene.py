@@ -27,7 +27,7 @@ _CFG = {
     "calibration": {"train": (1, 60), "test": (61, 108)},
     "forecasting": {"train": (1, 108), "test": (109, 144)},
     "model": "HydraBNUNet06_LSTM4",
-    "body": "mse_softplus_point",
+    "body": "mse_identity_point",
     "max_forecast_to_training_ratio": 1000.0,  # ADR-082: required for this body
     "time_col": "month_id",
     "id_col": "priogrid_gid",

@@ -53,10 +53,8 @@ class _LinearModel(torch.nn.Module):
     def forward(self, x, hidden):  # noqa: ANN001 - stub
         out = self.conv(x[:, :1])
         raw, cls = out[:, : self.n_reg], out[:, self.n_reg :]
-        # As the real head: softplus on the output, and the output from before it, which the
-        # body route reads (#629).
-        reg = torch.nn.functional.softplus(raw)
-        return types.SimpleNamespace(reg=reg, cls=cls, reg_latent=raw, h_next=hidden)
+        # As the real head of the squared error: the raw output as it is (ADR-085).
+        return types.SimpleNamespace(reg=raw, cls=cls, reg_latent=raw, h_next=hidden)
 
 
 def _run(*, ss_epsilon: float, backprop: bool, seed: int = 0):

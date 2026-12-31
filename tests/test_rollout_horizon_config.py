@@ -56,7 +56,7 @@ def test_pushforward_weight_without_a_family_head_is_rejected(valid_config_dict)
     is exactly the failure `reject_unwired_rollout_horizon` above exists to prevent.
     """
     cfg = dict(valid_config_dict)
-    cfg["body"] = "mse_softplus_point"
+    cfg["body"] = "mse_identity_point"
     cfg["pushforward_weight"] = 0.3
     with pytest.raises(ValidationError, match="pushforward"):
         HydraNetConfig(**cfg)
@@ -75,7 +75,7 @@ def test_pushforward_weight_with_a_family_head_constructs(valid_config_dict):
 # S2/#355 — ss_backprop_through_feedback, the guard a comment promised and
 # nobody wrote. Same shape as the pushforward guard directly above.
 # ---------------------------------------------------------------------------
-@pytest.mark.parametrize("head", ["mse_softplus_point", "listwise_softplus_point"])
+@pytest.mark.parametrize("head", ["mse_identity_point", "listwise_softplus_point"])
 def test_bptt_sa_without_a_family_head_is_rejected(valid_config_dict, head):
     """`_attach_feedback_grad_clip` is skipped on a legacy head, and said a validator stopped it.
 
@@ -114,7 +114,7 @@ def test_bptt_sa_with_a_family_head_constructs(valid_config_dict):
 def test_bptt_sa_false_is_allowed_on_any_head(valid_config_dict):
     """The default must never be the thing that rejects a legacy config."""
     cfg = dict(valid_config_dict)
-    cfg["body"] = "mse_softplus_point"
+    cfg["body"] = "mse_identity_point"
     cfg["ss_backprop_through_feedback"] = False
     assert HydraNetConfig(**cfg).ss_backprop_through_feedback is False
 
@@ -122,6 +122,6 @@ def test_bptt_sa_false_is_allowed_on_any_head(valid_config_dict):
 def test_pushforward_weight_zero_is_allowed_on_any_head(valid_config_dict):
     """The default must never be the thing that rejects a legacy config."""
     cfg = dict(valid_config_dict)
-    cfg["body"] = "mse_softplus_point"
+    cfg["body"] = "mse_identity_point"
     cfg["pushforward_weight"] = 0.0
     assert HydraNetConfig(**cfg).pushforward_weight == 0.0
