@@ -22,7 +22,6 @@ class _ChannelSums:
     """Count, sum and sum of squares per channel, in float64, over every call it hears."""
 
     def __init__(self) -> None:
-        self.calls = 0
         self.count = 0
         self.total: torch.Tensor | float = 0.0
         self.total_sq: torch.Tensor | float = 0.0
@@ -30,7 +29,6 @@ class _ChannelSums:
     def hear(self, _module: nn.Module, inputs: tuple[torch.Tensor, ...]) -> None:
         """A forward pre-hook: reads a layer's input and changes nothing."""
         x = inputs[0].detach().double()
-        self.calls += 1
         self.count += x.numel() // x.shape[1]
         self.total = self.total + x.sum(dim=(0, 2, 3))
         self.total_sq = self.total_sq + (x * x).sum(dim=(0, 2, 3))
@@ -86,7 +84,6 @@ def measure_normalisation(
             except ValueError as exc:
                 _stop(f"Measuring the normalisation layer {name}: {exc}")
             spread = layers[name].spread
-            record["window_months"] = sums[name].calls
             record["layers"][name] = {
                 "smallest_spread": float(spread.min()),
                 "largest_spread": float(spread.max()),

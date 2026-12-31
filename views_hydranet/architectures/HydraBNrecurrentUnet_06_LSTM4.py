@@ -760,8 +760,8 @@ class HydraBNUNet06_LSTM4(nn.Module):
         When enabled, each ``LockedDropout`` is put in train mode (so MC-dropout
         sampling is active at inference) and its mask is locked across forwards.
         Only the dropout submodules are switched to train mode — the rest of the
-        model stays in its current (eval) mode, so BatchNorm running stats and
-        the train-only ``reg_latent`` path are unaffected.
+        model stays in its current (eval) mode, so the train-only ``reg_latent``
+        path is unaffected.
         """
         for module in self.modules():
             if isinstance(module, LockedDropout):

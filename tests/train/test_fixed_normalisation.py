@@ -122,7 +122,7 @@ def test_the_first_layers_numbers_are_the_average_and_spread_of_its_inputs():
     hook = model.enc_conv0.register_forward_hook(lambda _m, _i, out: seen.append(out.double()))
     _run_through(ctx, windows)
     hook.remove()
-    assert record["window_months"] == len(seen) == 30 * (handler.shape[0] - 1)
+    assert len(seen) == 30 * (handler.shape[0] - 1)
     inputs = torch.cat(seen)
     mean = inputs.mean(dim=(0, 2, 3))
     variance = ((inputs - mean[None, :, None, None]) ** 2).mean(dim=(0, 2, 3))
@@ -362,7 +362,6 @@ def test_a_saved_model_comes_back_with_its_numbers_and_says_what_they_were_measu
 
     measured = record["normalisation_measurement"]
     assert measured["windows"] == 2  # two lessons of one window: fewer than 30, so all
-    assert measured["window_months"] == 2 * (loop_handler(cfg).shape[0] - 1)
     assert measured["passes"] == 5
     assert set(measured["layers"]) == set(_layers(model))
     for name, layer in _layers(model).items():

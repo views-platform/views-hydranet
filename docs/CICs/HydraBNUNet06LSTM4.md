@@ -2,7 +2,7 @@
 
 **Status:** Active
 **Owner:** HydraNet maintainers
-**Last reviewed:** 2026-08-14
+**Last reviewed:** 2026-08-14 (amended 2026-12-31 for ADR-084)
 **Related ADRs:** ADR-067 (distribution-family subsystem), ADR-079 Rule 1 / ADR-064
 (regression/classification head output activation; ADR-079 Rule 1 superseded ADR-063 on 2026-11-20), ADR-060/061 (static exogenous / coordinate input channels), ADR-057
 (variational dropout for AR stability), ADR-056 (scheduled sampling), ADR-030 (dynamic slicing handshake)

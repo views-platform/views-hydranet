@@ -3,7 +3,7 @@
 **Status:** Active
 **Owner:** Training Strategy
 **Related ADRs:** ADR-011, ADR-056, ADR-058 (parked), **ADR-059 (MC-dropout is the production posterior — the normalisation is measured in that regime)**, ADR-060, ADR-070; C-246 / C-259 (feedback parity), **ADR-084 (fixed averages)**, C-328 (augmentation reaching a pass that trains nothing)
-**Last reviewed:** 2026-08-14
+**Last reviewed:** 2026-08-14 (amended 2026-12-31 for ADR-084)
 
 ---
 

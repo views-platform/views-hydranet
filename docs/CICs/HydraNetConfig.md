@@ -2,7 +2,7 @@
 
 **Status:** Active
 **Owner:** Schema
-**Last reviewed:** 26.05.2026
+**Last reviewed:** 26.05.2026 (amended 2026-12-31 for ADR-084)
 **Related ADRs:** ADR-009, ADR-046, ADR-049, ADR-050, ADR-054
 
 ---
