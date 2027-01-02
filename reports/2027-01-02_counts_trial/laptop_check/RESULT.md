@@ -181,3 +181,21 @@ None changes a trained weight or a delivered value.
   none on this path (read in the code, `inference_orchestrator.py:496-580`).
 - A GPU, the real map, the real window of 32 x 32, more than four lessons, the warm-up schedule.
 - The pod's own config: it was not available here.
+
+## Limits of these numbers (added after an independent review of the scripts, 2 January 2027)
+
+The review found no wrong number and no wrong PASS or FAIL. It found these statements above that
+the committed scripts do not support as written:
+
+1. The window "with" and the window "without" the cell of 200,000 deaths are different places of
+   the made-up map, with different other values and a different density of deaths. So the two
+   columns differ in more than the giant cell. The sentence that the gradient of `lr_ged_sb` "rises
+   from 2,190 to 5,659" because of the giant, and its explanation, are NOT shown.
+2. "After the cut" uses the cut of ONE window. Training adds three windows before it cuts. So these
+   lengths are not what one lesson's step gets.
+3. "409 and 7,203 values not finite" in the two pushed `log1p` runs: the committed scripts no longer
+   produce these two runs. The numbers are from an earlier version of the script.
+4. "RMSLE not a number in all four lessons": no committed script prints it. The saved arrays hold a
+   value below -1 in every lesson, which gives that outcome.
+5. "The loss goes up because the later lessons contain the giant": not computed. The loss does go
+   up; the reason is not shown.
