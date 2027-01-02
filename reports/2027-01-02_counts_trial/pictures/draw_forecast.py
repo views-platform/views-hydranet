@@ -14,7 +14,9 @@ import pandas as pd
 import pyarrow.parquet as pq
 
 matplotlib.use("Agg")
+import matplotlib.patches  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.ticker  # noqa: E402
 
 TARGETS = ("lr_sb_best", "lr_ns_best", "lr_os_best")
 NAMES = {
@@ -29,8 +31,10 @@ OUTSIDE_LAND = "#b9bdc2"
 NOT_FINITE = "#111111"
 INK = "#1a1a1a"
 RECORDED_FILL = "#9aa3ad"
-STRIP = (-1.55, -0.45)  # where cells without recorded deaths are drawn, left of the axis
-SPREAD = 0.1  # random spread of the dots, in drawn units
+ZERO_BELOW = 0.5  # a value counts as zero when it is less than half a death, either side of 0
+GROUP_EDGES = (ZERO_BELOW, 2.5, 9.5, 99.5)  # a value goes to the group of its nearest whole number
+GROUPS = ("0", "1\u20132", "3\u20139", "10\u201399", "100+")
+BELOW_ZERO = -1  # the group of a value at or below minus half a death
 KINDS = ("body", "gate", "forecast")
 
 
@@ -156,12 +160,55 @@ def histogram_edges(limits, any_below_zero, bins=40):
     return np.linspace(low, limits[1], bins + 1)
 
 
-def nonzero_histogram(values, edges):
-    """Cells per bin, of the cells that are finite and NOT exactly zero; and how many those are."""
+def is_zero(values):
+    """True where a value is under half a death, either side of zero. Not finite is not zero."""
     values = np.asarray(values, dtype=float)
-    kept = values[np.isfinite(values) & (values != 0)]
+    return np.isfinite(values) & (np.abs(values) < ZERO_BELOW)
+
+
+def nonzero_histogram(values, edges):
+    """Cells per bin, of the cells that are finite and NOT zero; and how many those are."""
+    values = np.asarray(values, dtype=float)
+    kept = values[np.isfinite(values) & ~is_zero(values)]
     counts, _ = np.histogram(signed_log1p(kept), bins=edges)
     return counts, int(kept.size)
+
+
+def zero_counts(recorded, forecast):
+    """How many cells are zero in each, and the deaths the value's zero cells hold together."""
+    forecast = np.asarray(forecast, dtype=float)
+    value_zero = is_zero(forecast)
+    return {
+        "recorded_zero": int(is_zero(recorded).sum()),
+        "value_zero": int(value_zero.sum()),
+        "value_zero_sum": float(forecast[value_zero].sum()),
+    }
+
+
+def _zero_panel(ax, recorded, forecast, what):
+    """How many cells are zero: the record as a grey bar, the saved values as a black outline."""
+    counts = zero_counts(recorded, forecast)
+    ax.bar(
+        [0], [counts["recorded_zero"]], width=0.7, color=RECORDED_FILL,
+        label=f"recorded: {counts['recorded_zero']:,} cells",
+    )  # fmt: skip
+    ax.bar(
+        [0], [counts["value_zero"]], width=0.7, fill=False, edgecolor=INK, linewidth=1.9,
+        label=f"{what}: {counts['value_zero']:,} cells",
+    )  # fmt: skip
+    ax.set_xticks([0], labels=["zero"], fontsize=9)
+    ax.set_xlim(-0.75, 0.75)
+    ax.set_ylim(0, max(counts["recorded_zero"], counts["value_zero"], 1) * 1.45)
+    ax.tick_params(axis="y", labelsize=9)
+    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}"))
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.set_ylabel("number of cells", fontsize=10, color=INK)
+    ax.legend(
+        loc="upper left", bbox_to_anchor=(0.04, 1.0), borderaxespad=0.0, fontsize=9,
+        frameon=False, handlelength=1.2,
+    )  # fmt: skip
+    ax.set_title("cells that are zero", fontsize=12, color=INK)
 
 
 def _histogram_panel(ax, recorded, forecast, edges, show_x_label, what):
@@ -189,76 +236,88 @@ def _histogram_panel(ax, recorded, forecast, edges, show_x_label, what):
     ax.set_title("cells that are not zero, by size", fontsize=12, color=INK)
 
 
-def cell_by_cell_counts(recorded, forecast):
-    """Counts of cells: with deaths; of those, value zero; none recorded but value not zero."""
-    recorded, forecast = np.asarray(recorded, float), np.asarray(forecast, float)
-    none = recorded == 0
-    return {
-        "with_deaths": int((~none).sum()),
-        "with_deaths_value_zero": int((~none & (forecast == 0)).sum()),
-        "none_recorded_value_not_zero": int((none & (forecast != 0)).sum()),
-    }
+def size_group(values):
+    """The size group of each value: 0 is zero, then 1-2, 3-9, 10-99, 100+; BELOW_ZERO if below."""
+    values = np.asarray(values, dtype=float)
+    return np.where(values <= -ZERO_BELOW, BELOW_ZERO, np.digitize(values, GROUP_EDGES))
 
 
-def dot_positions(recorded, forecast, rng):
-    """Where each cell's dot goes, in drawn units, and which cells get a dot.
+def size_table(recorded, forecast):
+    """Cells counted by recorded size group (columns) and the saved value's size group (rows).
 
-    Across: the recorded deaths; cells with none recorded are spread over the strip STRIP at the
-    left. Up: the saved value, sign kept. A cell with none recorded AND a value of exactly zero
-    gets no dot (there are tens of thousands). A little random spread keeps equal cells apart.
+    Returns the row groups (lowest first; BELOW_ZERO only if a value is below zero), the counts
+    as [row, column], the number of cells in each column, and each count as a share of its
+    column. Cells whose saved value is not finite are left out; the map title counts those.
     """
-    recorded, forecast = np.asarray(recorded, float), np.asarray(forecast, float)
-    x, y = signed_log1p(recorded), signed_log1p(forecast)
-    none = recorded == 0
-    shown = np.isfinite(y) & ~(none & (forecast == 0))
-    x = np.where(none, rng.uniform(*STRIP, x.size), x + rng.uniform(-SPREAD, SPREAD, x.size))
-    y = np.where(forecast == 0, rng.uniform(-SPREAD, SPREAD, y.size), y)
-    return x, y, shown
-
-
-def _cell_by_cell_panel(ax, recorded, forecast, edges, show_x_label, what):
-    """One dot per cell: recorded size across, saved value up, the diagonal is "right size"."""
-    top, low = edges[-1], edges[0]
-    x, y, shown = dot_positions(recorded, forecast, np.random.default_rng(0))
-    counts = cell_by_cell_counts(recorded, forecast)
-    ax.axvspan(STRIP[0] - 0.1, STRIP[1] + 0.1, color="#eef0f2", zorder=0, linewidth=0)
-    ax.plot([0, top], [0, top], color=INK, linewidth=1.2, zorder=1)
-    ax.scatter(
-        x[shown], y[shown], s=11, color=INK, alpha=0.35, linewidths=0, zorder=2, rasterized=True
+    forecast = np.asarray(forecast, dtype=float)
+    finite = np.isfinite(forecast)
+    across, up = size_group(recorded)[finite], size_group(forecast)[finite]
+    rows = ([BELOW_ZERO] if (up == BELOW_ZERO).any() else []) + list(range(len(GROUPS)))
+    counts = np.array(
+        [[int(((across == i) & (up == j)).sum()) for i in range(len(GROUPS))] for j in rows]
     )
-    ax.annotate(
-        "on the line: right size", (top * 0.8, top * 0.8), xytext=(-8, 2), ha="right",
-        textcoords="offset points", fontsize=9.5, color=INK,
-    )  # fmt: skip
-    ax.text(
-        STRIP[0] - 0.05, top * 0.985,
-        f"no deaths recorded,\n{what} not zero:\n{counts['none_recorded_value_not_zero']:,} cells",
-        ha="left", va="top", fontsize=9.5, color=INK,
-    )  # fmt: skip
-    ax.text(
-        top * 0.99, top * 0.5,
-        f"below the line: too low\n(zero in {counts['with_deaths_value_zero']:,} "
-        f"of {counts['with_deaths']:,} cells with deaths)",
-        ha="right", va="center", fontsize=9.5, color=INK,
-    )  # fmt: skip
-    ax.set_xlim(STRIP[0] - 0.1, top)
-    ax.set_ylim(low if low < 0 else -0.25, top)
-    positions, labels = death_ticks(top)
-    above = [i for i, p in enumerate(positions) if p > 0]
+    totals = np.array([int((across == i).sum()) for i in range(len(GROUPS))])
+    shares = counts / np.where(totals > 0, totals, 1)
+    return rows, counts, totals, shares
+
+
+def _table_panel(ax, recorded, forecast, what):
+    """The size table: the number is the count of cells, the shade its share of the column.
+
+    Every cell in the right size group gives 100%, dark, in the framed squares and white in all
+    the others.
+    """
+    rows, counts, totals, shares = size_table(recorded, forecast)
+    shades = matplotlib.colormaps["Purples"]
+    gap = 0.12  # sets the zero row and the zero column a little apart
+
+    def place(group):
+        return group + (gap if group > 0 else 0.0) - (gap if group < 0 else 0.0)
+
+    for k, j in enumerate(rows):
+        for i in range(len(GROUPS)):
+            n, share = int(counts[k, i]), float(shares[k, i])
+            ax.add_patch(
+                matplotlib.patches.Rectangle(
+                    (place(i) - 0.5, place(j) - 0.5), 1, 1, facecolor=shades(0.88 * share),
+                    edgecolor="#c4c8cd", linewidth=0.7, zorder=1,
+                )
+            )  # fmt: skip
+            if i == j:
+                ax.add_patch(
+                    matplotlib.patches.Rectangle(
+                        (place(i) - 0.47, place(j) - 0.47), 0.94, 0.94, fill=False,
+                        edgecolor=INK, linewidth=2.2, zorder=3,
+                    )
+                )  # fmt: skip
+            ink = "white" if share > 0.55 else (INK if n else "#a8adb3")
+            ax.text(
+                place(i), place(j) + 0.1, f"{n:,}", ha="center", va="center", fontsize=13,
+                color=ink, zorder=4,
+            )  # fmt: skip
+            if n:
+                ax.text(
+                    place(i), place(j) - 0.24, "<1%" if share < 0.005 else f"{share:.0%}",
+                    ha="center", va="center", fontsize=9, color=ink, zorder=4,
+                )  # fmt: skip
+    ax.set_xlim(place(0) - 0.52, place(len(GROUPS) - 1) + 0.52)
+    ax.set_ylim(place(rows[0]) - 0.52, place(len(GROUPS) - 1) + 0.52)
     ax.set_xticks(
-        [float(np.mean(STRIP)), float(signed_log1p(1))] + [positions[i] for i in above],
-        labels=["none", "1"] + [labels[i] for i in above], fontsize=9,
+        [place(i) for i in range(len(GROUPS))],
+        labels=[f"{g}\n{t:,} cells" for g, t in zip(GROUPS, totals)], fontsize=9.5,
     )  # fmt: skip
-    keep = [i for i, p in enumerate(positions) if p >= low - 1e-9]
-    ax.set_yticks([positions[i] for i in keep], labels=[labels[i] for i in keep], fontsize=9)
-    ax.grid(True, color="#d9dce0", linewidth=0.6)
-    ax.set_axisbelow(True)
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-    ax.set_ylabel(f"{what}: deaths in the cell", fontsize=10, color=INK)
-    if show_x_label:
-        ax.set_xlabel("recorded deaths in the same cell", fontsize=10, color=INK)
-    ax.set_title("cell by cell: one dot is one cell", fontsize=12, color=INK)
+    ax.set_yticks(
+        [place(j) for j in rows],
+        labels=["below 0" if j == BELOW_ZERO else GROUPS[j] for j in rows], fontsize=10,
+    )  # fmt: skip
+    ax.tick_params(length=0)
+    for side in ax.spines.values():
+        side.set_visible(False)
+    ax.set_ylabel(f"{what} deaths in the cell", fontsize=10, color=INK)
+    ax.set_xlabel("recorded deaths in the cell", fontsize=10, color=INK)
+    ax.set_title(
+        "where the cells of each column went (framed: right size)", fontsize=12, color=INK
+    )
 
 
 def draw_one(target, origin, horizons, panels, first_month, out_dir, what="kind not stated"):
@@ -279,7 +338,10 @@ def draw_one(target, origin, horizons, panels, first_month, out_dir, what="kind 
     fig = plt.figure(figsize=(width, height))
     maps = fig.add_gridspec(n, 2, left=0.008, right=0.008 + 2 * map_width / width + 0.006,
                             bottom=bottom, top=top, wspace=0.02, hspace=hspace)  # fmt: skip
-    hists = fig.add_gridspec(n, 1, left=0.593, right=0.775, bottom=bottom, top=top, hspace=hspace)
+    hists = fig.add_gridspec(
+        n, 2, left=0.596, right=0.775, bottom=bottom, top=top, hspace=hspace, wspace=0.42,
+        width_ratios=[1.15, 2.9],
+    )  # fmt: skip
     places = fig.add_gridspec(n, 1, left=0.815, right=0.993, bottom=bottom, top=top, hspace=hspace)
     histogram_axes = []
     for row, (horizon, (cells, recorded, forecast)) in enumerate(zip(horizons, panels)):
@@ -294,18 +356,20 @@ def draw_one(target, origin, horizons, panels, first_month, out_dir, what="kind 
                 fontsize=12,
                 color=INK,
             )
-        hist_ax = fig.add_subplot(hists[row, 0])
+        _zero_panel(fig.add_subplot(hists[row, 0]), recorded, forecast, what)
+        hist_ax = fig.add_subplot(hists[row, 1])
         _histogram_panel(hist_ax, recorded, forecast, edges, row == n - 1, what)
         histogram_axes.append(hist_ax)
         place_ax = fig.add_subplot(places[row, 0])
-        _cell_by_cell_panel(place_ax, recorded, forecast, edges, row == n - 1, what)
+        _table_panel(place_ax, recorded, forecast, what)
     tallest = max(ax.get_ylim()[1] for ax in histogram_axes)
     for ax in histogram_axes:
         ax.set_ylim(0.7, tallest * 4)
     fig.suptitle(
         f"{NAMES.get(target, target)} ({target}): recorded and {what.upper()}; "
         f"start month {month_name(first_month)} (month_id {first_month}, origin {origin})\n"
-        f"{SCALE_WORDS}; zero is white, below zero blue, above zero red, outside land grey",
+        f"{SCALE_WORDS}; zero is white, below zero blue, above zero red, outside land grey; "
+        f"in the panels at the right, zero means less than half a death",
         fontsize=15,
         color=INK,
         y=1 - 0.2 / height,
