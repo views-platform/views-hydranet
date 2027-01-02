@@ -431,3 +431,92 @@ def test_summary_shows_median_and_range_over_start_months(tmp_path):
     cells = [c.strip() for c in line.strip("|").split("|")]
     assert cells[1:4] == ["40% [20%, 90%]", "100% [100%, 100%]", "0% [0%, 0%]"]
     assert len([x for x in table.splitlines() if x[:3] in {f"| {d}" for d in range(1, 10)}]) == 36
+
+
+# --- added after the independent guard audit of 2 January 2027 (6 of 20 mutations had survived) ---
+
+
+def _first(rows, statistic, **where):
+    return pick(rows, statistic, **where)["value"].iloc[0]
+
+
+def test_the_point_estimate_is_the_mean_over_passes_not_the_median(tmp_path):
+    folder, parquet = Run(tmp_path).write()
+    path = folder / "origin_0" / "lr_sb_best" / "y_pred.npy"
+    y = np.load(path)
+    y[:, -1] += 40
+    np.save(path, y)
+    read_36.main([str(folder), str(parquet), str(tmp_path / "out")])
+    rows = pd.read_csv(tmp_path / "out" / "rows.csv")
+    got = _first(
+        rows, "sum_estimates", violence_type="lr_sb_best", start_month=505, forecast_month=1
+    )
+    assert got == pytest.approx(recorded_value("lr_sb_best", 505).sum() + 60)
+
+
+def test_the_smallest_raw_value_is_of_its_own_forecast_month(tmp_path):
+    run = Run(tmp_path)
+    run.estimates[505, "lr_sb_best"][4, 4] = -100
+    rows = run.read()
+    got = _first(
+        rows, "smallest_raw_value", violence_type="lr_sb_best", start_month=505, forecast_month=6
+    )
+    assert got == pytest.approx(-1)
+
+
+def test_the_typical_share_is_a_mean_of_logs_not_a_median(tmp_path):
+    levels = np.array([200.0, 300.0, 600.0, 9000.0, 7.0, 0.0])
+    run = Run(tmp_path, recorded=lambda t, m: levels)
+    run.estimates[505, "lr_sb_best"][0, 2] = 60
+    rows = run.read()
+    got = _first(
+        rows, "typical_share_100_999", violence_type="lr_sb_best", start_month=505,
+        forecast_month=1,
+    )  # fmt: skip
+    assert got == pytest.approx((61 / 601) ** (1 / 3), rel=1e-6)
+
+
+def test_a_recorded_cell_that_is_not_forecast_does_not_shift_the_match(tmp_path):
+    folder, parquet = Run(tmp_path).write()
+    frame = pd.read_parquet(parquet).reset_index()
+    extra = frame[frame.priogrid_id == CELLS[0]].assign(
+        priogrid_id=5, **{t: 12345.0 for t in TYPES}
+    )
+    both = pd.concat([frame, extra]).sort_values(["month_id", "priogrid_id"])
+    both.set_index(["month_id", "priogrid_id"]).to_parquet(parquet)
+    read_36.main([str(folder), str(parquet), str(tmp_path / "out")])
+    rows = pd.read_csv(tmp_path / "out" / "rows.csv")
+    for share in SHARES:
+        np.testing.assert_allclose(pick(rows, share)["value"], 1.0, rtol=1e-6)
+
+
+def test_the_brier_score_uses_the_chance_of_its_own_type_and_month(tmp_path):
+    run = Run(tmp_path)
+
+    def level(target, month):
+        return 0.2 + 0.25 * TYPES.index(target) + 0.002 * month
+
+    run.chance = {
+        (start, target): np.stack([np.full(6, level(target, m)) for m in range(36)])
+        for start, target in run.estimates
+    }
+    rows = run.read()
+    event = (LEVELS > 0).astype(float)
+    for target in TYPES:
+        for month in (1, 36):
+            got = _first(
+                rows, "brier_chance_of_deaths", violence_type=target, forecast_month=month,
+                start_month=505,
+            )  # fmt: skip
+            assert got == pytest.approx(np.mean((level(target, month - 1) - event) ** 2), rel=1e-5)
+
+
+def test_the_base_rate_is_of_its_own_forecast_month(tmp_path):
+    run = Run(tmp_path)
+    run.record[520, "lr_sb_best"] = np.zeros(6)
+    run.chance = {key: np.full_like(value, 0.5) for key, value in run.estimates.items()}
+    rows = run.read()
+    got = _first(
+        rows, "brier_base_rate", violence_type="lr_sb_best", start_month=505, forecast_month=16
+    )
+    assert got == pytest.approx(0, abs=1e-12)
