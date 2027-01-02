@@ -259,33 +259,75 @@ def test_recorded_and_forecast_histograms_share_their_bins(tmp_path, monkeypatch
     assert len(seen) == 4 and len(set(seen)) == 1 and seen[0][0] < 0
 
 
-def test_cell_by_cell_counts():
-    recorded = np.array([0.0, 0.0, 3.0, 10.0, 7.0])
-    forecast = np.array([0.0, 0.5, 0.0, 7.0, -2.0])
-    assert df_.cell_by_cell_counts(recorded, forecast) == {
-        "with_deaths": 3, "with_deaths_value_zero": 1, "none_recorded_value_not_zero": 1,
+def test_zero_means_less_than_half_a_death_either_side():
+    values = np.array([0.0, 0.49, -0.49, 0.5, -0.5, 3.0, np.nan])
+    assert df_.is_zero(values).tolist() == [True, True, True, False, False, False, False]
+
+
+def test_zero_counts_count_each_side_and_sum_what_the_zero_cells_hold():
+    recorded = np.array([0.0, 0.0, 4.0, 0.0])
+    forecast = np.array([0.25, 7.0, -0.25, 0.5])
+    assert df_.zero_counts(recorded, forecast) == {
+        "recorded_zero": 3, "value_zero": 2, "value_zero_sum": 0.0,
     }  # fmt: skip
 
 
-def test_dots_keep_the_sign_and_sit_near_the_diagonal_when_the_size_is_right():
-    recorded = np.array([0.0, 0.0, 100.0, 100.0, 5.0])
-    forecast = np.array([0.0, 4.0, 100.0, -30.0, 0.0])
-    x, y, shown = df_.dot_positions(recorded, forecast, np.random.default_rng(1))
-    assert shown.tolist() == [False, True, True, True, True]
-    assert df_.STRIP[0] <= x[1] <= df_.STRIP[1] and x[1] < 0
-    assert abs(x[2] - y[2]) <= df_.SPREAD + 1e-12 and y[2] == pytest.approx(np.log(101.0))
-    assert y[3] == pytest.approx(-np.log(31.0))
-    assert abs(y[4]) <= df_.SPREAD and x[4] == pytest.approx(np.log(6.0), abs=df_.SPREAD)
+def test_size_groups_at_their_edges_and_below_zero():
+    values = np.array([0.0, 0.49, 0.5, 2.49, 2.5, 9.49, 9.5, 99.49, 99.5, 6012.0])
+    assert df_.size_group(values).tolist() == [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]
+    assert df_.size_group(np.array([-0.49, -0.5, -30.0])).tolist() == [0, -1, -1]
 
 
-def test_the_dot_panel_draws_the_dots_it_was_given(tmp_path, monkeypatch):
-    kept = []
-    monkeypatch.setattr(df_.plt, "close", kept.append)
-    cells = np.array([49182, 49183, 49184])
-    panels = [(cells, np.array([5.0, 0.0, 0.0]), np.array([500.0, -2.0, 0.0]))]
-    df_.draw_one("lr_sb_best", 0, [1], panels, 505, tmp_path, "body")
-    dots = kept[0].axes[3].collections[0].get_offsets()
-    assert len(dots) == 2 and float(dots[:, 1].min()) == pytest.approx(-np.log(3.0))
+def test_size_table_counts_each_cell_once_and_shares_are_of_the_column():
+    recorded = np.array([0.0, 0.0, 0.0, 1.0, 5.0, 5.0, 50.0, 50.0, 50.0, 50.0, 700.0])
+    forecast = np.array([0.0, 0.1, 4.0, 0.0, 5.0, 40.0, 0.0, 2.0, 20.0, 30.0, 8.0])
+    rows, counts, totals, shares = df_.size_table(recorded, forecast)
+    assert rows == [0, 1, 2, 3, 4]
+    assert counts.tolist() == [
+        [2, 1, 0, 1, 0],
+        [0, 0, 0, 1, 0],
+        [1, 0, 1, 0, 1],
+        [0, 0, 1, 2, 0],
+        [0, 0, 0, 0, 0],
+    ]
+    assert totals.tolist() == [3, 1, 2, 4, 1] and counts.sum() == recorded.size
+    assert shares[3, 3] == pytest.approx(0.5) and shares[0, 0] == pytest.approx(2 / 3)
+    assert shares.sum(axis=0).tolist() == pytest.approx([1.0] * 5)
+
+
+def test_size_table_is_all_on_the_diagonal_when_every_cell_has_the_right_size():
+    recorded = np.array([0.0, 2.0, 6.0, 60.0, 900.0, 0.0])
+    _, counts, totals, shares = df_.size_table(recorded, recorded * 1.1)
+    assert np.diag(shares).tolist() == [1.0] * 5
+    assert counts.sum() == np.trace(counts) == recorded.size
+
+
+def test_size_table_gets_a_row_for_values_below_zero_and_leaves_out_what_is_not_finite():
+    recorded = np.array([0.0, 3.0, 3.0, 3.0])
+    rows, counts, totals, _ = df_.size_table(recorded, np.array([-2.0, 3.0, np.nan, -0.2]))
+    assert rows == [-1, 0, 1, 2, 3, 4]
+    assert counts[0].tolist() == [1, 0, 0, 0, 0] and counts[1].tolist() == [0, 0, 1, 0, 0]
+    assert totals.tolist() == [1, 0, 2, 0, 0]
+    assert df_.size_table(recorded, recorded)[0] == [0, 1, 2, 3, 4]
+
+
+def test_the_table_panel_prints_count_and_share_and_shades_by_the_share():
+    recorded = np.array([0.0] * 9 + [5.0, 5.0, 5.0, 5.0])
+    forecast = np.array([0.0] * 9 + [5.0, 0.0, 0.0, 0.0])
+    fig, ax = df_.plt.subplots()
+    df_._table_panel(ax, recorded, forecast, "body")
+    words = [t.get_text() for t in ax.texts]
+    assert "9" in words and "100%" in words and "25%" in words and "75%" in words
+    squares = {
+        (round(p.get_x() + 0.5, 2), round(p.get_y() + 0.5, 2)): p.get_facecolor()
+        for p in ax.patches if p.get_fill()
+    }  # fmt: skip
+    right, missed, empty = squares[(2.12, 2.12)], squares[(2.12, 0.0)], squares[(3.12, 3.12)]
+    assert sum(missed[:3]) < sum(right[:3]) < sum(empty[:3])
+    assert [t.get_text() for t in ax.get_xticklabels()][2] == "3\u20139\n4 cells"
+    assert ax.get_ylabel() == "body deaths in the cell"
+    assert sum(1 for p in ax.patches if not p.get_fill()) == 5
+    df_.plt.close(fig)
 
 
 def test_the_kind_of_picture_must_be_stated_on_the_command_line():
