@@ -32,6 +32,7 @@ NAMES = {
     "lr_os_best": "one-sided violence",
 }
 KINDS = ("body", "forecast")
+MAP_COLOURS = "RdBu_r"  # blue below zero, white at zero, red above
 SCALE_WORDS = "colour: sign(x) * log(1 + |x|), ticks in deaths"
 OUTSIDE_LAND = "#b9bdc2"
 NOT_FINITE = "#111111"
@@ -41,19 +42,22 @@ FRAME = "#c4c8cd"
 
 
 def map_panel(ax, grid, land, limits, rows_shown):
-    """One map: zero white, above zero red, below zero blue, not finite black, no land grey."""
-    cmap = matplotlib.colormaps["RdBu_r"]
+    """One map: zero white, above zero red, below zero blue, not finite black, no land grey.
+
+    Every cell keeps exactly its own colour: the picture is drawn without blending neighbours, so
+    a single large cell is as dark as the colour bar says. That needs at least one pixel per cell,
+    which the sheet's size gives (a test reads the drawn pixels).
+    """
     drawn = measures.signed_log1p(grid)
     finite = np.isfinite(drawn)
-    scaled = (np.clip(np.where(finite, drawn, 0.0), *limits) - limits[0]) / (limits[1] - limits[0])
-    rgba = cmap(scaled)
+    scaled = (np.where(finite, drawn, 0.0) - limits[0]) / (limits[1] - limits[0])
+    rgba = matplotlib.colormaps[MAP_COLOURS](scaled)
     rgba[land & ~finite] = matplotlib.colors.to_rgba(NOT_FINITE)
     rgba[~land] = matplotlib.colors.to_rgba(OUTSIDE_LAND)
     top, bottom = rows_shown
-    ax.imshow(rgba[top:bottom], interpolation="antialiased", interpolation_stage="rgba")
+    ax.imshow(rgba[top:bottom], interpolation="nearest")
     ax.set_xticks([])
     ax.set_yticks([])
-    return cmap
 
 
 def zero_panel(ax, recorded, value, what):
@@ -146,7 +150,7 @@ def table_panel(ax, recorded, value, what):
             )  # fmt: skip
             if n:
                 ax.text(
-                    place(i), place(j) - 0.24, "<1%" if share < 0.005 else f"{share:.0%}",
+                    place(i), place(j) - 0.24, measures.share_text(share),
                     ha="center", va="center", fontsize=9, color=ink, zorder=4,
                 )  # fmt: skip
     ax.set_xlim(place(0) - 0.52, place(groups[-1]) + 0.52)
@@ -223,7 +227,7 @@ def build_sheet(saved, origin, what):
         land[measures.cell_to_rowcol(month.cells)] = True
         for col, (kind, values) in enumerate((("recorded", month.recorded), (what, month.value))):
             ax = fig.add_subplot(maps[row, col])
-            cmap = map_panel(ax, measures.to_grid(month.cells, values), land, limits, rows_shown)
+            map_panel(ax, measures.to_grid(month.cells, values), land, limits, rows_shown)
             ax.set_title(
                 f"{kind}, forecast month {month.forecast_month} ({month_name(month.month_id)})\n"
                 f"{measures.summary_text(values)}",
@@ -239,7 +243,7 @@ def build_sheet(saved, origin, what):
     for ax in histogram_axes:
         ax.set_ylim(0.7, tallest * 4)
     fig.suptitle(sheet_title(saved, origin, what), fontsize=15, color=INK, y=1 - 0.2 / height)
-    mappable = matplotlib.cm.ScalarMappable(matplotlib.colors.Normalize(*limits), cmap)
+    mappable = matplotlib.cm.ScalarMappable(matplotlib.colors.Normalize(*limits), MAP_COLOURS)
     bar = fig.colorbar(
         mappable, cax=fig.add_axes((0.14, 0.42 / height, 0.28, 0.16 / height)),
         orientation="horizontal",

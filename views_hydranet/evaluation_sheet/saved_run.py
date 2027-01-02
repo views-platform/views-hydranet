@@ -6,8 +6,12 @@ priogrid id, one entry per row) and `y_pred.npy` (rows = cells x forecast months
 samples). The recorded deaths are a parquet file with a month_id, a priogrid id and one column per
 target.
 
-Nothing is guessed: a missing folder, rows that do not match, or a cell without exactly one
-recorded value stops the reading with an error.
+Nothing is guessed. The reading stops with an error when a folder is missing, rows do not
+match, a month is missing between the first and the last, a cell is saved twice in a month, or a
+cell does not have exactly one recorded value that is a finite number of deaths, zero or more.
+
+One thing the files cannot show: if a run did not save its first forecast month, the second month
+is taken for the first.
 
 Arrays only: the parquet file is read with pyarrow into numpy arrays. No pandas, no geopandas.
 """
@@ -70,7 +74,12 @@ def read_recorded(path, target, month_ids):
         logger.error(err_msg)
         raise ImportError(err_msg) from error
 
-    grid = grid_id_col(pq.read_schema(path).names)
+    names = pq.read_schema(path).names
+    if target not in names or "month_id" not in names:
+        err_msg = f"the recorded file {path} has no column {target}, or no month_id"
+        logger.error(err_msg)
+        raise ValueError(err_msg)
+    grid = grid_id_col(names)
     table = pq.read_table(
         path,
         columns=["month_id", grid, target],
@@ -86,7 +95,8 @@ def read_recorded(path, target, month_ids):
 def recorded_for(recorded, month_id, cells):
     """Recorded deaths of one month for exactly these cells, in their order.
 
-    An error if a cell has no recorded value, a missing one, or more than one.
+    An error if a cell has no recorded value, a missing one, or more than one, or if a recorded
+    value is below zero or not finite.
     """
     at_month = recorded["month_id"] == month_id
     known, deaths = recorded["cell"][at_month], recorded["deaths"][at_month]
@@ -94,15 +104,23 @@ def recorded_for(recorded, month_id, cells):
         err_msg = f"month_id {month_id}: a cell has more than one recorded value"
         logger.error(err_msg)
         raise ValueError(err_msg)
-    order = np.argsort(known)
-    known, deaths = known[order], deaths[order]
     cells = np.asarray(cells)
-    place = np.minimum(np.searchsorted(known, cells), max(known.size - 1, 0))
-    found = (known[place] == cells) if known.size else np.zeros(cells.size, dtype=bool)
-    values = np.where(found, deaths[place], np.nan) if known.size else np.full(cells.size, np.nan)
+    values = np.full(cells.size, np.nan)
+    if known.size:
+        order = np.argsort(known)
+        known, deaths = known[order], deaths[order]
+        place = np.minimum(np.searchsorted(known, cells), known.size - 1)
+        values = np.where(known[place] == cells, deaths[place], np.nan)
     missing = int(np.isnan(values).sum())
     if missing:
         err_msg = f"no recorded value for {missing} of {cells.size} cells in month_id {month_id}"
+        logger.error(err_msg)
+        raise ValueError(err_msg)
+    impossible = int((~np.isfinite(values) | (values < 0)).sum())
+    if impossible:
+        err_msg = (
+            f"{impossible} recorded values in month_id {month_id} are below zero or not finite"
+        )
         logger.error(err_msg)
         raise ValueError(err_msg)
     return values
@@ -122,17 +140,29 @@ def read_saved_values(predictions, recorded, origin, target, forecast_months=FOR
         err_msg = f"{target}: {len(y_pred)} rows of values for {len(time)} identifiers"
         logger.error(err_msg)
         raise ValueError(err_msg)
-    first = int(time.min())
-    present = [h for h in forecast_months if np.any(time == first + h - 1)]
+    samples = int(np.prod(y_pred.shape[1:]))
+    if time.size == 0 or samples == 0:
+        err_msg = f"{target}: nothing saved ({time.size} rows, {samples} samples per row)"
+        logger.error(err_msg)
+        raise ValueError(err_msg)
+    first, saved_months = int(time.min()), np.unique(time)
+    if saved_months.size != int(time.max()) - first + 1:
+        err_msg = f"{target}: a month is missing between month_id {first} and {int(time.max())}"
+        logger.error(err_msg)
+        raise ValueError(err_msg)
+    present = [h for h in forecast_months if first + h - 1 <= int(time.max())]
     deaths = read_recorded(recorded, target, [first + h - 1 for h in present])
     months = []
     for forecast_month in present:
         month_id = first + forecast_month - 1
         cells, value = values_for_month(time, unit, y_pred, month_id)
+        if np.unique(cells).size != cells.size:
+            err_msg = f"{target}: a cell is saved more than once in month_id {month_id}"
+            logger.error(err_msg)
+            raise ValueError(err_msg)
         months.append(
             MonthValues(
                 forecast_month, month_id, cells, recorded_for(deaths, month_id, cells), value
             )
         )
-    samples = int(np.prod(y_pred.shape[1:])) if y_pred.ndim > 1 else 1
     return SavedValues(target, first, samples, months)

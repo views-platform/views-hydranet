@@ -116,6 +116,15 @@ def size_table(recorded, value):
     return rows, counts, totals, shares
 
 
+def share_text(share):
+    """A share as a whole per cent, never rounded up to 100% or down to 0% when it is not."""
+    if 0 < share < 0.01:
+        return "<1%"
+    if 0.99 < share < 1:
+        return ">99%"
+    return f"{share:.0%}"
+
+
 def number(value):
     """A number as text: three figures when small, whole with thousands separators otherwise."""
     if value != 0 and abs(value) < 10:

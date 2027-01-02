@@ -12,7 +12,7 @@ from matplotlib.figure import Figure
 
 from views_hydranet.evaluation_sheet import drawing, measures
 from views_hydranet.evaluation_sheet.__main__ import main
-from views_hydranet.evaluation_sheet.saved_run import MonthValues, SavedValues
+from views_hydranet.evaluation_sheet.saved_run import TARGETS, MonthValues, SavedValues
 
 CELLS = np.array([150000, 150001, 150720, 150721, 151440, 151441])
 RECORDED = np.array([0.0, 0.0, 0.0, 0.0, 5.0, 700.0])  # four zero, two not
@@ -51,7 +51,7 @@ def test_the_map_is_white_at_zero_red_above_blue_below_black_not_finite_grey_off
     land[measures.cell_to_rowcol(cells)] = True
     ax = panel()
     grid = measures.to_grid(cells, [0.0, 50.0, -50.0, np.nan])
-    drawing.map_panel(ax, grid, land, (-5.0, 5.0), (0, measures.HEIGHT))
+    assert drawing.map_panel(ax, grid, land, (-5.0, 5.0), (0, measures.HEIGHT)) is None
     zero, above, below, bad = (colour_at(ax, c) for c in cells)
     assert min(zero) > 0.9
     assert above[0] > above[2] + 0.3 and below[2] > below[0] + 0.3
@@ -73,6 +73,48 @@ def test_the_same_number_of_deaths_has_the_same_colour_on_both_maps():
     assert below[2] > below[0] + 0.3
 
 
+def test_the_colour_scale_covers_the_saved_values_as_well_as_the_recorded():
+    recorded, value = np.array([30.0, 0.0, 0.0]), np.array([2.0, 5000.0, -900.0])
+    fig = drawing.build_sheet(saved([(1, recorded, value)]), 0, "body")
+    value_map = axes_titled(fig, "body, ")[0]
+    rows, cols = measures.cell_to_rowcol(CELLS[:3])
+    first_row = int(rows.min()) - 3
+    largest = value_map.images[0].get_array()[rows[1] - first_row, cols[1]]
+    assert largest.tolist() == list(matplotlib.colormaps[drawing.MAP_COLOURS](1.0))
+    (bar,) = [
+        ax
+        for ax in fig.axes
+        if ax.get_xlabel() == "deaths per cell and month" and not ax.get_title()
+    ]
+    assert bar.get_xlim() == pytest.approx((-np.log(5001.0), np.log(5001.0)))
+    assert [t.get_text() for t in bar.get_xticklabels()] == [
+        "-1,000",
+        "-100",
+        "-10",
+        "0",
+        "10",
+        "100",
+        "1,000",
+    ]
+
+
+def test_a_single_large_cell_is_drawn_in_exactly_the_colour_of_its_size(tmp_path):
+    """Reads the pixels of the written picture: neighbours are not blended into a cell."""
+    from matplotlib.image import imread
+
+    cells = np.array([130000, 130007, 131440 + 7, 190000])  # three far apart, one to set the rows
+    recorded, value = np.zeros(4), np.array([1000.0, -1000.0, 1000.0, 0.0])
+    sheet = SavedValues("lr_sb_best", 505, 1, [MonthValues(1, 505, cells, recorded, value)])
+    pixels = imread(drawing.save_sheet(sheet, 0, "body", tmp_path))[:, :, :3]
+    half = pixels[:, pixels.shape[1] // 4 : pixels.shape[1] // 2]  # the map of the saved values
+    top = np.array(matplotlib.colormaps[drawing.MAP_COLOURS](1.0)[:3])
+    bottom = np.array(matplotlib.colormaps[drawing.MAP_COLOURS](0.0)[:3])
+    assert (np.abs(half - top).max(axis=2) < 0.01).sum() >= 2
+    assert (np.abs(half - bottom).max(axis=2) < 0.01).sum() >= 1
+    recorded_half = pixels[:, : pixels.shape[1] // 4]
+    assert (np.abs(recorded_half - top).max(axis=2) < 0.01).sum() == 0
+
+
 # -- the zero column --------------------------------------------------------------------------
 
 
@@ -90,6 +132,7 @@ def test_the_zero_column_has_the_record_as_the_grey_bar_and_the_value_as_the_out
     ]
     assert ax.get_ylim()[0] == 0 and ax.get_ylim()[1] > 4
     assert ax.get_ylabel() == "number of cells" and ax.get_title() == "cells that are zero"
+    assert [t.get_text() for t in ax.get_xticklabels()] == ["zero"]
 
 
 # -- the histogram ----------------------------------------------------------------------------
@@ -103,6 +146,7 @@ def test_the_histogram_has_the_record_as_the_grey_area_and_the_value_as_the_blac
     assert area.get_fill() and matplotlib.colors.to_hex(area.get_facecolor()) == "#9aa3ad"
     assert area.get_data().values.tolist() == [0, 0, 1, 1]
     assert not line.get_fill() and line.get_data().values.tolist() == [0, 1, 1, 1]
+    assert matplotlib.colors.to_hex(line.get_edgecolor()) == drawing.INK
     assert [t.get_text() for t in ax.get_legend().get_texts()] == [
         "recorded: 2 cells",
         "body: 3 cells",
@@ -228,6 +272,11 @@ def test_the_title_names_what_is_drawn_the_samples_and_the_start_month():
     assert "zero means less than half a death" in title and "log(1 + |x|)" in title
     assert "FORECAST (one sample)" in drawing.sheet_title(saved(samples=1), 0, "forecast")
     assert drawing.sheet_title(saved(target="lr_new"), 0, "body").startswith("lr_new (lr_new)")
+    assert [drawing.sheet_title(saved(target=t), 0, "body").split(" (")[0] for t in TARGETS] == [
+        "state-based violence",
+        "non-state violence",
+        "one-sided violence",
+    ]
     fig = drawing.build_sheet(saved(), 3, "body")
     assert fig.get_suptitle() == drawing.sheet_title(saved(), 3, "body")
 
@@ -299,6 +348,26 @@ def test_the_sheet_is_drawn_at_the_extremes(recorded, value):
 
 
 # -- the command ------------------------------------------------------------------------------
+
+
+def test_the_command_reads_and_names_the_start_month_asked_for(monkeypatch):
+    read, drawn = [], []
+
+    def fake_read(predictions, recorded, origin, target):
+        read.append((predictions, recorded, origin, target))
+        return saved(target=target)
+
+    def fake_save(sheet, origin, what, out_dir):
+        drawn.append((sheet.target, origin, what, out_dir))
+        return f"{out_dir}/{sheet.target}"
+
+    monkeypatch.setattr("views_hydranet.evaluation_sheet.__main__.read_saved_values", fake_read)
+    monkeypatch.setattr(drawing, "save_sheet", fake_save)
+    written = main(["run", "r.parquet", "out", "--what", "forecast", "--origin", "7"])
+    assert read == [("run", "r.parquet", 7, t) for t in TARGETS]
+    assert drawn == [(t, 7, "forecast", "out") for t in TARGETS]
+    assert written == [f"out/{t}" for t in TARGETS]
+    assert TARGETS == ("lr_sb_best", "lr_ns_best", "lr_os_best")
 
 
 @pytest.mark.parametrize("extra", [[], ["--what", "gate"]], ids=["not stated", "gate"])

@@ -139,3 +139,19 @@ def test_summary_text_gives_sum_largest_smallest_and_counts_what_is_not_finite()
     text = measures.summary_text(np.array([1.0, -2.5, 3000.0, np.nan, np.inf]))
     assert text == "sum 2,998, largest 3,000, smallest -2.5 deaths, 2 not finite (black)"
     assert measures.summary_text(np.array([np.nan])) == "no finite value, 1 not finite (black)"
+
+
+def test_a_share_is_never_rounded_to_100_or_to_0_when_it_is_not():
+    shares = [0.0, 0.0004, 0.005, 0.0099, 0.01, 0.25, 0.99, 0.9951, 64469 / 64519, 1.0]
+    assert [measures.share_text(s) for s in shares] == [
+        "0%",
+        "<1%",
+        "<1%",
+        "<1%",
+        "1%",
+        "25%",
+        "99%",
+        ">99%",
+        ">99%",
+        "100%",
+    ]

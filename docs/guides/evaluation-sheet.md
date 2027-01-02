@@ -37,13 +37,16 @@ the samples.
 
 ## How to read it
 
-Each row is one forecast month: 1, 12, 24 and 36, as far as the run has them. In every panel
+Each row is one forecast month: 1, 12, 24 and 36. A run that is shorter than 36 months gets the
+rows it reaches. In every panel
 **grey is the recorded and black is the saved value**.
 
 **The two maps.** Recorded deaths at the left, the saved values at the right, on one colour scale
 for the whole sheet. Zero is white, above zero red, below zero blue. A value that is not finite is
 black. Grey is outside the land cells of the run. A value below zero is drawn as it is; nothing is
-clipped or removed. The line over each map gives the sum, the largest and the smallest value.
+clipped or removed. Every cell has exactly its own colour: neighbouring cells are not blended, so
+one large cell alone is as dark as the colour bar says. The line over each map gives the sum, the
+largest and the smallest value.
 
 **Cells that are zero.** How many cells are zero: the recorded as a grey bar, the saved value as a
 black outline on top of it. The two numbers are in the legend. "Zero" means less than half a death
@@ -61,7 +64,9 @@ below minus half a death.
 
 - The number in a square is the number of cells.
 - The shade is the share of the column: of all cells with that many recorded deaths, the share
-  whose saved value is in this square. The share is printed under the number.
+  whose saved value is in this square. The share is printed under the number. It says "100%" only
+  when every cell of the column is there; 64,469 of 64,519 is printed as ">99%". In the same way
+  "<1%" is some cells, and "0%" is none.
 - Under each column is its number of cells: what the framed square would hold if every one of them
   had the right size.
 - The framed squares are "right size group". If every cell is in the right group, the framed
@@ -77,9 +82,15 @@ Three limits of the table:
 
 ## What stops the drawing
 
-- A folder of saved values that is missing, or whose rows do not match its identifiers.
+- A folder of saved values that is missing or empty, or whose rows do not match its identifiers.
+- A month that is missing between the first and the last saved month.
+- A cell that is saved twice in one month.
 - A forecast cell with no recorded value, a missing one, or more than one. It is never counted as
   zero.
+- A recorded value that is below zero or not finite.
+
+One thing the files cannot show: if a run did not save its first forecast month, the second is
+taken for the first.
 
 ## The code
 

@@ -85,8 +85,23 @@ def test_recorded_values_are_matched_by_cell_id_and_not_by_position():
         ([10, 20], [1.0, np.nan], [10, 20], "no recorded value for 1 of 2 cells"),
         ([10, 10], [1.0, 2.0], [10], "more than one recorded value"),
         ([], [], [10], "no recorded value for 1 of 1 cells"),
+        ([10, 20], [1.0, -4.0], [10, 20], "1 recorded values in month_id 5 are below zero or not"),
+        (
+            [10, 20],
+            [np.inf, 2.0],
+            [10, 20],
+            "1 recorded values in month_id 5 are below zero or not",
+        ),
     ],
-    ids=["cell between", "cell beyond", "stored as missing", "cell twice", "month not in file"],
+    ids=[
+        "cell between",
+        "cell beyond",
+        "stored as missing",
+        "cell twice",
+        "month not in file",
+        "below zero",
+        "not finite",
+    ],
 )
 def test_a_cell_without_exactly_one_recorded_value_is_an_error(cells, deaths, asked, message):
     recorded = {
@@ -113,11 +128,16 @@ def test_the_recorded_file_is_read_for_the_months_asked_and_under_either_grid_na
 
 
 def test_a_saved_run_is_read_with_the_recorded_deaths_of_the_same_cells(tmp_path):
-    run = write_run(tmp_path / "run", 505, 13, lambda m, c: [m + c, m + c + 2.0])
-    recorded = recorded_all_months(tmp_path / "r.parquet", 505, 13, lambda m, c: 100 * m + c)
+    run = write_run(tmp_path / "run", 505, 36, lambda m, c: [m + c, m + c + 2.0])
+    recorded = recorded_all_months(tmp_path / "r.parquet", 505, 36, lambda m, c: 100 * m + c)
     saved = saved_run.read_saved_values(run, recorded, 0, "lr_sb_best")
     assert (saved.target, saved.first_month_id, saved.samples) == ("lr_sb_best", 505, 2)
-    assert [(m.forecast_month, m.month_id) for m in saved.months] == [(1, 505), (12, 516)]
+    assert [(m.forecast_month, m.month_id) for m in saved.months] == [
+        (1, 505),
+        (12, 516),
+        (24, 528),
+        (36, 540),
+    ]
     twelfth = saved.months[1]
     assert twelfth.cells.tolist() == CELLS.tolist()
     assert twelfth.value.tolist() == [12.0, 13.0, 14.0, 15.0]
@@ -205,3 +225,56 @@ def test_the_sheets_are_drawn_where_pandas_and_geopandas_cannot_be_imported(tmp_
     )
     done = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True)
     assert done.returncode == 0, done.stderr[-2000:]
+
+
+def test_a_run_shorter_than_36_months_gives_the_forecast_months_it_has(tmp_path):
+    run = write_run(tmp_path / "run", 505, 13, lambda m, c: [1.0])
+    recorded = recorded_all_months(tmp_path / "r.parquet", 505, 13, lambda m, c: 0)
+    saved = saved_run.read_saved_values(run, recorded, 0, "lr_sb_best")
+    assert [m.forecast_month for m in saved.months] == [1, 12]
+
+
+def rewrite(run, time=None, unit=None, y_pred=None):
+    where = run / "origin_0" / "lr_sb_best"
+    old = np.load(where / "identifiers.npz")
+    time = old["time"] if time is None else time
+    unit = old["unit"] if unit is None else unit
+    np.savez(where / "identifiers.npz", time=time, unit=unit)
+    if y_pred is not None:
+        np.save(where / "y_pred.npy", y_pred)
+
+
+def test_a_month_missing_in_the_middle_is_an_error(tmp_path):
+    run = write_run(tmp_path / "run", 505, 3, lambda m, c: [1.0])
+    recorded = recorded_all_months(tmp_path / "r.parquet", 505, 4, lambda m, c: 0)
+    rewrite(run, time=np.repeat([505, 506, 508], CELLS.size))
+    with pytest.raises(ValueError, match="a month is missing between month_id 505 and 508"):
+        saved_run.read_saved_values(run, recorded, 0, "lr_sb_best")
+
+
+def test_a_cell_saved_twice_in_a_month_is_an_error(tmp_path):
+    run = write_run(tmp_path / "run", 505, 1, lambda m, c: [1.0])
+    recorded = recorded_all_months(tmp_path / "r.parquet", 505, 1, lambda m, c: 0)
+    rewrite(run, unit=np.array([1000, 1000, 1720, 1721]))
+    with pytest.raises(ValueError, match="a cell is saved more than once in month_id 505"):
+        saved_run.read_saved_values(run, recorded, 0, "lr_sb_best")
+
+
+@pytest.mark.parametrize("rows, samples", [(0, 2), (4, 0)], ids=["no rows", "no samples"])
+def test_a_run_that_saved_nothing_is_an_error(tmp_path, rows, samples):
+    run = write_run(tmp_path / "run", 505, 1, lambda m, c: [1.0])
+    recorded = recorded_all_months(tmp_path / "r.parquet", 505, 1, lambda m, c: 0)
+    rewrite(
+        run,
+        time=np.full(rows, 505),
+        unit=CELLS[:rows],
+        y_pred=np.zeros((rows, samples), dtype=np.float32),
+    )
+    with pytest.raises(ValueError, match="nothing saved"):
+        saved_run.read_saved_values(run, recorded, 0, "lr_sb_best")
+
+
+def test_a_recorded_file_without_the_target_is_an_error(tmp_path):
+    recorded = recorded_all_months(tmp_path / "r.parquet", 505, 1, lambda m, c: 0)
+    with pytest.raises(ValueError, match="has no column lr_os_best"):
+        saved_run.read_recorded(recorded, "lr_os_best", [505])
