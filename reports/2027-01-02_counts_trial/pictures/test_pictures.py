@@ -184,7 +184,9 @@ def test_a_value_below_zero_reaches_the_training_picture(tmp_path, monkeypatch):
 def test_training_draw_passes_the_given_scale_on(tmp_path, monkeypatch):
     np.savez(tmp_path / "biopsy_x.npz", **_training_arrays(0.0))
     seen = []
-    monkeypatch.setattr(dt_, "draw_one", lambda arrays, channel, scale, title, path: seen.append(scale))
+    monkeypatch.setattr(
+        dt_, "draw_one", lambda arrays, channel, scale, title, path: seen.append(scale)
+    )
     dt_.draw(tmp_path, tmp_path / "out", "log1p")
     assert seen == ["log1p"] * 3
 
@@ -254,14 +256,36 @@ def test_recorded_and_forecast_histograms_share_their_bins(tmp_path, monkeypatch
     cells = np.array([49182, 49183])
     panels = [(cells, np.array([5.0, 0.0]), np.array([500.0, -2.0]))] * 2
     df_.draw_one("lr_sb_best", 0, [1, 12], panels, 505, tmp_path)
-    assert len(seen) == 6 and len(set(seen)) == 1 and seen[0][0] < 0
+    assert len(seen) == 4 and len(set(seen)) == 1 and seen[0][0] < 0
 
 
-def test_the_forecast_is_split_by_whether_deaths_were_recorded():
-    recorded = np.array([0.0, 3.0, 0.0, 10.0])
-    forecast = np.array([0.5, -2.0, 0.0, 7.0])
-    where_deaths, where_none = df_.split_by_recorded(recorded, forecast)
-    assert where_deaths.tolist() == [-2.0, 7.0] and where_none.tolist() == [0.5, 0.0]
+def test_cell_by_cell_counts():
+    recorded = np.array([0.0, 0.0, 3.0, 10.0, 7.0])
+    forecast = np.array([0.0, 0.5, 0.0, 7.0, -2.0])
+    assert df_.cell_by_cell_counts(recorded, forecast) == {
+        "with_deaths": 3, "with_deaths_value_zero": 1, "none_recorded_value_not_zero": 1,
+    }  # fmt: skip
+
+
+def test_dots_keep_the_sign_and_sit_near_the_diagonal_when_the_size_is_right():
+    recorded = np.array([0.0, 0.0, 100.0, 100.0, 5.0])
+    forecast = np.array([0.0, 4.0, 100.0, -30.0, 0.0])
+    x, y, shown = df_.dot_positions(recorded, forecast, np.random.default_rng(1))
+    assert shown.tolist() == [False, True, True, True, True]
+    assert df_.STRIP[0] <= x[1] <= df_.STRIP[1] and x[1] < 0
+    assert abs(x[2] - y[2]) <= df_.SPREAD + 1e-12 and y[2] == pytest.approx(np.log(101.0))
+    assert y[3] == pytest.approx(-np.log(31.0))
+    assert abs(y[4]) <= df_.SPREAD and x[4] == pytest.approx(np.log(6.0), abs=df_.SPREAD)
+
+
+def test_the_dot_panel_draws_the_dots_it_was_given(tmp_path, monkeypatch):
+    kept = []
+    monkeypatch.setattr(df_.plt, "close", kept.append)
+    cells = np.array([49182, 49183, 49184])
+    panels = [(cells, np.array([5.0, 0.0, 0.0]), np.array([500.0, -2.0, 0.0]))]
+    df_.draw_one("lr_sb_best", 0, [1], panels, 505, tmp_path, "body")
+    dots = kept[0].axes[3].collections[0].get_offsets()
+    assert len(dots) == 2 and float(dots[:, 1].min()) == pytest.approx(-np.log(3.0))
 
 
 def test_the_kind_of_picture_must_be_stated_on_the_command_line():
@@ -276,5 +300,5 @@ def test_the_title_names_the_kind_that_is_drawn(tmp_path, monkeypatch):
     panels = [(cells, np.array([5.0, 0.0]), np.array([500.0, -2.0]))]
     df_.draw_one("lr_sb_best", 0, [1], panels, 505, tmp_path, "body")
     fig = kept[0]
-    assert "BODY (middle)" in fig.get_suptitle()
+    assert "recorded and BODY;" in fig.get_suptitle()
     assert fig.axes[1].get_title().startswith("body, forecast month 1")

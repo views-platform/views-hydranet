@@ -56,6 +56,14 @@ black line. Both use the same bins, the size axis is the same as the colour scal
 (ticks in deaths), and the number of cells is on a logarithmic axis. The legend gives how many
 cells are not zero in each.
 
-The forecast is drawn as two lines: the cells where deaths were recorded that month (black), and
-the cells where none were recorded (orange, dashed). `--what body|gate|forecast` is required and
-is written into the title, so a picture always says which of the three it shows.
+`--what body|gate|forecast` is required and is written into the title, so a picture always says
+which of the three it shows.
+
+## The cell-by-cell column
+
+The histogram says whether the sizes are right. It cannot say whether they are in the right cells.
+The fourth column does that: one dot is one cell. Across is what was recorded in the cell, up is
+the saved value for the same cell. A dot on the diagonal has the right size. A dot below it is too
+low. Cells with no recorded deaths are in the grey strip at the left; a dot high in that strip is a
+value in a cell where nothing was recorded. A cell with none recorded and a value of exactly zero
+gets no dot. Both axes are the size axis of the maps, with ticks in deaths.
