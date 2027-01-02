@@ -55,3 +55,7 @@ at each size, for the cells that are NOT exactly zero: recorded as the grey area
 black line. Both use the same bins, the size axis is the same as the colour scale of the maps
 (ticks in deaths), and the number of cells is on a logarithmic axis. The legend gives how many
 cells are not zero in each.
+
+The forecast is drawn as two lines: the cells where deaths were recorded that month (black), and
+the cells where none were recorded (orange, dashed). `--what body|gate|forecast` is required and
+is written into the title, so a picture always says which of the three it shows.

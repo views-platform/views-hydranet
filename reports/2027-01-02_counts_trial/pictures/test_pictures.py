@@ -254,4 +254,27 @@ def test_recorded_and_forecast_histograms_share_their_bins(tmp_path, monkeypatch
     cells = np.array([49182, 49183])
     panels = [(cells, np.array([5.0, 0.0]), np.array([500.0, -2.0]))] * 2
     df_.draw_one("lr_sb_best", 0, [1, 12], panels, 505, tmp_path)
-    assert len(seen) == 4 and len(set(seen)) == 1 and seen[0][0] < 0
+    assert len(seen) == 6 and len(set(seen)) == 1 and seen[0][0] < 0
+
+
+def test_the_forecast_is_split_by_whether_deaths_were_recorded():
+    recorded = np.array([0.0, 3.0, 0.0, 10.0])
+    forecast = np.array([0.5, -2.0, 0.0, 7.0])
+    where_deaths, where_none = df_.split_by_recorded(recorded, forecast)
+    assert where_deaths.tolist() == [-2.0, 7.0] and where_none.tolist() == [0.5, 0.0]
+
+
+def test_the_kind_of_picture_must_be_stated_on_the_command_line():
+    with pytest.raises(SystemExit):
+        df_.main(["pred", "rec", "out"])
+
+
+def test_the_title_names_the_kind_that_is_drawn(tmp_path, monkeypatch):
+    kept = []
+    monkeypatch.setattr(df_.plt, "close", kept.append)
+    cells = np.array([49182, 49183])
+    panels = [(cells, np.array([5.0, 0.0]), np.array([500.0, -2.0]))]
+    df_.draw_one("lr_sb_best", 0, [1], panels, 505, tmp_path, "body")
+    fig = kept[0]
+    assert "BODY (middle)" in fig.get_suptitle()
+    assert fig.axes[1].get_title().startswith("body, forecast month 1")

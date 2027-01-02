@@ -29,6 +29,8 @@ OUTSIDE_LAND = "#b9bdc2"
 NOT_FINITE = "#111111"
 INK = "#1a1a1a"
 RECORDED_FILL = "#9aa3ad"
+ELSEWHERE = "#b35806"
+KINDS = ("body", "gate", "forecast")
 
 
 def signed_log1p(x):
@@ -161,11 +163,31 @@ def nonzero_histogram(values, edges):
     return counts, int(kept.size)
 
 
-def _histogram_panel(ax, recorded, forecast, edges, show_x_label):
+def split_by_recorded(recorded, forecast):
+    """The forecast of the cells WITH recorded deaths, and of the cells WITHOUT."""
+    recorded = np.asarray(recorded, dtype=float)
+    forecast = np.asarray(forecast, dtype=float)
+    return forecast[recorded > 0], forecast[recorded == 0]
+
+
+def _histogram_panel(ax, recorded, forecast, edges, show_x_label, what):
+    recorded = np.asarray(recorded, dtype=float)
+    where_deaths, where_none = split_by_recorded(recorded, forecast)
     rec_counts, rec_n = nonzero_histogram(recorded, edges)
-    for_counts, for_n = nonzero_histogram(forecast, edges)
-    ax.stairs(rec_counts, edges, fill=True, color=RECORDED_FILL, label=f"recorded: {rec_n:,} cells")
-    ax.stairs(for_counts, edges, color=INK, linewidth=1.8, label=f"forecast: {for_n:,} cells")
+    in_counts, in_n = nonzero_histogram(where_deaths, edges)
+    out_counts, out_n = nonzero_histogram(where_none, edges)
+    ax.stairs(
+        rec_counts, edges, fill=True, color=RECORDED_FILL,
+        label=f"recorded: {rec_n:,} cells with deaths ({recorded.size - rec_n:,} cells zero)",
+    )  # fmt: skip
+    ax.stairs(
+        in_counts, edges, color=INK, linewidth=1.9,
+        label=f"{what}, in cells with recorded deaths ({in_n:,} of {where_deaths.size:,} not zero)",
+    )  # fmt: skip
+    ax.stairs(
+        out_counts, edges, color=ELSEWHERE, linewidth=1.6, linestyle=(0, (4, 2)),
+        label=f"{what}, in cells without ({out_n:,} of {where_none.size:,} not zero)",
+    )  # fmt: skip
     ax.set_yscale("log")
     ax.set_ylim(0.7, None)
     ax.set_xlim(edges[0], edges[-1])
@@ -180,11 +202,11 @@ def _histogram_panel(ax, recorded, forecast, edges, show_x_label):
     ax.set_ylabel("number of cells", fontsize=10, color=INK)
     if show_x_label:
         ax.set_xlabel("deaths per cell and month", fontsize=10, color=INK)
-    ax.legend(loc="upper right", fontsize=10, frameon=False)
+    ax.legend(loc="upper right", fontsize=9, frameon=False)
     ax.set_title("cells that are not zero, by size", fontsize=12, color=INK)
 
 
-def draw_one(target, origin, horizons, panels, first_month, out_dir):
+def draw_one(target, origin, horizons, panels, first_month, out_dir, what="kind not stated"):
     """panels[i] = (cells, recorded values, forecast values) of horizons[i]."""
     every = [v for _, recorded, forecast in panels for v in (recorded, forecast)]
     limits = colour_limits(every)
@@ -208,7 +230,7 @@ def draw_one(target, origin, horizons, panels, first_month, out_dir):
         land = np.zeros((HEIGHT, WIDTH), dtype=bool)
         land[cell_to_rowcol(cells)] = True
         month = first_month + horizon - 1
-        for col, (kind, values) in enumerate((("recorded", recorded), ("forecast", forecast))):
+        for col, (kind, values) in enumerate((("recorded", recorded), (what, forecast))):
             ax = fig.add_subplot(maps[row, col])
             cmap = _map_panel(ax, to_grid(cells, values), land, limits, extent)
             ax.set_title(
@@ -217,13 +239,13 @@ def draw_one(target, origin, horizons, panels, first_month, out_dir):
                 color=INK,
             )
         hist_ax = fig.add_subplot(hists[row, 0])
-        _histogram_panel(hist_ax, recorded, forecast, edges, show_x_label=row == n - 1)
+        _histogram_panel(hist_ax, recorded, forecast, edges, row == n - 1, what)
         histogram_axes.append(hist_ax)
     tallest = max(ax.get_ylim()[1] for ax in histogram_axes)
     for ax in histogram_axes:
-        ax.set_ylim(0.7, tallest)
+        ax.set_ylim(0.7, tallest * 12)
     fig.suptitle(
-        f"{NAMES.get(target, target)} ({target}): recorded (left), forecast (middle), "
+        f"{NAMES.get(target, target)} ({target}): recorded (left), {what.upper()} (middle), "
         f"sizes of the cells that are not zero (right); "
         f"start month {month_name(first_month)} (month_id {first_month}, origin {origin})\n"
         f"{SCALE_WORDS}; zero is white, below zero blue, above zero red, outside land grey",
@@ -245,7 +267,7 @@ def draw_one(target, origin, horizons, panels, first_month, out_dir):
     return path
 
 
-def draw(predictions, recorded, out_dir, origin=0):
+def draw(predictions, recorded, out_dir, origin=0, what="kind not stated"):
     folder = Path(predictions) / f"origin_{origin}"
     Path(out_dir).mkdir(parents=True, exist_ok=True)
     written = []
@@ -263,7 +285,7 @@ def draw(predictions, recorded, out_dir, origin=0):
             month = first + horizon - 1
             cells, forecast = forecast_for(time, unit, y_pred, month)
             panels.append((cells, recorded_for(frame, target, month, cells), forecast))
-        written.append(draw_one(target, origin, horizons, panels, first, out_dir))
+        written.append(draw_one(target, origin, horizons, panels, first, out_dir, what))
         print(written[-1])
     return written
 
@@ -274,8 +296,12 @@ def main(argv=None):
     parser.add_argument("recorded", help="parquet of recorded deaths")
     parser.add_argument("out_dir")
     parser.add_argument("--origin", type=int, default=0, help="which start month (0 = first)")
+    parser.add_argument(
+        "--what", required=True, choices=KINDS,
+        help="what the saved lr_ values are: the body alone, the gate, or the full forecast",
+    )  # fmt: skip
     args = parser.parse_args(argv)
-    draw(args.predictions, args.recorded, args.out_dir, args.origin)
+    draw(args.predictions, args.recorded, args.out_dir, args.origin, args.what)
 
 
 if __name__ == "__main__":
