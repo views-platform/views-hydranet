@@ -5,7 +5,10 @@ real `make()` and `training_loop()`, optimizer steps included, for each body in 
 loop ran twice from the same seed, once with `build_body` forced to return ``None`` so the older
 route ran, and every parameter had to be `torch.equal`. The older route is gone (#629): its final
 weights were recorded on 2026-11-20 at the commit before the deletion, after checking there that
-the body route reproduced them bit for bit, in `tests/golden/body_loop_golden.json`.
+the body route reproduced them bit for bit, in `tests/golden/body_loop_golden.json`. Recorded again
+on 2026-12-31 (ADR-084, #865), because the network changed: all six are equal to what the code of
+the experiment gives (`experiment/normalisation-battery`, commit 8c58edf, `normalisation='fixed'`;
+the squared error is its `mse_identity_point`, ADR-085).
 
 Re-recorded on 2026-12-19 (#784), because the forget gate's starting bias changed and the final
 weights depend on the starting values. The recording is since then the body route's own. What
@@ -53,7 +56,7 @@ from views_hydranet.utils.volume_handler import VolumeHandler  # noqa: E402
 GOLDEN_LOOP = Path(__file__).parents[1] / "golden" / "body_loop_golden.json"
 
 LIVE = {
-    "mse": ({"body": "mse_softplus_point"}, MeanSquaredErrorBody),
+    "mse": ({"body": "mse_identity_point"}, MeanSquaredErrorBody),
     "ranking": (
         {"body": "listwise_softplus_point", "loss_reg_y_max": 1e4},
         RankingBody,

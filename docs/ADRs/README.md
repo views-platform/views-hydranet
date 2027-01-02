@@ -83,6 +83,8 @@ Architectural decisions specific to the HydraNet system.
 - **[081](active/081_declarative_body_vocabulary.md)**: ADR-081: One Field Names the Body
 - **[082](active/082_refuse_forecast_outside_training_support.md)**: ADR-082: A forecast far outside what the training data supports is refused
 - **[083](active/083_lognormal_size_body.md)**: ADR-083: A lognormal body for the size of an event, read as whole deaths
+- **[084](active/084_fixed_averages_replace_batch_normalisation.md)**: ADR-084: Fixed averages replace batch normalisation
+- **[085](active/085_squared_error_body_without_an_activation.md)**: ADR-085: The squared-error body has no activation
 
 ## [Proposed (Emerging)](./proposed/)
 

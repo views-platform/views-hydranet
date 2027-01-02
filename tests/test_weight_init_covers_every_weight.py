@@ -4,7 +4,7 @@ Until 2026-12-21 `init_weights` touched only `nn.Conv2d` and `nn.Linear`. The tw
 layers (`nn.ConvTranspose2d` in the base architecture, an `nn.Conv2d` that `NearestConvUp` hid
 from the pass in `UpsampleConv2`) kept torch's default: about 27% of the weights. Now every
 convolution weight follows the named scheme. Biases are not touched (the forget-gate start of #774
-is a bias), and BatchNorm keeps weight 1 and bias 0.
+is a bias), and the normalisation layers keep weight 1 and bias 0.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ import pytest
 torch = pytest.importorskip("torch")
 import torch.nn as nn  # noqa: E402
 
+from views_hydranet.architectures.fixed_norm import FixedNorm2d  # noqa: E402
 from views_hydranet.infrastructure.reproducibility_gate import ReproducibilityGate  # noqa: E402
 from views_hydranet.train.training_engine import make  # noqa: E402
 
@@ -76,9 +77,9 @@ def test_all_twelve_upsampling_layers_are_initialised(architecture):
         assert abs(ratio - 1.0) < 0.15, (name, ratio)
 
 
-def test_batchnorm_keeps_weight_one_and_bias_zero():
+def test_the_normalisation_layers_keep_weight_one_and_bias_zero():
     model = _model("UpsampleConv2", "xavier_norm")
-    norms = [m for m in model.modules() if isinstance(m, nn.BatchNorm2d)]
+    norms = [m for m in model.modules() if isinstance(m, FixedNorm2d)]
     assert norms
     for m in norms:
         assert torch.equal(m.weight, torch.ones_like(m.weight))
@@ -124,7 +125,7 @@ def test_the_small_layers_together_have_the_spread_of_the_named_scheme(scheme):
 @pytest.mark.parametrize("architecture", ["HydraBNUNet06_LSTM4", "UpsampleConv2"])
 def test_the_initialisation_changes_weights_and_nothing_else(architecture):
     """Applied to a built network, the pass changes every convolution weight and no bias and no
-    BatchNorm number."""
+    normalisation number."""
     from functools import partial
 
     from views_hydranet.utils.utils import choose_model, init_weights

@@ -22,7 +22,6 @@ from tests.test_training_months_match_partition import (
     FEATURES,
     FORECAST,
     TABLES,
-    _Paths,
     evaluate,
     evaluate_in_memory,
     forecast,
@@ -32,7 +31,7 @@ from tests.test_training_months_match_partition import (
 from views_hydranet.utils.config_initializer import HydraNetConfig
 
 EVALUATED = "test_longer_than_forecast"
-COUNT_BODY = "mse_softplus_point"
+COUNT_BODY = "mse_identity_point"
 RANKING_BODY = "listwise_softplus_point"  # the same one-channel head as COUNT_BODY
 ANOTHER_BODY = "another body than"
 NO_RECORD = "does not record the body"
@@ -119,13 +118,15 @@ def test_two_distribution_bodies_of_the_same_width_are_told_apart(tmp_path):
 
 
 def test_a_saved_model_whose_record_states_no_body_is_refused(run_and_root):
-    """Such a record is from before 2026-11-20. Its head is rebuilt from a guess (both point
-    bodies build the same head), and a guess is not compared with the config."""
+    """Such a record is from before 2026-11-20. Its body is read from the old settings, and what
+    was not recorded as a body is not compared with the config."""
     run, root = run_and_root
     (path,) = (root / "artifacts").glob("*.pt.config.json")
     record = json.loads(path.read_text())
     del record["body"]
-    record.update(output_distribution="standard", reg_activation="softplus")  # the old spelling
+    record.update(  # the old spelling
+        output_distribution="standard", reg_activation="softplus", loss_reg="listwise_level"
+    )
     path.write_text(json.dumps(record))
     with pytest.raises(ValueError, match=NO_RECORD):
         evaluate(run)
@@ -222,29 +223,6 @@ def test_every_forecast_logs_what_it_feeds_back(caplog, distribution, feedback, 
 
 
 # --- Added after the independent audit (14 planted bugs, 1 survived; 1 finding by reading) ------
-
-
-def test_a_pass_that_only_recomputes_batch_statistics_puts_no_body_on_the_model(tmp_path):
-    """A `bn_recal_from` pass trains nothing: it loads weights trained elsewhere. It does not know
-    which body they were trained with, so it leaves the model without one, exactly as it leaves
-    it without trained months. Such a model is refused at evaluation."""
-    from unittest.mock import MagicMock
-
-    from views_hydranet.train.train_model import train_model_artifact
-
-    table = TABLES[EVALUATED]
-    run = train(table, tmp_path)
-    saved = next((tmp_path / "artifacts").glob("*.pt"))
-    handler, _, _ = run.manager._run_data_pipeline(MagicMock(), partition_bound=table.train[1])
-    (tmp_path / "second").mkdir()
-    model, _ = train_model_artifact(
-        _Paths(tmp_path / "second"),
-        {**run.manager.configs, "bn_recal_from": str(saved)},
-        run.manager.device,
-        handler,
-    )
-    assert getattr(model, "body", None) is None
-    assert getattr(model, "train_months", None) is None
 
 
 def test_the_two_ranking_bodies_are_told_apart(tmp_path):

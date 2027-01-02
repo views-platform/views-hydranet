@@ -9,6 +9,13 @@ and parked that day; re-read against ADR-079 (the definition of a body) and pick
 
 ---
 
+## Amendment 2026-12-31 (#865, ADR-085) — one value replaced
+
+`mse_softplus_point` is removed and `mse_identity_point` takes its place. A removed value is refused
+with its reason (`REMOVED_BODIES`). Each row of a point body now also states its activation, and the
+network takes it from there. A record in the old spelling with squared error is refused, not
+translated: its weights were trained under a softplus.
+
 ## Amendment 2026-12-19 (story #787) — each body declares the units of its forecast
 
 Each row of the vocabulary now also declares `forecast_in_target_units`: whether the forecast loop
@@ -16,7 +23,7 @@ hands over the body's values in the target's own units (deaths).
 
 | `body` | `output_estimates_target` | `forecast_in_target_units` |
 |---|---|---|
-| `mse_softplus_point` | yes | no: the model's space, inverted to counts afterwards |
+| `mse_identity_point` | yes | no: the model's space, inverted to counts afterwards |
 | `listwise_softplus_point`, `listwise_loggain_softplus_point` | no | no: a score, delivered as it is |
 | `nll_softplus_nb`, `nll_softplus_truncated_nb`, `nll_softplus_mixture_nb`, `nll_softplus_lognormal` | yes | yes: deaths, the values that were drawn and fed back; not inverted |
 
@@ -181,7 +188,7 @@ losses with no row.
 
 | value | width | activation | loss | emits | forecast in counts |
 |---|---:|---|---|---|---|
-| `mse_softplus_point` | 1 | softplus | squared error | a point, no draws | yes |
+| `mse_identity_point` (since 2026-12-31, ADR-085; `mse_softplus_point` before) | 1 | none | squared error | a point, no draws | yes |
 | `listwise_softplus_point` | 1 | softplus | listwise ranking | a point, no draws | no: raw score |
 | `listwise_loggain_softplus_point` | 1 | softplus | listwise ranking, level weight `r` | a point, no draws | no: raw score |
 | `nll_softplus_nb` | 2 | softplus | NB likelihood | NB draws | yes |

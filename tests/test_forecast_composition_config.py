@@ -76,7 +76,7 @@ def test_gate_threshold_out_of_open_unit_interval_raises(valid_config_dict, bad_
 @pytest.mark.parametrize("comp", ["soft_gate", "self_zeroed"])
 def test_gate_threshold_set_without_threshold_gate_raises(valid_config_dict, comp):
     # gate_threshold is only meaningful for threshold_gate; elsewhere it is a silent no-op -> RAISE
-    body = "nll_softplus_nb" if comp == "soft_gate" else "mse_softplus_point"
+    body = "nll_softplus_nb" if comp == "soft_gate" else "mse_identity_point"
     cfg = _cfg(valid_config_dict, body=body, forecast_composition=comp, gate_threshold=0.5)
     with pytest.raises(ValidationError, match="gate_threshold|threshold_gate"):
         HydraNetConfig(**cfg)
@@ -94,7 +94,7 @@ def test_legacy_head_with_gate_composition_raises(valid_config_dict, comp):
     # composition applies only to the families; a gate on a legacy head is meaningless
     cfg = _cfg(
         valid_config_dict,
-        body="mse_softplus_point",
+        body="mse_identity_point",
         forecast_composition=comp,
         gate_threshold=0.5 if comp == "threshold_gate" else None,
     )

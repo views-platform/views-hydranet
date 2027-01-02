@@ -190,7 +190,7 @@ def test_config_rejects_the_penalty_on_a_non_family_body(valid_config_dict):
     # ships `self_zeroed`, which is itself illegal on a non-self-zeroed family (ADR-069), and
     # leaving it would let that unrelated rule decide the outcome instead of this one.
     cfg.update(
-        body="mse_softplus_point",
+        body="mse_identity_point",
         forecast_composition="soft_gate",
         struct_penalty_weight=0.5,
     )

@@ -47,7 +47,7 @@ def test_accepted_for_a_distribution_body(valid_config_dict):
     assert HydraNetConfig(**_cfg(valid_config_dict, dump_body_mean=True)).dump_body_mean is True
 
 
-@pytest.mark.parametrize("body", ["mse_softplus_point", "listwise_softplus_point"])
+@pytest.mark.parametrize("body", ["mse_identity_point", "listwise_softplus_point"])
 def test_refused_for_a_point_body(valid_config_dict, body):
     """A point body has no distribution mean to write. The forecast would refuse it after
     training; the config refuses it before."""

@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
 
+from views_hydranet.architectures.fixed_norm import FixedNorm2d
 from views_hydranet.architectures.HydraBNrecurrentUnet_06_LSTM4 import ModelOutput
 
 # --- Minimum test count gate ---
@@ -76,16 +76,22 @@ def no_history_to_read():
 class TinyModel(nn.Module):
     """
     Minimal model matching HydraNet's interface contract:
-    forward(x, h) -> (reg_pred, cls_pred, h_next)
+    forward(x, h) -> (reg_pred, cls_pred, h_next), and normalisation layers named in
+    NORMALISATION_STAGES, which training measures before the first lesson (ADR-084)
 
     x: [B, C_in, H, W]
     h: [B, hidden, H, W]
     Returns: reg [B, n_reg, H, W], cls [B, n_cls, H, W], h [B, hidden, H, W]
     """
 
+    NORMALISATION_STAGES = (("norm",),)
+
     def __init__(self, input_channels, n_reg, n_cls, hidden=4):
         super().__init__()
         self.base = hidden
+        # On the classification output only: this stand-in has no gates, so a normalisation inside
+        # its unbounded recurrence would make a 36-month forecast run away.
+        self.norm = FixedNorm2d(input_channels + hidden)
         self.reg_head = nn.Conv2d(input_channels + hidden, n_reg, 1)
         self.cls_head = nn.Conv2d(input_channels + hidden, n_cls, 1)
         self.h_update = nn.Conv2d(input_channels + hidden, hidden, 1)
@@ -93,11 +99,11 @@ class TinyModel(nn.Module):
     def forward(self, x, h):
         combined = torch.cat([x, h], dim=1)
         raw = self.reg_head(combined)
-        # As the real head (ADR-079 Rule 1, #632): softplus on the regression output, and the
-        # output from before it in training mode, which the body route reads.
+        # As the real head of the squared error (ADR-085): the raw output as it is, and the same
+        # as the output from before an activation in training mode, which the body route reads.
         return ModelOutput(
-            reg=F.softplus(raw),
-            cls=self.cls_head(combined),
+            reg=raw,
+            cls=self.cls_head(self.norm(combined)),
             h_next=self.h_update(combined),
             reg_latent=raw if self.training else None,
         )
@@ -137,7 +143,7 @@ def config_3target(**overrides):
         "scheduler": "none",
         "warmup_steps": 5,
         "clip_grad_norm": True,
-        "body": "mse_softplus_point",
+        "body": "mse_identity_point",
         # ADR-082: required for a body that estimates its target.
         "max_forecast_to_training_ratio": 1000.0,
         "loss_class": "bce",
@@ -198,7 +204,7 @@ def valid_config_dict():
         # Stated, because a distribution body must state it (story #787). One trajectory per
         # pass is also the only value a point body accepts.
         "n_head_samples": 1,
-        "body": "mse_softplus_point",
+        "body": "mse_identity_point",
         # ADR-082: required for a body that estimates its target.
         "max_forecast_to_training_ratio": 1000.0,
         "loss_class": "bce",

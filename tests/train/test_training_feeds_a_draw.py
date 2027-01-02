@@ -44,7 +44,7 @@ def test_unset_ss_feedback_is_a_draw_for_a_distribution_body():
 
 
 def test_unset_ss_feedback_is_the_prediction_for_a_point_body():
-    assert _config(body="mse_softplus_point").ss_feedback == "mean"
+    assert _config(body="mse_identity_point").ss_feedback == "mean"
 
 
 @pytest.mark.parametrize("epsilon", [0.0, 0.5])
@@ -127,7 +127,6 @@ def test_training_passes_on_a_draw_for_a_distribution_body(monkeypatch, stated):
         transformations={"log1p": ["lr_f1", "lr_f2", "lr_f3"]},
         features=["lr_f1", "lr_f2", "lr_f3"],
         input_channels=3,
-        bn_recalibrate=False,
     )
     if stated is not None:
         cfg["ss_feedback"] = stated

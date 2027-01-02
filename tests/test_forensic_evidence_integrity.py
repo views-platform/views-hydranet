@@ -367,7 +367,7 @@ def test_a_failing_biopsy_neither_aborts_the_run_nor_leaves_the_model_in_eval_mo
     DIAGNOSTIC aborted `train()`.
 
     `finally: model.train()` is the other half, and the more dangerous one: an escape that skipped
-    it would leave the remaining lessons training in eval mode — frozen BatchNorm statistics and
+    it would leave the remaining lessons training in eval mode, with
     no dropout — which is far worse than a lost plot and would not raise anything.
     """
     result, model, _ = _run_with_a_failing_biopsy(monkeypatch, fail_on_eval_call=1)

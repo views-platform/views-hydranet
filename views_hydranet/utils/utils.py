@@ -28,18 +28,17 @@ def choose_model(config: dict, device: torch.device) -> nn.Module:
     # channel and a saved model would fail obscurely or forecast wrong numbers (issue #628).
     from views_hydranet.body.vocabulary import body_name
 
-    distribution = body_name(config).distribution
+    named = body_name(config)
     return model_cls(
         config["input_channels"],
         config["total_hidden_channels"],
         config["output_channels"],
         config["dropout_rate"],
-        output_distribution=distribution,
+        output_distribution=named.distribution,
         n_static_channels=len(config.get("static_channels", [])),  # ADR-061 top-skip
         static_top_skip=config.get("static_top_skip", True),  # C-228: False=encoder-only
-        # Only softplus is implemented (ADR-079 Rule 1, #632): every body applies it. A saved ReLU
-        # model is refused before this, by the reload.
-        reg_activation=None,
+        # The body names it (ADR-085). A saved ReLU model is refused before this, by the reload.
+        reg_activation=named.activation,
     ).to(device)
 
 
@@ -219,9 +218,9 @@ def init_weights(m: nn.Module, config: dict[str, Any]) -> None:
 
     Every convolution weight (``nn.Conv2d``, ``nn.ConvTranspose2d``) and every ``nn.Linear`` weight
     follows the named scheme. Biases are not touched: they keep torch's default, and the forget
-    gates' start near 1 (#774) is set in a bias at construction. BatchNorm keeps torch's weight 1
-    and bias 0. Until 2026-12-21 ``nn.ConvTranspose2d`` was left out, which left the twelve
-    upsampling layers, about 27% of the weights, at torch's default (#761).
+    gates' start near 1 (#774) is set in a bias at construction. The normalisation layers
+    keep weight 1 and bias 0. Until 2026-12-21 ``nn.ConvTranspose2d`` was left out, which left the
+    twelve upsampling layers, about 27% of the weights, at torch's default (#761).
     """
     scheme = config["weight_init"]
     init = {

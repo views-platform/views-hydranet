@@ -174,14 +174,17 @@ def make_config(table: Table) -> dict:
         "learning_rate": 0.001,
         "weight_decay": 0.0,
         "scheduler": "WarmupDecay",
-        "warmup_steps": 1,
+        # As in the models in use, so the first step is small. With 1, its learning rate was about
+        # 40 times theirs, and the softplus outputs of two targets never came back from it
+        # (ADR-084: batch normalisation hid that).
+        "warmup_steps": 100,
         # As every model config in views-models has it. Unfrozen, the optimizer gets a second
         # parameter group that the scheduler does not know, and PyTorch 2.15 stops there (C-437).
         "freeze_multitask_balancer": True,
         "total_lessons": 2,
         "windows_per_lesson": 1,
         "clip_grad_norm": True,
-        "body": "mse_softplus_point",
+        "body": "mse_identity_point",
         "max_forecast_to_training_ratio": 1000.0,  # ADR-082: required for this body
         "loss_class": "weighted_bce",
         "loss_class_pos_weight": 1.0,
@@ -369,7 +372,8 @@ def test_the_curriculum_counts_training_months_only(name, trained):
     expected = most_active_cell_in_training(table)
     whole_file = most_active_cell(table, up_to=table.frame[1])
     assert expected != whole_file, "the data cannot tell the two counts apart"
-    assert trained(name).curriculum_maxima == [expected]
+    # Two curricula: the windows the normalisation is measured on (ADR-084), and training's own.
+    assert trained(name).curriculum_maxima == [expected, expected]
 
 
 def test_training_twice_on_the_same_data_gives_the_same_weights(trained, tmp_path):
@@ -664,27 +668,6 @@ def test_the_record_is_measured_on_the_data_and_not_copied_from_the_config(tmp_p
     assert model.train_months == held
     assert saved_record(tmp_path / "data")["train_months"] == list(held)
     assert f"months {held[0]} to {held[1]} ({held[1] - held[0] + 1} months)" in caplog.text
-
-
-def test_a_pass_that_only_recomputes_batch_statistics_leaves_no_record(tmp_path):
-    """`bn_recal_from` loads weights that were trained elsewhere and trains nothing. The months
-    of the data it runs over are not the months those weights were trained on, and neither is
-    the config's training range. A missing record is refused later; a wrong one is believed."""
-    table = TABLES["test_longer_than_forecast"]
-    run = train(table, tmp_path)
-    saved = next((tmp_path / "artifacts").glob("*.pt"))
-    handler, _, _ = run.manager._run_data_pipeline(MagicMock(), partition_bound=table.train[1])
-    (tmp_path / "second").mkdir()
-
-    model, _ = train_model_artifact(
-        _Paths(tmp_path / "second"),
-        {**run.manager.configs, "bn_recal_from": str(saved)},
-        run.manager.device,
-        handler,
-    )
-
-    assert not hasattr(model, "train_months")
-    assert saved_record(tmp_path / "second")["train_months"] is None
 
 
 def test_a_model_trained_in_a_sweep_carries_its_training_months_without_being_saved(tmp_path):
@@ -1111,15 +1094,13 @@ def test_evaluation_stops_when_the_test_range_is_shorter_than_the_forecast(tmp_p
     loading.assert_not_called()
 
 
-def test_the_refusal_of_a_model_without_a_record_names_both_ways_to_get_one(tmp_path):
-    """A model from a `bn_recal_from` pass has no record either, and "train it again" with the
-    same config would give the same refusal."""
+def test_the_refusal_of_a_model_without_a_record_says_to_train_it_again(tmp_path):
     run = train(TABLES["test_longer_than_forecast"], tmp_path)
     rewrite_record(tmp_path, None)
     with pytest.raises(ValueError) as refused:
         evaluate(run)
     assert "views-hydranet#695" in str(refused.value)
-    assert "bn_recal_from" in str(refused.value)
+    assert "train it again" in str(refused.value)
 
 
 def test_evaluation_stops_when_the_data_is_too_short_for_every_origin(tmp_path):

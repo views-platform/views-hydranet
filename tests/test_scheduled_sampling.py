@@ -148,7 +148,7 @@ class TestGreenConfigAcceptance:
             "scheduler": "none",
             "warmup_steps": 5,
             "clip_grad_norm": True,
-            "body": "mse_softplus_point",
+            "body": "mse_identity_point",
             "max_forecast_to_training_ratio": 1000.0,  # ADR-082: required for this body
             "loss_class": "bce",
             "total_lessons": 10,
@@ -302,7 +302,7 @@ class TestRedConfigValidation:
             "scheduler": "none",
             "warmup_steps": 5,
             "clip_grad_norm": True,
-            "body": "mse_softplus_point",
+            "body": "mse_identity_point",
             "max_forecast_to_training_ratio": 1000.0,  # ADR-082: required for this body
             "loss_class": "bce",
             "total_lessons": 10,
@@ -481,14 +481,11 @@ class TestGreenProcessSequenceIntegration:
 
     def test_the_ranking_body_hands_its_loss_the_output_from_before_the_activation(self):
         """Guard audit of PR #645: the tests above pass whichever output the loss reads. This one
-        cannot. The head applies softplus (#632; ReLU before), so only the output from BEFORE it
-        (`reg_latent`) can be negative. Until #629 the older route chose by the loss's
-        `needs_latent`; now the body decides: the ranking body reads the raw score, the
-        mean-squared-error body the activated output."""
-        from views_hydranet.body.bodies import MeanSquaredErrorBody, RankingBody
+        cannot. The head applies softplus, so only the output from BEFORE it (`reg_latent`) can be
+        negative."""
+        from views_hydranet.body.bodies import RankingBody
 
         assert self._min_input_seen_by_the_loss(RankingBody) < 0
-        assert self._min_input_seen_by_the_loss(MeanSquaredErrorBody) >= 0
 
     def test_gradient_flows_with_sampling(self):
         from views_hydranet.train.training_engine import _process_sequence, _SequenceIndices
@@ -572,7 +569,7 @@ class TestGreenBackwardCompat:
                 "scheduler": "none",
                 "warmup_steps": 5,
                 "clip_grad_norm": True,
-                "body": "mse_softplus_point",
+                "body": "mse_identity_point",
                 "max_forecast_to_training_ratio": 1000.0,  # ADR-082: required for this body
                 "loss_class": "bce",
                 "total_lessons": 10,

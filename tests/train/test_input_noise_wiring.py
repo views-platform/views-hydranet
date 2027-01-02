@@ -72,7 +72,7 @@ def test_the_segment_comes_from_time_steps_and_is_not_hardcoded(monkeypatch):
     # production could not produce. 3 rather than 7 because the fixture's volume is 5 months long.
     cfg, _, segments = _run(monkeypatch, input_noise_dropout=0.5, time_steps=3, steps=[1, 2, 3])
     assert cfg["time_steps"] == 3 == len(cfg["steps"])
-    # `None` entries are the C-184 BN-recalibration pass, which is deliberately un-noised (#311);
+    # `None` entries are the measuring of the normalisation, deliberately un-noised (#311);
     # the training calls are the ones that must carry the config's value.
     training = [s for s in segments if s is not None]
     assert training, "no training call carried a segment"
@@ -183,13 +183,13 @@ def test_the_diagnostic_biopsy_is_NEVER_noised(monkeypatch):
 
     ⚠️ The anti-vacuity guard here was itself wrong in an earlier version, and the review caught
     it. It proved "the biopsy ran" by observing a `_attach_static_channels` call under `no_grad` —
-    but `_recalibrate_bn` also runs under `no_grad`, so the guard stayed satisfied by BN-recal and
+    but the measuring of the normalisation also runs under `no_grad`, so it satisfied the guard and
     would have gone vacuous with respect to the biopsy the moment the biopsy stopped running. That
     is C-329 (a test that cannot fail) inside the fix for it.
 
     The discriminator is the model's own mode: the Stage-5 biopsy runs under `model.eval()`, while
-    the BN-recalibration loop runs in `train()` mode precisely so it can accumulate statistics. So
-    `(no_grad, eval)` identifies the biopsy uniquely, and `(no_grad, train)` is BN-recal.
+    the measuring of the normalisation runs in `train()` mode, as training does. So
+    `(no_grad, eval)` identifies the biopsy uniquely, and `(no_grad, train)` is the measuring.
     """
     noise_grad_states: list[bool] = []
     attach_states: list[tuple[bool, bool]] = []
@@ -219,11 +219,11 @@ def test_the_diagnostic_biopsy_is_NEVER_noised(monkeypatch):
     biopsy = [s for s in attach_states if s == (False, False)]
     assert biopsy, (
         "no forward ran under (no_grad, eval) — the Stage-5 biopsy did not execute, so this test "
-        "would be vacuous. It must not be satisfied by the BN-recal pass, which runs (no_grad, "
-        "train)"
+        "would be vacuous. It must not be satisfied by the measuring of the "
+        "normalisation, which runs (no_grad, train)"
     )
     assert noise_grad_states, "the noise helper never ran at all"
     assert all(noise_grad_states), (
         "input noise was applied under no_grad — it reached the diagnostic biopsy or a "
-        "recalibration pass, both of which must stay clean"
+        "measuring pass, both of which must stay clean"
     )

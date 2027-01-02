@@ -36,7 +36,7 @@ class TestGreenOptimizationGate:
             "regression_targets": ["f1"],
             "classification_targets": ["by_f1"],
             # `train()` builds the mean-squared-error body from this and the real MSELoss below.
-            "body": "mse_softplus_point",
+            "body": "mse_identity_point",
             "regression_metrics": ["mse"],
             "classification_metrics": ["ap"],
             "time_col": "t",
@@ -56,6 +56,7 @@ class TestGreenOptimizationGate:
         device = torch.device("cpu")
         model = torch.nn.Linear(2, 1).to(device)  # Changed to 2
         model.base = 1
+        model.NORMALISATION_STAGES = ()  # no normalisation layer to measure
         model.init_hTtime = lambda hidden_channels, H, W: torch.zeros(
             (1, 1, 1, 1), requires_grad=True
         )
@@ -70,11 +71,8 @@ class TestGreenOptimizationGate:
                 "Identity column 't' must be stripped before the model sees the tensor."
             )
             pred = torch.ones((1, 1, 1, 1), requires_grad=True)
-            # The body route (#629) reads the output from before the activation, as the real
-            # head returns it in training mode, and checks it against `reg` at the first step.
-            return ModelOutput(
-                reg=torch.nn.functional.softplus(pred), cls=pred, h_next=h, reg_latent=pred
-            )
+            # As the real head of the squared error: the raw output as it is (ADR-085).
+            return ModelOutput(reg=pred, cls=pred, h_next=h, reg_latent=pred)
 
         model.forward = mock_forward
 
@@ -197,7 +195,7 @@ class TestGreenOptimizationGate:
             "max_ratio": 0.9,
             "run_type": "train",
             "scheduler": "none",
-            "body": "mse_softplus_point",
+            "body": "mse_identity_point",
             "loss_class": "focal",
             "loss_class_alpha": 0.25,
             "loss_class_gamma": 2.0,

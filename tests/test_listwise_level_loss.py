@@ -735,7 +735,7 @@ def test_the_level_set_parameter_is_refused_when_nothing_reads_it(valid_config_d
     ``reject_inert_clamp``) rejects exactly this pairing.
     """
     cfg = dict(valid_config_dict)
-    cfg["body"] = "mse_softplus_point"
+    cfg["body"] = "mse_identity_point"
     cfg["loss_reg_y_max"] = _Y_MAX
     with pytest.raises(ValidationError, match="does not read it"):
         HydraNetConfig(**cfg)

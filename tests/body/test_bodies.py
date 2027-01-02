@@ -48,7 +48,7 @@ BASE = {
 }
 
 LIVE = {
-    "mse": {"body": "mse_softplus_point"},
+    "mse": {"body": "mse_identity_point"},
     "ranking": {
         "body": "listwise_softplus_point",
         "loss_reg_y_max": 10000.0,
@@ -136,14 +136,16 @@ def test_activate_reproduces_what_the_head_reports(name):
     assert torch.equal(body.activate(out.reg_latent), out.reg)
 
 
-def test_the_mse_body_does_not_score_the_raw_output():
-    """ADR-079 §5 condition 4. Skipping softplus trains one number and reports another."""
-    cfg, _, criterion, out, target = _setup("mse")
+def test_the_mse_body_trains_on_the_number_the_model_reports():
+    """ADR-079 §5 condition 4: training one number and reporting another. The number is the raw
+    output (ADR-085), negative ones included."""
+    cfg, _, criterion, out, target = _setup("mse", seed=8)
+    raw = out.reg_latent.detach().clone()
+    raw[:, 0, 0] = -3.0
     body = build_body(cfg, criterion)
-    raw = out.reg_latent
-    assert (raw[:, 0] < 0).any(), "the fixture needs a negative raw output or this proves nothing"
-    without_softplus = criterion(raw[:, 0], target[:, 0])
-    assert not torch.equal(body.loss(raw, target[:, 0], 0), without_softplus)
+    assert torch.equal(body.activate(raw), raw)
+    assert torch.equal(body.loss(raw, target[:, 0], 0), ((raw[:, 0] - target[:, 0]) ** 2).mean())
+    assert torch.equal(out.reg, out.reg_latent)
 
 
 # ───────────────────────────────── the facts, ADR-079 §2 ─────────────────────────────────
@@ -229,10 +231,10 @@ def test_a_body_refuses_a_model_that_returns_no_output_from_before_the_activatio
     "overrides,criterion",
     [
         ({"body": "nll_softplus_nb"}, nn.MSELoss()),
-        ({"body": "mse_softplus_point"}, nn.L1Loss()),
+        ({"body": "mse_identity_point"}, nn.L1Loss()),
         ({"body": "listwise_softplus_point"}, nn.MSELoss()),
-        ({"body": "mse_softplus_point"}, None),
-        ({"body": "mse_softplus_point"}, FamilyLoss(resolve_family("nb"))),
+        ({"body": "mse_identity_point"}, None),
+        ({"body": "mse_identity_point"}, FamilyLoss(resolve_family("nb"))),
     ],
     ids=["family_with_mse", "mse_with_l1", "ranking_with_mse", "no_criterion", "mse_with_family"],
 )
@@ -278,18 +280,20 @@ def test_a_wrongly_shaped_raw_output_is_refused():
 
 
 def test_a_body_on_a_model_built_for_another_activation_is_refused_at_the_first_step():
-    """A ReLU head with a softplus body would train on values the model never reports."""
+    """A ReLU head with the squared-error body would train on values the model never reports."""
     from views_hydranet.distributions import resolve_family
     from views_hydranet.train.training_engine import _process_sequence, _SequenceIndices
 
     # A ReLU model cannot be built any more (#632); one pickled before then carries `F.relu`,
     # and that is reproduced here directly.
-    softplus_cfg = {**BASE, **LIVE["mse"]}
+    mse_cfg = {**BASE, **LIVE["mse"]}
     torch.manual_seed(3)
-    model = choose_model(softplus_cfg, CPU).float()
+    model = choose_model(mse_cfg, CPU).float()
     model._reg_activation = torch.nn.functional.relu
+    with torch.no_grad():  # on positive values a ReLU changes nothing
+        model.dec_conv4_head1_reg.bias.fill_(-3.0)
     model.train()
-    criterion_reg, criterion_class, _ = choose_loss(softplus_cfg, CPU)
+    criterion_reg, criterion_class, _ = choose_loss(mse_cfg, CPU)
     x = torch.rand(1, 3, 6, 8, 8)
     h = model.init_hTtime(model.base, 8, 8).float()
 
@@ -305,10 +309,10 @@ def test_a_body_on_a_model_built_for_another_activation_is_refused_at_the_first_
             criterion_reg=criterion_reg,
             criterion_class=criterion_class,
             multitaskloss_instance=_Sum(),
-            idx=_SequenceIndices(REG + BASE["classification_targets"], softplus_cfg),
+            idx=_SequenceIndices(REG + BASE["classification_targets"], mse_cfg),
             device=CPU,
             family=resolve_family("standard"),
-            body=build_body(softplus_cfg, criterion_reg),
+            body=build_body(mse_cfg, criterion_reg),
         )
 
     calls = []
@@ -319,12 +323,11 @@ def test_a_body_on_a_model_built_for_another_activation_is_refused_at_the_first_
     assert len(calls) == 1, "the refusal must come at the first step, before anything trains"
 
     # A ReLU output is exactly zero in half the cells, so the case above is caught by the
-    # absolute tolerance alone. This one is positive everywhere and 1% off: only the relative
-    # tolerance can see it (guard audit, 2026-11-16).
+    # absolute tolerance alone. This one is 1% off (guard audit, 2026-11-16).
     torch.manual_seed(3)
-    off = choose_model(softplus_cfg, CPU).float()
+    off = choose_model(mse_cfg, CPU).float()
     off.train()
-    off._reg_activation = lambda z: 1.01 * torch.nn.functional.softplus(z)
+    off._reg_activation = lambda z: 1.01 * z
     with pytest.raises(RuntimeError, match="was not built for this body"):
         step(off)
 

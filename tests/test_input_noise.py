@@ -144,10 +144,9 @@ class _Model(torch.nn.Module):
     def forward(self, x, hidden):
         o = self.conv(x[:, :1])
         raw = o[:, : self.n_reg]
-        # As the real head in training mode: softplus on the output, and the output from before
-        # it, which the body route reads (#629).
+        # As the real head of the squared error: the raw output as it is (ADR-085).
         return types.SimpleNamespace(
-            reg=torch.nn.functional.softplus(raw),
+            reg=raw,
             cls=o[:, self.n_reg :],
             reg_latent=raw,
             h_next=hidden,

@@ -62,7 +62,8 @@ class TestF5_CICFieldCountDrift:
         # 2026-12-18 (#769, story #782): -1 `feedback_clamp_log1p`, removed -> 102
         # 2026-12-21 (#753, story #817): +1 `bn_recal_windows`, declared -> 103
         # 2026-12-22 (#755): -1 `body_nll_denominator`, removed -> 102
-        CIC_CLAIMED_COUNT = 102
+        # 2026-12-31 (ADR-084, #865): -1 `bn_recalibrate`, -1 `bn_recal_windows`, removed -> 100
+        CIC_CLAIMED_COUNT = 100
         actual = len(HydraNetConfig.model_fields)
         assert actual == CIC_CLAIMED_COUNT, (
             f"CIC §3 claims {CIC_CLAIMED_COUNT} fields but HydraNetConfig has {actual}. "

@@ -80,10 +80,10 @@ def check_output_distribution(name: str) -> None:
     raise ValueError(err_msg)
 
 
-#: The activations a `standard` regression head can apply (ADR-079 Rule 1, amended 2026-11-20,
-#: issue #632). The setting `reg_activation` stays so that a second activation can be added here
-#: later; today softplus is the only one. ReLU was removed: its heads died on rare targets (C-178).
-IMPLEMENTED_REG_ACTIVATIONS: tuple[str, ...] = ("softplus",)
+#: The activations a `standard` regression head can apply: softplus for the ranking bodies, nothing
+#: ("identity") for the squared error (ADR-079 Rule 1, ADR-085). The body names it in `BODY_NAMES`;
+#: a config cannot. ReLU was removed: its heads died on rare targets (C-178).
+IMPLEMENTED_REG_ACTIVATIONS: tuple[str, ...] = ("softplus", "identity")
 
 
 def check_reg_activation(name: object) -> None:
@@ -142,6 +142,14 @@ REMOVED_FEEDBACK_SETTINGS: tuple[str, ...] = ("feedback_clamp_log1p",)
 
 #: Removed 2026-12-22 (#755): the zero-truncated body always divides by every supervised cell.
 REMOVED_DENOMINATOR_SETTINGS: tuple[str, ...] = ("body_nll_denominator",)
+
+#: Removed with batch normalisation (ADR-084, #865): the recalibration of its statistics after
+#: training. The normalisation layers compute with fixed averages, and nothing chooses otherwise.
+REMOVED_NORMALISATION_SETTINGS: tuple[str, ...] = (
+    "bn_recalibrate",
+    "bn_recal_windows",
+    "bn_recal_from",
+)
 
 REMOVED_LOSSES_TAG = "archive/unused-losses-2026-11-18"
 #: Config settings that only the removed losses read. Refused, not silently ignored (C-324).
@@ -231,8 +239,9 @@ class HydraNetConfig(BaseModel):
             "'xavier_norm', 'xavier_uni' or 'kaiming_uni': the scheme for every convolution "
             "weight "
             "(Conv2d and ConvTranspose2d) and every Linear weight. Biases keep torch's default "
-            "(the forget gates start near 1, #774); BatchNorm keeps weight 1 and bias 0. Until "
-            "2026-12-21 the twelve upsampling layers were left at torch's default (#761)."
+            "(the forget gates start near 1, #774); the normalisation layers keep weight 1 and "
+            "bias 0. Until 2026-12-21 the twelve upsampling layers were left at torch's "
+            "default (#761)."
         ),
     )
 
@@ -385,7 +394,7 @@ class HydraNetConfig(BaseModel):
     trajectory_fixed_windows: int | None = Field(default=None, ge=1)
     # Loss normalisation (#729): 'none' (default, byte-identical) or 'initial'. 'initial' runs
     # `loss_normalization_lessons` DRY lessons before training (forward only, on a copy of the
-    # model, no weight or BatchNorm-statistic changes, RNG states restored), averages each task's
+    # model, no weight changes, RNG states restored), averages each task's
     # per-step loss over them, freezes those six numbers, and from then on divides each task's
     # loss by its own number before the balancer combines them. One divisor per task, so the sb,
     # ns and os bodies and gates are each normalised on their own scale. The recipe is RotoGrad's
@@ -559,15 +568,6 @@ class HydraNetConfig(BaseModel):
     # C-324 inert-knob signature that cost 276 min of GPU on #308.
     input_noise_dropout: float | None = Field(default=None, gt=0.0, lt=1.0)
     random_flips: bool = Field(default=True)
-    # The C-184 mitigation: recompute BatchNorm running statistics forward-only after training.
-    # It has been read as `config.get("bn_recalibrate", True)` — a SHADOW DEFAULT on a production
-    # setting that ships inside every artifact, and one no schema validated. All 8 roster configs
-    # set it; a typo would have silently reverted to True with nothing raised. Promoted to a field
-    # so the schema owns the default and the near-miss guard below can catch a misspelling.
-    bn_recalibrate: bool = Field(default=True)
-    # How many windows the recalibration reads; unset = 10 x windows_per_lesson. Read by
-    # `_recalibrate_bn` and until #817 accepted only through extra="allow".
-    bn_recal_windows: int | None = Field(default=None, ge=1)
     # #377 (2026-09-16): a fresh install resolved a torch whose CUDA build the driver could not
     # run, torch fell back to CPU, and a roster model trained for 6 h 46 m under a banner that
     # blamed the hardware. Default False keeps every existing config byte-identical (the banner
@@ -1543,6 +1543,16 @@ class HydraNetConfig(BaseModel):
                 )
                 logger.error(err_msg)
                 raise ValueError(err_msg)
+            removed = [k for k in REMOVED_NORMALISATION_SETTINGS if k in data]
+            if removed:
+                err_msg = (
+                    f"{removed} was removed with batch normalisation (ADR-084, views-hydranet "
+                    "issue #865). The normalisation layers compute with averages measured once "
+                    "before training, so there is nothing to recalibrate and nothing to choose. "
+                    "Remove it from the config."
+                )
+                logger.error(err_msg)
+                raise ValueError(err_msg)
             removed = [k for k in REMOVED_LOSS_SETTINGS if k in data]
             if removed:
                 err_msg = (
@@ -1822,7 +1832,7 @@ class HydraNetConfig(BaseModel):
                     f"'{self.body}' gives the {body_class.__name__}, which trains on every "
                     f"cell (requires_all_cells) — the window would be silently ignored. Use "
                     f"body_supervision='all' with this loss, or the mean squared error body "
-                    f"(body='mse_softplus_point') with a supervision window."
+                    f"(body='mse_identity_point') with a supervision window."
                 )
                 logger.error(err_msg)
                 raise ValueError(err_msg)

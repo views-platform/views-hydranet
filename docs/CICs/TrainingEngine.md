@@ -2,8 +2,8 @@
 
 **Status:** Active
 **Owner:** Training Strategy
-**Related ADRs:** ADR-011, ADR-056, ADR-058 (parked), **ADR-059 (MC-dropout is the production posterior — the BN recal pass must run in that regime)**, ADR-060, ADR-070; C-246 / C-259 (feedback parity), C-184 (BN recalibration), C-328 (augmentation reaching the recal pass)
-**Last reviewed:** 2026-08-14
+**Related ADRs:** ADR-011, ADR-056, ADR-058 (parked), **ADR-059 (MC-dropout is the production posterior — the normalisation is measured in that regime)**, ADR-060, ADR-070; C-246 / C-259 (feedback parity), **ADR-084 (fixed averages)**, C-328 (augmentation reaching a pass that trains nothing)
+**Last reviewed:** 2026-08-14 (amended 2026-12-31 for ADR-084)
 
 ---
 
@@ -13,8 +13,8 @@
 hidden state through a temporal window and feeds predictions back across the sequence. The model's
 `forward` is per-timestep; this module is where the T-loop, teacher forcing, and scheduled sampling
 (ADR-056) live (`_process_sequence`, `training_engine.py:253`). It also drives **curriculum lesson
-iteration** (`training_loop`, `training_engine.py:803`) and **post-training BatchNorm
-recalibration** (`_recalibrate_bn`, `training_engine.py:777`). It is pure training logic with no
+iteration** (`training_loop`) and, before the first lesson, the **measuring of the normalisation**
+(`_measure_normalisation`, ADR-084). It is pure training logic with no
 framework dependencies — Entity-layer gradient/sequence/curriculum math kept off Framework-layer
 types (module docstring `training_engine.py:1`).
 
@@ -57,7 +57,8 @@ types (module docstring `training_engine.py:1`).
   the draw and the gate were written out in both places. The premise of scheduled sampling ("train exposure == deploy
   exposure") holds only if the two construct the same object; a mismatch silently invalidates any
   SS verdict (C-246 / C-259; test `tests/train/test_feedback_parity.py`).
-- **The BN-recalibration passes see CLEAN data (invariant):** both `_recalibrate_bn` and a `bn_recal_from` run pass `training_augmentation=False`, which suppresses every training-only augmentation on those passes — the input noise, `random_flips` and **scheduled sampling** — and **deliberately NOT dropout**. Inference is `model.eval()` + `set_locked_dropout(True)` (**ADR-059** — *"Monte-Carlo Dropout with locked masks is the production posterior. At inference we keep dropout active"* — and CIC `HydraBNUNet06LSTM4.md`; ADR-057 is the proposed-ADR origin, MC-dropout with a locked mask), so BatchNorm must normalise dropout-shaped activations; the C-184 fix was validated with dropout on. ⚠️ Epic #353 / S3 (#356) briefly switched dropout off on these passes on the premise that inference runs it off; `/code-review max` on #372 measured `running_var` 14–21% low at 14 of 15 BN layers and the flip was reverted before merge. What S3 did land: `ss_epsilon` was passed live into the `bn_recal_from` loop (C-328 instance 5); it is now zeroed where ε is computed — so the value logged to wandb is the value used — and `train()` zeroes it again internally whenever `training_augmentation=False`, so the flag means what it says inside the function and not only at one call site. Pinned by `tests/train/test_bn_recal_augmentation.py`: no suppressed call flips (anti-vacuity: ordinary calls do), dropout modules are in train mode *during* every recal forward (a forward-time hook, not an after-return read), and `_process_sequence` receives ε=0 on every recal forward. **And the invariant is measured, not only asserted:** `tests/train/test_bn_recal_matches_inference_regime.py` runs a real recalibration, then runs the model exactly as inference does over the same windows, and requires `running_var` to be no lower than the variance inference actually feeds BatchNorm (correct regime ≈1.12; the reverted S3 draft 0.85). It fails on ANY regime drift between the two passes, which is what three documents on the consumer side could not do. **Every recal exit asserts the BN buffers are finite** (`_assert_bn_buffers_finite`): a non-finite activation on one forward poisons every layer's running stats permanently under `momentum=None`, and nothing else on either path checks what the pass actually produces (S4 #357, #372 review).
+- **A pass that trains nothing sees CLEAN data (invariant, C-328):** the measuring of the normalisation, the dry lessons and the fixed-window check pass `training_augmentation=False`, which suppresses every training-only augmentation — the input noise, `random_flips` and **scheduled sampling** (`train()` sets ε to 0 itself) — and **deliberately NOT dropout**. Forecasting runs with locked dropout on (ADR-059), so the normalisation must be measured on dropout-shaped activations. With dropout off, `/code-review max` on #372 measured variances 14–21% low at 14 of 15 layers. Pinned by `tests/train/test_forward_only_passes_are_clean.py` and `tests/train/test_fixed_normalisation.py`.
+- **A pass that trains nothing leaves training's draws alone (invariant):** `_random_states_kept` puts back the generators of torch, numpy and Python.
 - **The segment start is left CLEAN (invariant):** input noise resets its accumulating mask at each `time_steps` boundary and does **not** drop on that step, because deployment feeds a real observation at the seed step and the design fits survival as `(1-p)^(h-1)`.
 - **Input noise touches DYNAMIC channels only (invariant):** `input_noise_dropout` (#311) is applied to `dyn_input` after the scheduled-sampling resolution and **before** the static re-attach, and `_noisable_channels` excludes any feature also declared static. Geometry is *"always the true values, never sampled"*. The Stage-5 diagnostic biopsy is never noised — it is a clean-performance probe. ⚠️ No arm in this fleet declares statics, so the exclusion branch is covered by a synthetic-config test (C-309).
 - **Static-channel re-attach (invariant):** every forward re-attaches input-only static channels
@@ -68,14 +69,11 @@ types (module docstring `training_engine.py:1`).
   handshaking `CurriculumLearner` (planner) and `VolumeSampler` (lens) per window
   (`training_engine.py:921-959`), accumulating loss and stepping the optimizer once per lesson at
   the optimization gate (`:974`, `:1032`).
-- **BN recalibration (default ON, C-184):** `training_loop` calls `_recalibrate_bn` unless disabled
-  (`config.get("bn_recalibrate", True)`, `training_engine.py:1083`). It resets every BatchNorm's
-  running stats and sets `momentum=None` (`_reset_bn_stats`, `:765`), then re-accumulates them
-  forward-only over real curriculum windows (`:794-800`) — fixing the seed-bimodal eval collapse
-  (~40% of trained seeds saturate the gate at eval). The number of windows is `bn_recal_windows`
-  (declared since #817; unset = 10 x `windows_per_lesson`). The summary and the saved record state
-  `bn_recalibration`: `done` with the number of windows and the range of their intensity ratios,
-  `off`, or `failed` with the error.
+- **The normalisation is measured once (ADR-084):** `training_loop` calls `_measure_normalisation`
+  before anything reads a loss from the network, the loss scale of #729 included. It runs 30
+  windows, spread over the lessons, once per stage of the model's `NORMALISATION_STAGES`. The
+  numbers never move again. The summary and the saved record state `normalisation_measurement`.
+  Contract: `FixedNorm2d.md`.
 - **Determinism guarantee:** `make` re-seeds immediately before construction
   (`ReproducibilityGate.lock_entropy`, `training_engine.py:85-88`, C-119) so weight init depends
   only on the seed, not on RNG consumed earlier in the pipeline; `training_loop` re-locks entropy at
@@ -128,7 +126,7 @@ types (module docstring `training_engine.py:1`).
   `stage_label`; issue #757), forensic recording and the Stage-5 diagnostic biopsy. With
   `diagnostic_visualizations` off neither runs: `training_loop` does not create the recorder and
   `train()` makes one forward pass per step. An empty `stage_label` ⇒ forward-only, no biopsy
-  (used by BN-recal). The trained weights are the same with and without the diagnostics
+  (used by the passes that train nothing). The trained weights are the same with and without the diagnostics
   (`tests/train/test_diagnostics_off_do_no_work.py`).
 - **`_process_sequence`** returns `{"total", "reg", "cls", "h", "per_task", "task_names", "per_step_losses"}` — `per_task` is the summed 6-vector the balancer combines (body targets then gate targets, in `task_names` order, which is `config["regression_targets"]` then `["classification_targets"]`), and `reg`/`cls` are its two partial sums. It is `None` until the first step shapes it
   (`training_engine.py:535-541`). The scheduled-sampling draw is **stochastic** (family sample +
@@ -140,15 +138,14 @@ types (module docstring `training_engine.py:1`).
   start of every lesson, with what set it (the class of the scheduler object it was handed, or `learning_rate` when there is none): under
   `WarmupDecay` the config's `learning_rate` is not the rate of the weights (see
   `HydraNetConfig.md`).
-  Side effects: mutates `model` weights (optimizer steps, `:1032`) and BN running stats
-  (`_recalibrate_bn`, `:1090`); emits wandb per-lesson metrics when a run is active
-  (`:1040-1067`); optional trajectory CSV (`:900-915`, `:1011-1024`); optional `bn_recal_from`
-  artifact load (`:859-864`).
+  Side effects: mutates `model` weights (optimizer steps) and, once before the first lesson, the
+  numbers of the normalisation layers (`_measure_normalisation`); emits wandb per-lesson metrics when a run is active
+  (`:1040-1067`); optional trajectory CSV (`:900-915`, `:1011-1024`).
   Since #695 it also reads the months of the volume it is given (`VolumeHandler.month_ids()`),
   logs the first month, the last month and their number before training, and after training sets
   `model.train_months = (first, last)`. It trains on every month of that volume, so this is the
   measured record of what was trained on; `train_model_artifact` writes it to the saved model's
-  `.pt.config.json`. A `bn_recal_from` pass trains nothing and sets no record.
+  `.pt.config.json`.
 
 ---
 
@@ -156,12 +153,6 @@ types (module docstring `training_engine.py:1`).
 
 - **Explosion (hard stop):** `IntegrityGuardian.monitor` runs per lesson and hard-stops on a
   non-finite / exploded loss (`training_engine.py:976`). This is the primary loud guard.
-  ⚠️ **It is skipped on a BatchNorm-recalibration pass (Epic #353 / S4 #357).** A recal pass computes
-  no gradient and trains no weights; opening the ADR-014 tail on it meant a non-finite loss there
-  could abort a run whose weights were already final, discarding a completed training. The gate
-  around the tail (`windows_trained > 0 or _bn_recal`) is **required** and stays — `windows_trained`
-  can never increment on a recal pass, and the branch that short-circuits the backward is the head
-  of the same if/elif. Only the `monitor` call is excluded.
 - **The SS parameter guards live upstream, not here:** invalid `ss_schedule` / `ss_k` /
   `ss_epsilon_max` are rejected by `HydraNetConfig.validate_scheduled_sampling_params` and the
   `ScheduledSamplingMixer` constructor before the mixer reaches `training_loop` (`:885-893`); the
@@ -171,12 +162,9 @@ types (module docstring `training_engine.py:1`).
   rather than by raises. A silent violation of the feedback-parity invariant (§3) is the sharpest
   hazard: it does not raise, it degrades the scientific validity of scheduled sampling, and is
   therefore pinned by a byte-equality test (`tests/train/test_feedback_parity.py`).
-- **A failed BN-recal keeps the weights and stops the run (#817, 2026-12-21):** `training_loop`
-  snapshots the BN buffers first and restores them on any exception, and returns
-  `bn_recalibration = {"status": "failed", "error": ...}`. `train_model_artifact` saves the weights
-  and the sidecar with that record, then raises; `ModelArtifactFetcher` refuses a model whose record
-  says `failed`. A finished training run is never lost, and never used unnoticed. Until 2026-12-21
-  the model was saved as if nothing had happened ("fail-safe, not fail-loud"; C-378).
+- **A normalisation that cannot be measured stops the run** before the first lesson, and nothing is
+  saved (ADR-084). `ModelArtifactFetcher` still refuses an older model whose record says that its
+  BatchNorm recalibration failed (#817).
 - **Missing wandb run is warned, not fatal:** logged at `WARNING` so a missing train run is visible
   rather than an empty dashboard (`training_engine.py:828-833`, C-134).
 - **Diagnostic biopsy is defensive:** a failed time-index extraction is logged and the biopsy is
@@ -234,7 +222,6 @@ summary = training_loop(
     run_timestamp=run_ts,
 )
 # summary -> {"final_loss", "min_loss", "max_loss", "max_raw_grad_norm", ...}
-# Post-loop, `model` has C-184-corrected BN running stats (bn_recalibrate default ON).
 ```
 
 ```python
@@ -279,10 +266,8 @@ config["ss_feedback"] = "sample"   # MUST match inference feedback for parity (C
   `"sample"` is a composition-aware draw, `ss_epsilon=0` stays byte-identical.
 - **🟩 Green — scheduled sampling:** `tests/test_scheduled_sampling.py` (schedule computation,
   config acceptance/rejection, integration; see ScheduledSamplingMixer CIC).
-- **🟩 Green — BN recalibration (C-184):** `tests/test_bn_recalibrate.py` — `_recalibrate_bn`
-  resets BN, re-accumulates forward-only (`num_batches_tracked > 0`), leaves the model in eval mode
-  without touching weights; `training_loop` calls it by default and skips it only for a
-  `bn_recal_from` run.
+- **🟩🟫🟥 — the normalisation (ADR-084):** `tests/train/test_fixed_normalisation.py` — what is
+  measured, that training is not disturbed, the removed settings, and the failures.
 - **🟩 Green — forensics horizon:** `tests/test_forensics_horizon.py` +
   `tests/test_training_forensics.py` — `step_idx` populates lesson-aligned horizon slices.
 - **🟩 Green — static seam (ADR-060):** `tests/test_static_channel_seam.py`,
@@ -302,7 +287,8 @@ config["ss_feedback"] = "sample"   # MUST match inference feedback for parity (C
 ## 11. Evolution Notes
 
 - **Stable:** the ground-truth-target and detached-input-only-substitution invariants (ADR-056); the
-  static re-attach seam (ADR-060 I3); BN-recal default ON (C-184).
+  static re-attach seam (ADR-060 I3); the normalisation measured once, before the first lesson
+  (ADR-084).
 - **Coupled to inference:** the draw of a fed-back value is shared code (`draw_per_target`,
   `apply_gate_to_draws`, `log1p_of_fed_back_draws`), so it cannot drift (#814, the shared primitive
   C-246 names). What each caller does around it is not shared and must still agree: the mean path
@@ -311,8 +297,8 @@ config["ss_feedback"] = "sample"   # MUST match inference feedback for parity (C
 - **Expected to change:** the additive regularizers threaded through `_process_sequence` (qs99
   decay-gate penalty) are opt-in hooks that may grow; new
   ADR-070 sample-feedback compositions extend the `ss_feedback` / `forecast_composition` axes.
-- **Revisit this contract if:** the AR T-loop moves out of `_process_sequence`, the feedback object
-  stops mirroring inference, or BN-recal stops being the default.
+- **Revisit this contract if:** the AR T-loop moves out of `_process_sequence`, or the feedback object
+  stops mirroring inference.
 
 ---
 
@@ -320,6 +306,6 @@ config["ss_feedback"] = "sample"   # MUST match inference feedback for parity (C
 
 This document defines the **intended meaning** of the training-engine surface
 (`TrainingContext` + `make` / `train` / `training_loop` / `_process_sequence` /
-`_family_feedback_log1p` / BN recalibration).
+`_family_feedback_log1p` / `_measure_normalisation`).
 Changes to behavior that violate this intent are bugs.
 Changes to intent must update this contract.

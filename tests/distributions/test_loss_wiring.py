@@ -50,7 +50,7 @@ def test_choose_loss_routes_family(valid_config_dict, fam_name, npar):
 def test_choose_loss_legacy_is_not_a_family_loss(valid_config_dict):
     from views_hydranet.utils.utils import choose_loss
 
-    cfg = {**valid_config_dict, "body": "mse_softplus_point"}
+    cfg = {**valid_config_dict, "body": "mse_identity_point"}
     criterion_reg, _, _ = choose_loss(cfg, torch.device("cpu"))
     assert not isinstance(criterion_reg, FamilyLoss)
 

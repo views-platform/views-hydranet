@@ -33,7 +33,6 @@ class TestTyposFailLoud:
         "typo,intended",
         [
             ("freeze_recurent", "freeze_recurrent"),  # the one that motivated the guard
-            ("bn_recalibrat", "bn_recalibrate"),  # the C-184 mitigation
             ("random_flip", "random_flips"),
             ("dropout_rat", "dropout_rate"),
         ],
@@ -64,58 +63,15 @@ class TestOtherLayersKeysStillPass:
         HydraNetConfig(**_with(cfg, **{key: True}))
 
     def test_all_eight_roster_extras_pass_together(self, cfg):
-        """The exact set the 8 HydraNet roster configs carry today. If this fails, the guard
-        would break the fleet, which is a worse outcome than the typo it prevents."""
+        """The set the 8 HydraNet roster configs carry. If this fails, the guard would break the
+        fleet, which is a worse outcome than the typo it prevents. Their `bn_recalibrate` line is
+        not in it: it is refused since ADR-084, and goes when a config moves to this version."""
         roster_extras = {
             "asinh": False,
             "binary": False,
-            "bn_recalibrate": True,
             "h_init": 0.0,
             "identity": True,
             "log1p": True,
             "skip_predictions_delivery": False,
         }
-        c = HydraNetConfig(**_with(cfg, **roster_extras))
-        assert c.bn_recalibrate is True
-
-
-class TestBnRecalibrateIsNowAField:
-    """It ships inside every artifact; it should not have been a shadow default."""
-
-    def test_it_is_a_schema_field(self):
-        assert "bn_recalibrate" in HydraNetConfig.model_fields
-
-    def test_it_defaults_to_on(self, cfg):
-        """C-184's mitigation must stay on unless a config explicitly disables it."""
-        assert HydraNetConfig(**cfg).bn_recalibrate is True
-
-    def test_it_can_still_be_turned_off(self, cfg):
-        assert HydraNetConfig(**_with(cfg, bn_recalibrate=False)).bn_recalibrate is False
-
-    def test_the_code_default_matches_the_schema_default(self):
-        """The one hazard a deliberate shadow default carries: silent divergence from the schema.
-
-        ⚠️ This test replaces one that asserted the OPPOSITE — that `training_engine` must carry no
-        default at all. That assertion was correct in principle and wrong in practice: removing the
-        default made `config.get("bn_recalibrate")` return None for every caller passing a plain
-        dict (all test fixtures, every research driver), which **silently skipped the C-184
-        mitigation**. A shadow default risks drifting from the schema; no default risks the
-        mitigation not running. The second is far worse, so the default stays and this test removes
-        the first risk by pinning them equal.
-        """
-        import inspect
-
-        from views_hydranet.train import training_engine
-
-        src = inspect.getsource(training_engine)
-        schema_default = HydraNetConfig.model_fields["bn_recalibrate"].default
-        assert schema_default is True
-        assert f'config.get("bn_recalibrate", {schema_default})' in src, (
-            f"training_engine's fallback no longer matches the schema default {schema_default!r}; "
-            "a config change would not reach the C-184 mitigation"
-        )
-
-    def test_a_plain_dict_without_the_key_still_recalibrates(self):
-        """The regression itself, pinned. A caller that never heard of the key must get the
-        mitigation, not silently lose it."""
-        assert {}.get("bn_recalibrate", True) is True
+        HydraNetConfig(**_with(cfg, **roster_extras))

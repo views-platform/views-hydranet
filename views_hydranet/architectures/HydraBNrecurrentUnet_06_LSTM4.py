@@ -1,10 +1,12 @@
 import logging
+import math
 from typing import NamedTuple
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from views_hydranet.architectures.fixed_norm import FixedNorm2d
 from views_hydranet.architectures.locked_dropout import LockedDropout
 from views_hydranet.distributions import resolve_family
 
@@ -23,6 +25,17 @@ def _family_activation(family):
         return p.permute(0, 3, 1, 2).contiguous()
 
     return _act
+
+
+def identity(x):
+    """The head's raw output as it is (ADR-085)."""
+    return x
+
+
+#: The starting BIAS of every regression head without an activation: log(1.5), which is log1p of
+#: half a death, the starting mean of the negative binomial bodies. The head's random starting
+#: weights add to it, so the output of an untrained network varies around it.
+IDENTITY_HEAD_START = math.log(1.5)
 
 
 class ModelOutput(NamedTuple):
@@ -64,6 +77,18 @@ class HydraBNUNet06_LSTM4(nn.Module):
         base (int): The number of hidden channels used as the architectural baseline.
     """
 
+    #: The normalisation layers in the order a forward pass reaches them, grouped so that no layer
+    #: of a group feeds another of the same group: the encoder's two, the bottleneck's, then the
+    #: first layer of each of the six decoders, then their second. Training measures one group per
+    #: pass (ADR-084). An architecture that adds a layer extends this.
+    NORMALISATION_STAGES = (
+        ("bn_enc_conv0",),
+        ("bn_enc_conv1",),
+        ("bn_bottleneck_conv",),
+        tuple(f"bn_dec_conv0_head{h}_{b}" for h in (1, 2, 3) for b in ("reg", "class")),
+        tuple(f"bn_dec_conv1_head{h}_{b}" for h in (1, 2, 3) for b in ("reg", "class")),
+    )
+
     def __init__(
         self,
         input_channels,
@@ -89,9 +114,9 @@ class HydraBNUNet06_LSTM4(nn.Module):
                 "standard" (one channel per target, default) or a distribution family
                 (nb, truncated_nb, mixture_nb, lognormal), which selects the ADR-067 family
                 activation and head parameter count.
-            reg_activation (str | None): the activation of a "standard" head. Only "softplus"
-                is implemented (ADR-079 Rule 1, issue #632); None means not stated and gives
-                softplus. Any other value is refused.
+            reg_activation (str | None): the activation of a "standard" head: "softplus" for
+                the ranking bodies, "identity" (none) for the squared error (ADR-085). None means
+                not stated and gives softplus. Any other value is refused.
         """
         super().__init__()
 
@@ -104,14 +129,14 @@ class HydraBNUNet06_LSTM4(nn.Module):
         # resolve_family returns None for every legacy value, so those fall through to the
         # untouched legacy path below (byte-identical). New families add zero new branches here.
         self._family = resolve_family(output_distribution)
-        # ADR-079 Rule 1 (issue #632): a "standard" head applies softplus. `reg_activation` names
-        # it and accepts only the implemented activations, today softplus alone; None (not stated,
-        # as in a distribution body's sidecar) gives softplus. A family brings its own activation,
-        # within the same rule. ReLU was removed. C-178: a ReLU output head dies on rare targets
-        # under a cell mask (pre-activation drifts 100% negative => ReLU==0 with zero gradient =>
-        # unrecoverable); softplus is always positive with non-zero gradient, so IT cannot die.
+        # ADR-079 Rule 1: `reg_activation` names the activation of a "standard" head and accepts
+        # only the implemented ones; None (not stated) gives softplus. A family brings its own.
+        # ReLU was removed. C-178: a ReLU output head dies on rare targets under a cell mask
+        # (pre-activation drifts 100% negative => ReLU==0 with zero gradient => unrecoverable).
+        # A softplus can die too: far below zero its gradient is 0 in float32. The squared error
+        # therefore has no activation (ADR-085); a ranking loss reads the raw output.
         #
-        # C-313: that last clause is about the ACTIVATION, not the path. For the family heads,
+        # C-313: for the family heads,
         # `nb_core._clamp` applies `clamp_min(1e-6)` downstream, and `clamp_min` passes exactly
         # zero gradient below its floor — so the path CAN die, at raw <= log(expm1(1e-6)) ~ -13.82.
         # Latent on the current vehicle (the trained incumbent's min raw_mu is -3.81, and the
@@ -124,6 +149,8 @@ class HydraBNUNet06_LSTM4(nn.Module):
         check_reg_activation("softplus" if reg_activation is None else reg_activation)
         if self._family is not None:
             self._reg_activation = _family_activation(self._family)
+        elif reg_activation == "identity":
+            self._reg_activation = identity
         else:
             self._reg_activation = F.softplus
 
@@ -182,16 +209,16 @@ class HydraBNUNet06_LSTM4(nn.Module):
             bias=False,
         )
 
-        self.bn_enc_conv0 = nn.BatchNorm2d(base)
+        self.bn_enc_conv0 = FixedNorm2d(base)
         self.pool0 = nn.MaxPool2d(2, 2, padding=0)
 
         self.enc_conv1 = nn.Conv2d(base, base * 2, kernel_size, padding=1, bias=False)
-        self.bn_enc_conv1 = nn.BatchNorm2d(base * 2)
+        self.bn_enc_conv1 = FixedNorm2d(base * 2)
         self.pool1 = nn.MaxPool2d(2, 2, padding=0)
 
         # bottleneck
         self.bottleneck_conv = nn.Conv2d(base * 2, base * 4, kernel_size, padding=1, bias=False)
-        self.bn_bottleneck_conv = nn.BatchNorm2d(base * 4)
+        self.bn_bottleneck_conv = FixedNorm2d(base * 4)
 
         # HEAD1 reg
         self.upsample0_head1_reg = nn.ConvTranspose2d(
@@ -200,7 +227,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv0_head1_reg = nn.Conv2d(
             base * 4, base * 2, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv0_head1_reg = nn.BatchNorm2d(base * 2)
+        self.bn_dec_conv0_head1_reg = FixedNorm2d(base * 2)
 
         self.upsample1_head1_reg = nn.ConvTranspose2d(
             base * 2, base, 2, stride=2, padding=0, output_padding=0
@@ -208,7 +235,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv1_head1_reg = nn.Conv2d(
             base * 2 + topskip_static, base, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv1_head1_reg = nn.BatchNorm2d(base)
+        self.bn_dec_conv1_head1_reg = FixedNorm2d(base)
 
         self.dec_conv4_head1_reg = nn.Conv2d(base, reg_out_ch, kernel_size, padding=1)
 
@@ -219,7 +246,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv0_head1_class = nn.Conv2d(
             base * 4, base * 2, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv0_head1_class = nn.BatchNorm2d(base * 2)
+        self.bn_dec_conv0_head1_class = FixedNorm2d(base * 2)
 
         self.upsample1_head1_class = nn.ConvTranspose2d(
             base * 2, base, 2, stride=2, padding=0, output_padding=0
@@ -227,7 +254,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv1_head1_class = nn.Conv2d(
             base * 2 + topskip_static, base, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv1_head1_class = nn.BatchNorm2d(base)
+        self.bn_dec_conv1_head1_class = FixedNorm2d(base)
 
         self.dec_conv4_head1_class = nn.Conv2d(base, output_channels, 3, padding=1)
 
@@ -238,7 +265,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv0_head2_reg = nn.Conv2d(
             base * 4, base * 2, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv0_head2_reg = nn.BatchNorm2d(base * 2)
+        self.bn_dec_conv0_head2_reg = FixedNorm2d(base * 2)
 
         self.upsample1_head2_reg = nn.ConvTranspose2d(
             base * 2, base, 2, stride=2, padding=0, output_padding=0
@@ -246,7 +273,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv1_head2_reg = nn.Conv2d(
             base * 2 + topskip_static, base, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv1_head2_reg = nn.BatchNorm2d(base)
+        self.bn_dec_conv1_head2_reg = FixedNorm2d(base)
 
         self.dec_conv4_head2_reg = nn.Conv2d(base, reg_out_ch, 3, padding=1)
 
@@ -257,7 +284,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv0_head2_class = nn.Conv2d(
             base * 4, base * 2, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv0_head2_class = nn.BatchNorm2d(base * 2)
+        self.bn_dec_conv0_head2_class = FixedNorm2d(base * 2)
 
         self.upsample1_head2_class = nn.ConvTranspose2d(
             base * 2, base, 2, stride=2, padding=0, output_padding=0
@@ -265,7 +292,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv1_head2_class = nn.Conv2d(
             base * 2 + topskip_static, base, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv1_head2_class = nn.BatchNorm2d(base)
+        self.bn_dec_conv1_head2_class = FixedNorm2d(base)
 
         self.dec_conv4_head2_class = nn.Conv2d(base, output_channels, kernel_size, padding=1)
 
@@ -276,7 +303,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv0_head3_reg = nn.Conv2d(
             base * 4, base * 2, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv0_head3_reg = nn.BatchNorm2d(base * 2)
+        self.bn_dec_conv0_head3_reg = FixedNorm2d(base * 2)
 
         self.upsample1_head3_reg = nn.ConvTranspose2d(
             base * 2, base, 2, stride=2, padding=0, output_padding=0
@@ -284,7 +311,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv1_head3_reg = nn.Conv2d(
             base * 2 + topskip_static, base, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv1_head3_reg = nn.BatchNorm2d(base)
+        self.bn_dec_conv1_head3_reg = FixedNorm2d(base)
 
         self.dec_conv4_head3_reg = nn.Conv2d(base, reg_out_ch, kernel_size, padding=1)
 
@@ -297,13 +324,16 @@ class HydraBNUNet06_LSTM4(nn.Module):
             for _c in _reg_convs:
                 with torch.no_grad():
                     _c.bias.copy_(_bias.to(_c.bias.dtype))
+        elif reg_activation == "identity":
+            for _c in _reg_convs:
+                nn.init.constant_(_c.bias, IDENTITY_HEAD_START)
 
         # HEAD3 class
         self.upsample0_head3_class = nn.ConvTranspose2d(
             base * 4, base * 2, 2, stride=2, padding=0, output_padding=0
         )
         self.dec_conv0_head3_class = nn.Conv2d(base * 4, base * 2, 3, padding=1, bias=False)
-        self.bn_dec_conv0_head3_class = nn.BatchNorm2d(base * 2)
+        self.bn_dec_conv0_head3_class = FixedNorm2d(base * 2)
 
         self.upsample1_head3_class = nn.ConvTranspose2d(
             base * 2, base, 2, stride=2, padding=0, output_padding=0
@@ -311,7 +341,7 @@ class HydraBNUNet06_LSTM4(nn.Module):
         self.dec_conv1_head3_class = nn.Conv2d(
             base * 2 + topskip_static, base, kernel_size, padding=1, bias=False
         )
-        self.bn_dec_conv1_head3_class = nn.BatchNorm2d(base)
+        self.bn_dec_conv1_head3_class = FixedNorm2d(base)
 
         self.dec_conv4_head3_class = nn.Conv2d(base, output_channels, kernel_size, padding=1)
 
@@ -747,8 +777,8 @@ class HydraBNUNet06_LSTM4(nn.Module):
         When enabled, each ``LockedDropout`` is put in train mode (so MC-dropout
         sampling is active at inference) and its mask is locked across forwards.
         Only the dropout submodules are switched to train mode — the rest of the
-        model stays in its current (eval) mode, so BatchNorm running stats and
-        the train-only ``reg_latent`` path are unaffected.
+        model stays in its current (eval) mode, so the train-only ``reg_latent``
+        path is unaffected.
         """
         for module in self.modules():
             if isinstance(module, LockedDropout):

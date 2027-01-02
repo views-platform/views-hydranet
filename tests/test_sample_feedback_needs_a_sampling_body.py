@@ -17,13 +17,13 @@ from views_hydranet.utils.config_initializer import HydraNetConfig
 
 
 def _standard(valid_config_dict, **overrides):
-    return {**valid_config_dict, "body": "mse_softplus_point", **overrides}
+    return {**valid_config_dict, "body": "mse_identity_point", **overrides}
 
 
 @pytest.mark.parametrize(
     "body",
     [
-        {"body": "mse_softplus_point"},
+        {"body": "mse_identity_point"},
         {
             "body": "listwise_softplus_point",
             "loss_reg_y_max": 262143.0,

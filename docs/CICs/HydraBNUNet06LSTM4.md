@@ -2,7 +2,7 @@
 
 **Status:** Active
 **Owner:** HydraNet maintainers
-**Last reviewed:** 2026-08-14
+**Last reviewed:** 2026-08-14 (amended 2026-12-31 for ADR-084)
 **Related ADRs:** ADR-067 (distribution-family subsystem), ADR-079 Rule 1 / ADR-064
 (regression/classification head output activation; ADR-079 Rule 1 superseded ADR-063 on 2026-11-20), ADR-060/061 (static exogenous / coordinate input channels), ADR-057
 (variational dropout for AR stability), ADR-056 (scheduled sampling), ADR-030 (dynamic slicing handshake)
@@ -13,7 +13,7 @@
 
 ## 1. Purpose
 
-> A recurrent Batch-Norm U-Net with a 4-cell ("Quad") ConvLSTM temporal core (line 45) that maps a
+> A recurrent U-Net with fixed normalisation (ADR-084; the name keeps its old "BN") and a 4-cell ("Quad") ConvLSTM temporal core (line 45) that maps a
 > SINGLE timestep `x [B,C,H,W]` + carried hidden state `h` to six task heads — 3 regression + 3
 > classification for the State-Based / Non-State / One-Sided targets — and the next hidden state
 > (lines 502-685).
@@ -54,8 +54,9 @@ steps are chained.
 
 - `__init__(input_channels, total_hidden_channels, output_channels, dropout_rate,
   output_distribution="standard", n_static_channels=0, static_top_skip=True, reg_activation="softplus")`. `reg_activation` accepts only the values in
-  `config_initializer.IMPLEMENTED_REG_ACTIVATIONS` (today `("softplus",)`); `None` means not stated
-  and gives softplus; anything else raises `ValueError` (issue #632). `total_hidden_channels` MUST be divisible by 8 (docstring line 82;
+  `config_initializer.IMPLEMENTED_REG_ACTIVATIONS`: softplus for the ranking bodies, `"identity"` (none)
+  for the squared error (ADR-085); `None` means not stated and gives softplus; anything else raises
+  `ValueError`. `total_hidden_channels` MUST be divisible by 8 (docstring line 82;
   consumed at line 157 `num_lstm_state_layers = total/(4*2)` and line 520 `split_h = h.shape[1]/8`).
 - `forward(x, h) -> ModelOutput(reg, cls, h_next, reg_latent)` (lines 502-685). Single timestep.
   `reg` `[B, n_reg, H, W]` post-activation, `cls` `[B, n_cls, H, W]` logits, `h_next`
@@ -63,7 +64,7 @@ steps are chained.
   (`width` is 1 for a point head and the family's parameter count otherwise).
 - `set_locked_dropout(enabled: bool)` (lines 687-701) / `reset_locked_dropout()` (lines 703-709) —
   toggle / refresh MC-dropout (ADR-057). `set_locked_dropout` switches ONLY the `LockedDropout`
-  submodules to train mode (line 700), leaving BatchNorm running stats and the train-only
+  submodules to train mode (line 700), leaving the train-only
   `reg_latent` path untouched (line 694).
 - `init_hTtime(hidden_channels, H, W) -> [1, hidden_channels, H, W]` zero state, float32 (lines
   711-724).
@@ -82,12 +83,10 @@ steps are chained.
 - Static top-skip re-injection (ADR-060/061) is byte-neutral when `n_static_channels=0` or
   `static_top_skip=False`: `coords` is `None` (line 517) and the head skip concat is skipped (line
   563), leaving pre-ADR-061 behavior identical.
-- A `"standard"` head always applies softplus (ADR-079 Rule 1, issue #632, 2026-11-20; it applied
-  ReLU before when `reg_activation` was unset). `resolve_family` returns `None` and the reg heads
-  keep width `output_channels`. A distribution family applies its own activation; the setting
-  beside it must still be softplus. A saved model trained with ReLU is refused on reload by
-  `ModelArtifactFetcher` (see that CIC), because its weights would load into a softplus head
-  without an error.
+- A `"standard"` head applies what its body names: softplus, or nothing for the squared error
+  (ADR-085). It applied ReLU before 2026-11-20 when `reg_activation` was unset (#632). `resolve_family` returns `None` and the reg heads
+  keep width `output_channels`. A distribution family applies its own activation. A saved model trained with ReLU is refused on reload by
+  `ModelArtifactFetcher` (see that CIC), because its weights would load without an error.
 
 ---
 
@@ -200,8 +199,8 @@ for _ in range(n_posterior):
   per-site `ModuleDict` of exactly 15 DISTINCT `LockedDropout` instances (lines ~185-194), locked
   masks independent across sites, per-step default (unlocked) behavior, reset-between-samples
   changes output, and that the 15 instances add no state-dict keys (artifact-compat).
-- **Green (head selection / activation):** `tests/test_reg_activation.py` (softplus only, the
-  exact refusal), `tests/test_saved_relu_model_is_refused_on_reload.py`,
+- **Green (head selection / activation):** `tests/test_reg_activation.py` (the two activations, the
+  exact refusal), `tests/body/test_squared_error_has_no_activation.py`, `tests/test_saved_relu_model_is_refused_on_reload.py`,
   `tests/test_output_distribution_head.py`,
   `tests/test_falsify_reg_head_dead_relu.py` (C-178 softplus-not-dead-ReLU),
   `tests/test_onset_bias_init.py` (informed init).
@@ -210,7 +209,7 @@ for _ in range(n_posterior):
 - **Green (the pre-activation output, `reg_latent`):** `tests/test_model_output_reg_latent.py`.
 - **Beige (integration through the rollout):** `tests/test_training_engine.py`,
   `tests/test_pipeline_integration.py`, `tests/test_scheduled_sampling.py`,
-  `tests/test_bn_recalibrate.py` (BN-recal for the C-184 recurrent-BN seed-bimodality),
+  `tests/architectures/test_fixed_norm.py` (the normalisation layers, every architecture),
   `tests/test_inference_orchestrator_pf.py`, `tests/distributions/test_head_wiring.py`.
 - Must protect against regression: the 15-site `ModuleDict` structure (masks change the posterior),
   the named-access `ModelOutput` shape, and the `"standard"` byte-identical fallback.
@@ -231,9 +230,9 @@ for _ in range(n_posterior):
 - **Un-adopted / banked:** the per-site `LockedDropout` `ModuleDict` (ADR-057 / C-128) is wired but
   MC-dropout is not the default inference path; enabling it changes the epistemic posterior, so it is
   a deliberate opt-in, not free.
-- **History, not to re-litigate:** recurrent BatchNorm caused seed-bimodal basins (C-184), mitigated
-  by post-train BN recalibration (default-on, tested in `test_bn_recalibrate.py`) — a property of the
-  BN layers here, addressed outside the class.
+- **History:** the normalisation layers were `nn.BatchNorm2d` until ADR-084 (2026-12-31). Their saved
+  statistics caused seed-bimodal basins (C-184), and in training they kept the size of a window from
+  the body (#863). The layers keep their `bn_` names, because saved models are read by them.
 - **Expected to change:** new distribution families extend behavior WITHOUT new branches in this file
   (the ADR-067 strangler-fig: `resolve_family` returns `None` for legacy, a family for new — lines
   96-99, 138-141). A new head param-count arrives via `family.n_params`, not an edit here.

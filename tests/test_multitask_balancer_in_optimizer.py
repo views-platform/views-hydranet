@@ -23,7 +23,7 @@ class TestGreenMultiTaskBalancerInOptimizer:
         "scheduler": "none",
         "warmup_steps": 5,
         "window_dim": 4,
-        "body": "mse_softplus_point",
+        "body": "mse_identity_point",
         "loss_class": "bce",
         "onset_bias_init": None,
         "regression_targets": ["lr_sb", "lr_ns", "lr_os"],

@@ -132,7 +132,7 @@ def _ctx(origins=None, orchestrator_config=None, all_targets=None):
     # Every real run's config names its body, and the writer reads it to label the `lr_` targets
     # (#685). Set in place, so a test that mutates its own dict afterwards still holds the same
     # object the writer reads. A test about a missing body passes `body: None` explicitly.
-    config.setdefault("body", "mse_softplus_point")
+    config.setdefault("body", "mse_identity_point")
     orchestrator = SimpleNamespace(
         emitted_origins=list(origins or _origins()),
         config=config,

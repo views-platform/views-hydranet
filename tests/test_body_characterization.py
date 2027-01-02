@@ -36,6 +36,7 @@ from views_hydranet.architectures.HydraBNrecurrentUnet_06_LSTM4 import (  # noqa
 from views_hydranet.body.bodies import RankingBody, body_class_for  # noqa: E402
 from views_hydranet.body.vocabulary import (  # noqa: E402
     BODY_NAMES,
+    REMOVED_BODIES,
     body_value_for_old_spelling,
 )
 from views_hydranet.distributions.family_loss import FamilyLoss  # noqa: E402
@@ -54,7 +55,7 @@ CPU = torch.device("cpu")
 # The five combinations live in views-models before #633 — ADR-081 §2's rename table, left-hand
 # column — and the `body` value each became, so this file and the ADR cannot drift.
 LIVE = [
-    ("mse", "standard", "softplus", "mse_softplus_point"),
+    ("mse", "standard", "softplus", "mse_softplus_point"),  # removed (ADR-085)
     ("listwise_level", "standard", "softplus", "listwise_softplus_point"),
     ("mse", "nb", None, "nll_softplus_nb"),
     ("mse", "truncated_nb", None, "nll_softplus_truncated_nb"),
@@ -78,7 +79,7 @@ def _reg(cfg):
 
 
 def test_mse_standard_builds_mseloss(valid_config_dict):
-    reg = _reg(_cfg(valid_config_dict, body="mse_softplus_point"))
+    reg = _reg(_cfg(valid_config_dict, body="mse_identity_point"))
     assert type(reg) is nn.MSELoss
     assert reg.reduction == "mean"
 
@@ -117,12 +118,13 @@ def test_the_rename_table_covers_every_live_combination():
 
     The bodies added after #633 have no old spelling, because no config ever wrote them with the
     old settings: 'listwise_loggain_softplus_point' (2026-12-03) and 'nll_softplus_lognormal'
-    (2026-12-21, #802).
+    (2026-12-21, #802). Nor has 'mse_identity_point', which replaced a body that had (ADR-085).
     """
     assert len(LIVE) == 5
-    assert {becomes for *_, becomes in LIVE} == set(BODY_NAMES) - {
+    assert {becomes for *_, becomes in LIVE} == (set(BODY_NAMES) | set(REMOVED_BODIES)) - {
         "listwise_loggain_softplus_point",
         "nll_softplus_lognormal",
+        "mse_identity_point",
     }
     for loss_reg, distribution, _, becomes in LIVE:
         assert body_value_for_old_spelling(loss_reg, distribution) == becomes
@@ -198,7 +200,7 @@ def test_standard_without_an_activation_trains_softplus():
     """ADR-081 §2's "case to watch", closed by #632.
 
     `(mse, standard, unset)` trained ReLU until 2026-11-20. It now trains softplus, the same as
-    `mse_softplus_point`, so a rename keyed on two fields no longer renames it into something
+    `mse_identity_point`, so a rename keyed on two fields no longer renames it into something
     untrue.
     """
     assert _head("standard")._reg_activation is F.softplus

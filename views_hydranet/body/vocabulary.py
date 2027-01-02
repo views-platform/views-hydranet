@@ -1,4 +1,4 @@
-"""The one setting that names the regression body, and its six values (ADR-081, issue #633).
+"""The one setting that names the regression body, and its values (ADR-081, issue #633).
 
 A config names its body with ``body``. Each value is spelled ``<loss>_<activation>_<emit>`` in
 full and matched whole, never split on the underscores (ADR-081 §2). Until 2026-11-20 three
@@ -49,6 +49,9 @@ class BodyName:
     loss_name: str | None
     output_estimates_target: bool
     forecast_in_target_units: bool
+    #: What a point body's head applies to its raw output: ``"softplus"``, or ``"identity"`` for
+    #: nothing. ``None`` for a distribution, which brings its own.
+    activation: str | None = None
 
     @property
     def has_distribution(self) -> bool:
@@ -60,12 +63,15 @@ class BodyName:
 BODY_NAMES: dict[str, BodyName] = {
     row.value: row
     for row in (
+        # No activation on the estimate: a softplus is flat far below zero, and a head that got
+        # there never came back once batch normalisation was gone (ADR-085, #865).
         BodyName(
-            "mse_softplus_point",
+            "mse_identity_point",
             "standard",
             "mse",
             output_estimates_target=True,
             forecast_in_target_units=False,
+            activation="identity",
         ),
         BodyName(
             "listwise_softplus_point",
@@ -73,6 +79,7 @@ BODY_NAMES: dict[str, BodyName] = {
             "listwise_level",
             output_estimates_target=False,
             forecast_in_target_units=False,
+            activation="softplus",
         ),
         # Added 2026-12-03 (owner, views-models#729): the ranking loss with each rating level
         # weighted by its level number r (about log2(1 + deaths)) instead of 2^r - 1 (about the
@@ -84,6 +91,7 @@ BODY_NAMES: dict[str, BodyName] = {
             "listwise_level_loggain",
             output_estimates_target=False,
             forecast_in_target_units=False,
+            activation="softplus",
         ),
         BodyName(
             "nll_softplus_nb",
@@ -118,6 +126,16 @@ BODY_NAMES: dict[str, BodyName] = {
     )
 }
 
+#: Bodies this package had, and why each is gone. A config or a saved model that names one is
+#: refused with the reason.
+REMOVED_BODIES: dict[str, str] = {
+    "mse_softplus_point": (
+        "It put a softplus on an estimate of log1p of deaths, and without batch normalisation "
+        "such a head dies (ADR-085). 'mse_identity_point' replaces it: train the model again. "
+        "The last version of this package that can load a model saved with it is 0.3.1."
+    ),
+}
+
 #: The regression losses that rank rather than fit a value: their body is the ranking body, they
 #: need `loss_reg_y_max`, a log1p target and one channel per target. One place, so a new ranking
 #: loss cannot be missed by one of the checks that read it.
@@ -132,8 +150,11 @@ def body_value_for_old_spelling(loss_reg: object, output_distribution: object) -
 
     A distribution trained its likelihood whatever ``loss_reg`` said, so ``loss_reg`` decides only
     on ``"standard"``. Used for the refusal message and for a saved record written before #633.
+    A ``"standard"`` head of that time applied softplus, so squared error gives a removed body.
     """
     if output_distribution in (None, "standard"):
+        if loss_reg == "mse":
+            return "mse_softplus_point"
         for row in BODY_NAMES.values():
             if row.distribution == "standard" and row.loss_name == loss_reg:
                 return row.value
@@ -153,6 +174,8 @@ def check_body(value: object) -> None:
         err_msg = f"'body' is required. Declared bodies: {declared} (ADR-081)."
     else:
         err_msg = f"body={value!r} is not a declared body. Declared bodies: {declared} (ADR-081)."
+        if isinstance(value, str) and value in REMOVED_BODIES:
+            err_msg += f" {value!r} was removed. {REMOVED_BODIES[value]}"
     logger.error(err_msg)
     raise ValueError(err_msg)
 
@@ -177,6 +200,9 @@ def refuse_old_body_settings(config: dict) -> None:
     # A distribution beside a loss other than 'mse' trained the likelihood and threw the named loss
     # away (the ranking loss beside 'nb' was refused for that until #633). Suggesting the
     # distribution's body would repeat the swap, so no value is suggested (code review of #633).
+    if replacement in REMOVED_BODIES:
+        err_msg += f" These settings trained body={replacement!r}. {REMOVED_BODIES[replacement]}"
+        replacement = None
     if replacement is not None and BODY_NAMES[replacement].has_distribution:
         if loss_reg not in (None, "mse"):
             replacement = None

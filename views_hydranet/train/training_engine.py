@@ -31,6 +31,7 @@ from views_hydranet.distributions import resolve_family
 from views_hydranet.distributions.base import DistributionFamily
 from views_hydranet.distributions.family_loss import FamilyLoss
 from views_hydranet.infrastructure.reproducibility_gate import ReproducibilityGate
+from views_hydranet.train.fixed_normalisation import measure_normalisation
 from views_hydranet.utils.body_supervision import (
     _active_window_mask as _resolve_active_window_mask,
 )
@@ -147,32 +148,6 @@ class _SequenceIndices:
         self.n_cls = len(cls_targets)
         self.reg_names = reg_targets
         self.cls_names = cls_targets
-
-
-@contextlib.contextmanager
-def _batchnorm_eval(model: nn.Module):
-    """Run a forward without letting it touch BatchNorm running statistics.
-
-    ``model.eval()`` on the whole model would also disable dropout and change the forward; this
-    flips only the ``_BatchNorm`` modules that are currently training, and restores exactly those.
-    ``torch.no_grad()`` is NOT a substitute — it stops gradients, not buffer updates.
-
-    Used by the pushforward auxiliary step (#289), whose extra forward would otherwise write
-    self-fed, off-distribution activations into buffers that are saved with the artifact and
-    recomputed by the C-184 BN recalibration.
-    """
-    flipped = [
-        m
-        for m in model.modules()
-        if isinstance(m, torch.nn.modules.batchnorm._BatchNorm) and m.training
-    ]
-    for m in flipped:
-        m.eval()
-    try:
-        yield
-    finally:
-        for m in flipped:
-            m.train()
 
 
 def _merge_fed_max(current: float | None, window_values: list[float] | None) -> float | None:
@@ -1012,24 +987,10 @@ def _process_sequence(
         # main teacher-forced loop only — and at `pushforward_weight == 0.0` the branch is never
         # entered, so that setting is byte-identical to the pre-flag model.
         #
-        # It is NOT side-effect-free, and two side effects have to be suppressed explicitly:
+        # It is skipped in a forward-only pass (the dry lessons, the fixed-window check, the
+        # measuring of the normalisation), where its loss would be computed and thrown away.
         #
-        # 1. **BatchNorm.** The model is in `train()` mode, so an extra `model(...)` call updates
-        #    `running_mean`/`running_var`/`num_batches_tracked` on all 15 BN layers — measured at
-        #    `num_batches_tracked` 5 -> 9 on a T=6 window, i.e. roughly HALF the saved BN
-        #    statistics would come from self-fed, off-distribution inputs. Those buffers are model
-        #    state: they go into the artifact and are used at eval. Worse, `train()` is also the
-        #    workhorse of `_recalibrate_bn` (the C-184 fix, `bn_recalibrate: True` by default),
-        #    which resets BN and recomputes with `momentum=None` — a cumulative average, so the
-        #    pushforward forwards would carry EQUAL weight rather than an EMA discount. An arm with
-        #    `pushforward_weight > 0` would then differ from its control at the BN layer for
-        #    reasons unrelated to the auxiliary loss, confounding the A/B. Suppressed by running
-        #    the extra forward with BN in eval mode.
-        # 2. **The recalibration pass itself.** `_recalibrate_bn` calls this under `no_grad`, where
-        #    the pushforward loss is computed and discarded — pure cost. Skipped via
-        #    `torch.is_grad_enabled()`.
-        #
-        # Dropout still advances the global RNG stream on the extra forward. Harmless (it cannot
+        # Dropout advances the global RNG stream on the extra forward. Harmless (it cannot
         # reach the `pushforward_weight == 0.0` control, which never enters this branch), but two
         # arms differing only in `pushforward_weight` do not share a dropout stream.
         #
@@ -1051,7 +1012,7 @@ def _process_sequence(
             pushforward_weight > 0.0
             and family is not None
             and i + 2 < seq_len
-            and torch.is_grad_enabled()  # see (2) above: no-op under _recalibrate_bn's no_grad
+            and torch.is_grad_enabled()  # a forward-only pass throws the loss away
         ):
             fed = _family_feedback_log1p(
                 t1_pred,
@@ -1074,8 +1035,7 @@ def _process_sequence(
             # (`pushforward_weight` defaults to 0.0); revisit before ever enabling both.
             pf_in = _attach_static_channels(fed, t1, idx)
             pf_h = h.detach() if pushforward_detach_state else h
-            with _batchnorm_eval(model):  # see (1) above
-                pf_out = model(pf_in, pf_h)
+            pf_out = model(pf_in, pf_h)
             y2_reg = train_tensor[:, i + 2, idx.reg, :, :]
             pf_terms = []
             pf_step = None
@@ -1206,19 +1166,15 @@ def train(
     ctx.model.train()
     ctx.multitaskloss_instance.train()
 
-    # Dropout stays ON during a BatchNorm-recalibration pass, deliberately. It is NOT a training-
-    # only augmentation here: production inference runs `model.eval()` + `set_locked_dropout(True)`
-    # (ADR-057, MC-dropout with a locked mask), so every LockedDropout masks at forecast time and
-    # the BN running statistics must be estimated on dropout-shaped activations to match. The
-    # C-184 recal fix that flipped 6/6 bad seeds was validated with dropout on. Epic #353 / S3
-    # briefly switched dropout off on these passes on the premise that inference runs it off;
-    # `/code-review max` on #372 measured the result — running_var 14-21% low at the 14 BN layers
-    # downstream of a dropout site, gate-logit std +14% at inference — and the flip was reverted
-    # before merge. Do not re-add it.
+    # Dropout stays ON in a forward-only pass, deliberately. It is NOT a training-only augmentation
+    # here: forecasting runs `model.eval()` + `set_locked_dropout(True)` (ADR-057), so the numbers
+    # of the normalisation layers must be measured on dropout-shaped activations (ADR-084). With
+    # dropout off, `/code-review max` on #372 measured the variances 14-21% low at the 14 layers
+    # downstream of a dropout site.
     #
     # Scheduled sampling IS gated here, not only at the call site: `training_augmentation=False`
     # must mean what it says inside this function, or a future caller that forwards the schedule's
-    # epsilon accumulates BN statistics on self-fed fields with every log clean (C-303 shape).
+    # epsilon measures the network on self-fed fields with every log clean (C-303 shape).
     if not training_augmentation:
         ss_epsilon = 0.0
 
@@ -1294,12 +1250,8 @@ def train(
         cls_valid_mask = _full[0, 0, _pg] > 0  # [H, W] bool — land cells
 
     # --- CORE SEQUENCE PROCESSING ---
-    # #311: this is a TRAINING augmentation. `training_augmentation=False` is passed by the C-184
-    # BatchNorm recalibration pass, whose whole purpose is to recompute BN running statistics —
-    # buffers saved into the artifact and used at inference. Recomputing them on deliberately
-    # corrupted inputs would put the treatment arm's BN layer on a different footing from the
-    # control's for a reason that is not the hypothesis, and the run would look clean. Same defect
-    # class as #289's, where the pushforward's extra forward wrote BN stats.
+    # #311: this is a TRAINING augmentation. A forward-only pass measures the network on clean
+    # windows and passes `training_augmentation=False` (C-328).
     _input_noise = config.get("input_noise_dropout") if training_augmentation else None
     _family = resolve_family(body_name(config).distribution)
     # The config states what is fed back (HydraNetConfig resolves an unset value from the body,
@@ -1494,87 +1446,39 @@ def train(
     }
 
 
-def _reset_bn_stats(model: nn.Module) -> int:
-    """Reset every BatchNorm's running stats and set momentum=None (cumulative average over the
-    subsequent forwards). Returns the number of BN layers reset."""
-    n = 0
-    for m in model.modules():
-        if isinstance(m, nn.modules.batchnorm._BatchNorm):
-            m.reset_running_stats()
-            m.momentum = None
-            n += 1
-    return n
+@contextlib.contextmanager
+def _random_states_kept():
+    """Whatever is drawn inside leaves the torch (CPU and CUDA), numpy and python generators as
+    they were, so training makes the draws it would have made without it."""
+    rng_torch = torch.get_rng_state()
+    rng_cuda = torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
+    rng_np = np.random.get_state()
+    rng_py = random.getstate()
+    try:
+        yield
+    finally:
+        torch.set_rng_state(rng_torch)
+        if rng_cuda is not None:
+            torch.cuda.set_rng_state_all(rng_cuda)
+        np.random.set_state(rng_np)
+        random.setstate(rng_py)
 
 
-def _assert_bn_buffers_finite(model: nn.Module, context: str) -> None:
-    """Refuse to let a recalibration pass hand back non-finite BatchNorm statistics.
-
-    Both recal paths run forward-only, so the ADR-014 loss monitor is either skipped
-    (`bn_recal_from`, S4/#357) or irrelevant — the loss is not consumed. That leaves the one
-    thing a recal pass DOES produce, the BN buffers, unchecked: one non-finite activation on one
-    forward poisons `running_mean`/`running_var` of every BN layer, and with `momentum=None`
-    (cumulative average) they never recover. The state_dict is then saved, every log reads
-    HEALTHY, and the first loud failure is at inference. Found by `/code-review max` on #372,
-    end-to-end, after S4 removed the only (accidental) loud failure on that path.
-    """
-    bad = []
-    for name, m in model.named_modules():
-        if isinstance(m, nn.modules.batchnorm._BatchNorm):
-            for buf in ("running_mean", "running_var"):
-                t = getattr(m, buf, None)
-                if t is not None and not torch.isfinite(t).all():
-                    bad.append(f"{name}.{buf}")
-    if bad:
-        err_msg = (
-            f"[FATAL] {context}: BatchNorm recalibration produced non-finite running statistics "
-            f"in {len(bad)} buffer(s): {bad[:6]}{' …' if len(bad) > 6 else ''}. These buffers "
-            "ship inside the artifact and are used at inference; refusing to hand them back."
-        )
-        logger.error(err_msg)
-        raise RuntimeError(err_msg)
-
-
-def _recalibrate_bn(ctx: "TrainingContext", sampler, planner, config: dict) -> dict:
-    """C-184 fix: recompute BatchNorm running statistics post-training.
-
-    The recurrent BN accumulates running stats over T-correlated timesteps during training, biasing
-    them so eval-mode over-amplifies — the seed-bimodal eval collapse (~40% of trained seeds
-    saturate the gate at eval; confirmed root cause + universal fix, register C-184). This resets
-    the running stats and re-accumulates them FORWARD-ONLY (no weight change) over real curriculum
-    windows, so eval-mode matches the true activation distribution. Validated 2026-06-27: flips
-    6/6 bad seeds GOOD and preserves 2/2 good. Disable with config['bn_recalibrate'] = False.
-
-    Returns what the saved record states about it (#817): the number of windows and the range of
-    their intensity ratios.
-    """
-    model = ctx.model
-    n_bn = _reset_bn_stats(model)
-    n_windows = config.get("bn_recal_windows") or config["windows_per_lesson"] * 10
-    logger.info(
-        f"🔧 C-184: BN-recalibrating {n_bn} layers over {n_windows} windows "
-        f"(forward-only, no weight change)"
+def _silent_context(ctx: "TrainingContext", model: nn.Module, config: dict) -> "TrainingContext":
+    """``ctx`` with ``model`` in it and nothing that logs, draws pictures or scales a loss."""
+    return TrainingContext(
+        model=model,
+        optimizer=ctx.optimizer,
+        scheduler=ctx.scheduler,
+        criterion_reg=ctx.criterion_reg,
+        criterion_class=ctx.criterion_class,
+        multitaskloss_instance=ctx.multitaskloss_instance,
+        config=config,
+        device=ctx.device,
+        viz=None,
+        forensics=None,
+        loss_scale=None,
     )
-    with torch.no_grad():
-        for w in range(n_windows):
-            target, threshold = planner.get_lesson(w)
-            batch, _ = sampler.get_batch(target, threshold, batch_size=1)
-            # training_augmentation=False: this pass recomputes BN statistics on CLEAN data.
-            # Every training-only augmentation is suppressed — the input noise (#311), the
-            # random H/W flips, which are older and were polluting these buffers for as long as
-            # `random_flips` and BN recalibration have coexisted (C-328 instance 4), and scheduled
-            # sampling (C-328 instance 5). Dropout is NOT suppressed, on purpose: inference runs
-            # MC-dropout (ADR-057), so the statistics must be estimated with it on — see `train()`.
-            # log_steps=False: a recalibration window is not a training step, and must not
-            # appear in W&B as one (#729).
-            train(
-                ctx, batch[0], None, stage_label="", training_augmentation=False, log_steps=False
-            )
-            del batch
-    model.eval()
-    # Raises inside the caller's handler, which restores the pre-recal buffers and records it.
-    _assert_bn_buffers_finite(model, "C-184 post-training recalibration")
-    ratios = [float(planner.get_intensity_ratio(w)) for w in range(n_windows)]
-    return {"status": "done", "windows": n_windows, "intensity_ratios": [min(ratios), max(ratios)]}
 
 
 def _mean_task_losses(
@@ -1589,61 +1493,37 @@ def _mean_task_losses(
 
     ⛔ It must not change the run it measures. So:
     * it works on a DEEP COPY of the model, in train mode as training is, under no_grad: no weight
-      moves, and BatchNorm's running statistics move only in the copy, which is discarded;
+      moves and no gradient is kept;
     * it saves and restores the torch (CPU and CUDA), numpy and python RNG states, so dropout and
       every other draw in training are the ones it would have made without this pass;
     * it logs nothing to W&B (``log_steps=False``), so its windows never appear as training steps.
-    Training-only augmentations are off (``training_augmentation=False``), as in the C-184 BN
-    recalibration pass, so the measurement is on clean windows.
+    Training-only augmentations are off (``training_augmentation=False``), so the
+    measurement is on clean windows.
 
     ``dropout_seed`` None draws dropout from the current RNG state (and then restores it), so the
     dry lessons see exactly the masks training's first lesson will. An int seeds the draws first,
     so repeated calls on the same windows differ only through the weights: the fixed-window check.
     """
-    rng_torch = torch.get_rng_state()
-    rng_cuda = torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
-    rng_np = np.random.get_state()
-    rng_py = random.getstate()
-    try:
+    total: torch.Tensor | None = None
+    steps = 0
+    with _random_states_kept(), torch.no_grad():
         if dropout_seed is not None:
             # Through the gate, as every seeding in this module must be (C-61). The states it
-            # sets are restored in `finally`; the deterministic flags were already on.
+            # sets are restored on exit; the deterministic flags were already on.
             ReproducibilityGate.lock_entropy(np_seed=dropout_seed, torch_seed=dropout_seed)
-        copy_ctx = TrainingContext(
-            model=copy.deepcopy(ctx.model),
-            optimizer=ctx.optimizer,
-            scheduler=ctx.scheduler,
-            criterion_reg=ctx.criterion_reg,
-            criterion_class=ctx.criterion_class,
-            multitaskloss_instance=ctx.multitaskloss_instance,
-            config=config,
-            device=ctx.device,
-            viz=None,
-            forensics=None,
-            loss_scale=None,
-        )
-        total: torch.Tensor | None = None
-        steps = 0
-        with torch.no_grad():
-            for window in windows:
-                out = train(
-                    copy_ctx,
-                    window,
-                    None,
-                    stage_label="",
-                    training_augmentation=False,
-                    log_steps=False,
-                )
-                per_task = out["per_task"].detach()
-                total = per_task.clone() if total is None else total + per_task
-                steps += int(out["n_steps"])
-        del copy_ctx
-    finally:
-        torch.set_rng_state(rng_torch)
-        if rng_cuda is not None:
-            torch.cuda.set_rng_state_all(rng_cuda)
-        np.random.set_state(rng_np)
-        random.setstate(rng_py)
+        copy_ctx = _silent_context(ctx, copy.deepcopy(ctx.model), config)
+        for window in windows:
+            out = train(
+                copy_ctx,
+                window,
+                None,
+                stage_label="",
+                training_augmentation=False,
+                log_steps=False,
+            )
+            per_task = out["per_task"].detach()
+            total = per_task.clone() if total is None else total + per_task
+            steps += int(out["n_steps"])
     return total, steps
 
 
@@ -1709,13 +1589,48 @@ def _fixed_windows(handler: VolumeHandler, config: dict, k: int) -> list[VolumeH
     return windows
 
 
+#: How many windows the normalisation is measured on (ADR-084).
+NORMALISATION_WINDOWS = 30
+
+
+def _measure_normalisation(ctx: "TrainingContext", handler: VolumeHandler, config: dict) -> dict:
+    """Measure the average and spread of every normalisation layer, once, with the untrained
+    network, before anything reads a loss from it (ADR-084).
+
+    The windows are spread over the whole curriculum (`_fixed_windows`), from the busiest to the
+    quietest, and come from their own sampler and planner. The forward is training's own, under
+    no_grad, with the training-only augmentations off and dropout on, because forecasting runs
+    with dropout on (ADR-057). Training's draws are untouched.
+
+    Returns the record that is saved with the model.
+    """
+    windows = _fixed_windows(handler, config, NORMALISATION_WINDOWS)
+    quiet = _silent_context(ctx, ctx.model, config)
+
+    def run_windows() -> None:
+        for window in windows:
+            train(
+                quiet, window, None, stage_label="", training_augmentation=False, log_steps=False
+            )
+
+    with _random_states_kept(), torch.no_grad():
+        record = measure_normalisation(ctx.model, ctx.model.NORMALISATION_STAGES, run_windows)
+    record = {"windows": len(windows), **record}
+    logger.info(
+        f"🔧 Normalisation measured (ADR-084): {len(record['layers'])} layers on {len(windows)} "
+        f"windows, {record['passes']} passes. Channels nearly constant on these windows: "
+        f"{sum(v['channels_at_floor'] for v in record['layers'].values())}."
+    )
+    return record
+
+
 def _shared_parameters(model: nn.Module) -> list[tuple[str, nn.Parameter]]:
     """The weights every task's loss reaches: all but the private `*_reg` / `*_class` decoders.
 
     The decoder layers of each head are named with a ``_reg`` or ``_class`` suffix
     (``HydraBNrecurrentUnet_06_LSTM4``); everything else (encoder, bottleneck, ConvLSTM cells and
-    their BatchNorm) is shared. Raises if the split finds no shared weights, which would mean the
-    naming changed and the probe would silently measure nothing.
+    their normalisation) is shared. Raises if the split finds no shared weights: then the naming
+    changed and the probe would silently measure nothing.
     """
     shared = [
         (n, p)
@@ -1807,16 +1722,8 @@ def training_loop(
         forensics=forensics,
     )
 
-    # OPT-IN BN-recalibration (C-184 test, 2026-06-27): load a trained artifact into `model`, reset
-    # BN running stats, then run the lesson loop FORWARD-ONLY (skip backward + optimizer.step) to
-    # re-accumulate BN stats on the real scaled windows. config.bn_recal_from=None (default) ⇒
-    # normal training, byte-unchanged.
-    _bn_recal = config.get("bn_recal_from")
-    if _bn_recal:
-        model.load_state_dict(torch.load(_bn_recal, map_location=device, weights_only=True))
-        _reset_bn_stats(model)
-        model.train()
-        logger.info(f"🔧 BN-recal: loaded {_bn_recal}, reset BN, forward-only recompute")
+    # ADR-084: before anything else reads a loss from the network. Not touched again.
+    normalisation_measurement = _measure_normalisation(ctx, handler, config)
 
     # Initialize the Sampler Components
     # 1. The Lens (Mechanical)
@@ -1825,9 +1732,8 @@ def training_loop(
     planner = CurriculumLearner(config, handler)
     log_curriculum_report(planner.subjects, planner.subject_maxima, config)
 
-    # #729: freeze one divisor per task from dry lessons, before the first weight update. Not on a
-    # `bn_recal_from` pass, which trains nothing.
-    if config.get("loss_normalization", "none") == "initial" and not _bn_recal:
+    # #729: freeze one divisor per task from dry lessons, before the first weight update.
+    if config.get("loss_normalization", "none") == "initial":
         ctx.loss_scale = _measure_loss_scale(ctx, handler, config)
         logger.info(
             "⚖️ loss normalisation 'initial': per-task divisors (body then gate) "
@@ -1951,14 +1857,12 @@ def training_loop(
             # #729: the rate this lesson's update is made with. Under a scheduler it is not
             # `learning_rate`, so the config alone does not say what it is. Read from the
             # optimizer and the scheduler object this loop was handed, not from the config.
-            # Not in a `bn_recal_from` pass: it updates no weight, so it has no rate to state.
-            if not _bn_recal:
-                _set_by = "learning_rate" if scheduler is None else type(scheduler).__name__
-                logger.info(
-                    f"📉 Lesson {lesson_idx + 1}/{config['total_lessons']}: learning rate of the "
-                    f"network's weights: {float(optimizer.param_groups[0]['lr']):.6e} "
-                    f"(set by {_set_by})."
-                )
+            _set_by = "learning_rate" if scheduler is None else type(scheduler).__name__
+            logger.info(
+                f"📉 Lesson {lesson_idx + 1}/{config['total_lessons']}: learning rate of the "
+                f"network's weights: {float(optimizer.param_groups[0]['lr']):.6e} "
+                f"(set by {_set_by})."
+            )
             lesson_loss = torch.tensor(0.0).to(device)
             lesson_reg = 0.0
             lesson_cls = 0.0
@@ -1967,13 +1871,6 @@ def training_loop(
 
             # ADR-056: compute epsilon once per lesson
             ss_epsilon = ss_mixer.get_epsilon(lesson_idx) if ss_mixer is not None else 0.0
-            # C-328 instance 5 (S3/#356): a `bn_recal_from` pass must not substitute the model's
-            # own predictions for ground truth while it re-accumulates BN statistics. Zeroed HERE,
-            # once, so the value passed to `train()` and the value logged to wandb are the same
-            # object — the first version zeroed only the kwarg and logged the schedule's live eps,
-            # so the run's own record asserted SS was active on the pass whose buffers ship.
-            if _bn_recal:
-                ss_epsilon = 0.0
 
             # Pull one lesson per window in the batch (The Mixed Salad)
             for window_idx in range(config["windows_per_lesson"]):
@@ -2009,16 +1906,8 @@ def training_loop(
                     sample_handler,
                     pbar,
                     stage_label=slbl,
-                    # Already 0.0 on a recal pass (zeroed where it is computed, above), and
-                    # `train()` zeroes it again on `training_augmentation=False` regardless.
                     ss_epsilon=ss_epsilon,
                     fed_grad_sink=_fed_sink,
-                    # C-328: a `bn_recal_from` run drives THIS loop forward-only to re-accumulate
-                    # BatchNorm statistics, so it is a recalibration pass even though it is not
-                    # `_recalibrate_bn`. It leaves autograd ENABLED (it skips backward, it does not
-                    # disable grad), which is why a grad-state assertion cannot reach it — the
-                    # first fix for C-328 covered one of the two recalibration paths.
-                    training_augmentation=not _bn_recal,
                     # #729 probe: one window per lesson, the last, keeps each task's term graph.
                     keep_task_terms=_probe_on and window_idx == config["windows_per_lesson"] - 1,
                 )
@@ -2038,12 +1927,7 @@ def training_loop(
                 # tests/train/test_backward_gate.py
                 # ::test_the_new_guard_is_byte_identical_when_frozen.
                 w_loss = losses["total"]
-                if _bn_recal:
-                    # BN-recal is forward-only: no backward, and no reason to abort the pass over
-                    # a non-finite loss nobody consumes. Kept OUT of the finiteness check below so
-                    # a `bn_recal_from` run behaves exactly as it did before this fix.
-                    pass
-                elif not torch.isfinite(w_loss):
+                if not torch.isfinite(w_loss):
                     # RuntimeError, not ValueError: IntegrityGuardian.monitor raises RuntimeError
                     # on the same condition a few lines below, and one fail-loud channel is worth
                     # more than a more precise exception type nobody catches.
@@ -2090,30 +1974,12 @@ def training_loop(
 
             # --- THE OPTIMIZATION GATE (ADR 014) ---
             # C-312: gated on whether gradient was actually produced, not on the SIGN of the
-            # accumulated loss. `or _bn_recal` preserves the pre-fix behaviour of the recal pass,
-            # which enters this block for its diagnostics but is separately barred from stepping.
-            if windows_trained > 0 or _bn_recal:
+            # accumulated loss.
+            if windows_trained > 0:
                 # NUMERICAL AUDIT: Hard stop on explosion.
-                #
-                # S4/#357: skipped on a recalibration pass. `lesson_loss` accumulates
-                # unconditionally, so one non-finite window makes it NaN — but a recal pass
-                # consumes no loss and computes no gradient, so a NaN loss there is not evidence
-                # of anything about the weights (which came from a checkpoint and survive an
-                # abort either way). What a recal pass DOES produce, the BN buffers, is checked
-                # at both recal exits by `_assert_bn_buffers_finite` — the monitor never looked at
-                # those. (An earlier version of this comment claimed aborting would "throw away"
-                # the buffers; it would not, and the #372 review said so.)
-                #
-                # ⚠️ The gate itself is NOT the defect and must stay: `windows_trained` can
-                # never increment on a recal pass (it is only bumped in the
-                # `else: w_loss.backward()` arm the branch above short-circuits), so dropping
-                # `or _bn_recal` would skip the whole tail — including the trajectory row and
-                # `forensics.finalize_lesson()` a recal run legitimately produces. The narrow
-                # exclusion is the fix.
-                if not _bn_recal:
-                    IntegrityGuardian.monitor(
-                        model, torch.tensor([0.0]), lesson_loss, context=f"Lesson {lesson_idx}"
-                    )
+                IntegrityGuardian.monitor(
+                    model, torch.tensor([0.0]), lesson_loss, context=f"Lesson {lesson_idx}"
+                )
 
                 loss_history.append(lesson_loss.item())
                 loss_history_reg.append(lesson_reg / config["windows_per_lesson"])
@@ -2188,20 +2054,13 @@ def training_loop(
                 # all. `clip_grad_max_norm` defaults to 1.0, so every existing config is unchanged.
                 # NOTE (still open, C-314): this covers `model.parameters()` only — the balancer's
                 # `log_vars` are a separate optimizer param group and are clipped by nothing.
-                #
-                # S4/#357: this also runs on a recalibration pass, which the pre-C-312 gate
-                # (`if lesson_loss > 0`) could skip. Verified harmless: a recal pass runs no
-                # backward, so every `.grad` is None, `clip_grad_norm_` returns total_norm 0.0 and
-                # changes no weight. Left in the gate rather than excluded, because an exclusion
-                # would be a second special case earning nothing.
                 if config.get("clip_grad_norm"):
                     torch.nn.utils.clip_grad_norm_(
                         model.parameters(), max_norm=config.get("clip_grad_max_norm", 1.0)
                     )
 
-                # Optimize (Update Weights) — skipped in BN-recal (weights frozen, BN only)
-                if not _bn_recal:
-                    optimizer.step()
+                # Optimize (Update Weights)
+                optimizer.step()
 
                 # Issue #48: log multi-task loss weights once per lesson
                 import wandb
@@ -2230,61 +2089,13 @@ def training_loop(
 
     # The model carries the months it was trained on, as measured above on the data (#695).
     # Evaluation and forecasting compare them with the months they are about to score, and the
-    # saved model's record gets them from here. Not on a `bn_recal_from` pass: its weights were
-    # trained elsewhere, on months this function cannot know, so it leaves the model without a
-    # record rather than with a wrong one.
-    if not _bn_recal:
-        model.train_months = (first_month, last_month)
-        # #724: the body this model was trained with. Evaluation and forecasting compare it with
-        # the body of their own config, and refuse a model that carries another one or none.
-        # Under the same rule as the months: a `bn_recal_from` pass loads weights trained
-        # elsewhere, with a body this function cannot know (a ranking model's weights load under
-        # a count config, the heads have the same shape), so it leaves the model without a body
-        # rather than with a wrong one.
-        model.body = body_name(config).value
+    # saved model's record gets them from here.
+    model.train_months = (first_month, last_month)
+    # #724: the body this model was trained with. Evaluation and forecasting compare it with
+    # the body of their own config, and refuse a model that carries another one or none.
+    model.body = body_name(config).value
 
     # (the trajectory CSV is closed by _traj_cleanup on every exit path, including exceptions)
-
-    # C-184 FIX: post-training BN recalibration (default ON). Mutates `model` in place so the saved
-    # artifact has corrected BN running stats (fixes the seed-bimodal eval collapse). Skipped for a
-    # bn_recal_from-only experiment run (its lesson loop already recalibrated).
-    # A failure restores the pre-recal buffers (so a half-reset model is never saved) and is
-    # RECORDED: `train_model_artifact` saves the weights, writes the record into the model's
-    # sidecar, and then stops the run; the loader refuses such a model (#817, C-378). Until
-    # 2026-12-21 the failure was logged once and the model saved as if nothing had happened.
-    # The default is repeated here DELIBERATELY, against the usual no-shadow-default rule, and the
-    # reason is a regression this line already caused once. Dropping it made
-    # `config.get("bn_recalibrate")` return None for any caller passing a plain dict — every test
-    # fixture and every research driver — which SILENTLY SKIPPED the C-184 mitigation entirely.
-    # A shadow default risks divergence from the schema; no default at all risks the mitigation
-    # not running. The second is far worse, so the default stays, and
-    # `test_the_code_default_matches_the_schema_default` pins the two equal so they cannot drift.
-    bn_recalibration: dict | None = None  # None only for a bn_recal_from run
-    if config.get("bn_recalibrate", True) and not _bn_recal:
-        _bn_snapshot = {
-            k: v.clone()
-            for k, v in model.state_dict().items()
-            if "running_" in k or "num_batches" in k
-        }
-        try:
-            bn_recalibration = _recalibrate_bn(ctx, sampler, planner, config)
-        except Exception as exc:
-            logger.error(
-                "C-184 BN-recalibration FAILED. The pre-recal BN statistics are restored; the "
-                "weights will be saved with a record that says so, and the run then stops (#817).",
-                exc_info=True,
-            )
-            model.load_state_dict(_bn_snapshot, strict=False)
-            model.eval()
-            bn_recalibration = {"status": "failed", "error": f"{type(exc).__name__}: {exc}"}
-    elif not _bn_recal:
-        bn_recalibration = {"status": "off"}
-
-    # A `bn_recal_from` run exists only to produce BN buffers, and the caller saves them next. No
-    # fail-safe wraps this path (the weights came from a checkpoint that survives an abort), so a
-    # non-finite buffer must raise here, before torch.save.
-    if _bn_recal:
-        _assert_bn_buffers_finite(model, f"bn_recal_from={_bn_recal}")
 
     # 4. Final weight audit
     weight_norms = {}
@@ -2305,6 +2116,6 @@ def training_loop(
         "loss_history": loss_history,
         "weight_norms": weight_norms,
         "learning_rate": optimizer.param_groups[0]["lr"],
-        # #817: whether the BatchNorm recalibration ran, was off or failed; saved with the model.
-        "bn_recalibration": bn_recalibration,
+        # ADR-084: what the normalisation was measured on and what came out; saved with the model.
+        "normalisation_measurement": normalisation_measurement,
     }

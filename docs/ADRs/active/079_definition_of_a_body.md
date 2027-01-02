@@ -239,9 +239,13 @@ chooses the activation of a one-output body (mean squared error, ranking); a cou
 keeps its own activation within this rule, and the setting must still say softplus.
 *Superseded on 2026-11-20 by issue #633 (ADR-081):* `reg_activation` is no longer a setting. A config that writes it is refused, and the activation is named inside the `body` value.
 
+*Amended by the owner on 2026-12-31 (ADR-085):* the mean squared error has no activation. Its output
+estimates a logarithm and need not be positive, and a softplus there kept a head that drifted far
+below zero from ever learning again.
+
 | body | channels | activation |
 |---|---|---|
-| mean squared error | one: the prediction | softplus |
+| mean squared error | one: the prediction | none since 2026-12-31 (ADR-085); softplus before |
 | ranking, exponential version | one: the score | softplus |
 | negative binomial | two: mean, dispersion | softplus on both |
 | zero-truncated negative binomial | two: mean, dispersion | softplus on both |
@@ -402,7 +406,8 @@ This section lists what improves, what it costs, and what this document rules ou
 ### Negative
 
 - Two almost identical bodies are two bodies, so some code is written twice on purpose.
-- Rule 2 creates one new possible error. Under Rule 2 the mean-squared-error loss must apply
+- *(No longer possible since ADR-085: that body has no activation.)* Rule 2 creates one new
+  possible error. Under Rule 2 the mean-squared-error loss must apply
   softplus itself. If that step is missing, the model is trained on one number and reports a
   different one, and nothing reports it. A test must cover this. The other losses are not
   affected: a count distribution already applies its own activation, and the ranking loss already

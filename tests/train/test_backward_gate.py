@@ -2,7 +2,7 @@
 
 ``training_engine.py:1015`` guards the only ``backward()`` in the package::
 
-    if w_loss > 0 and not _bn_recal:
+    if w_loss > 0:
         w_loss.backward()
 
 and ``:1027`` guards the optimizer step the same way (``if lesson_loss > 0``). Read as
@@ -123,7 +123,6 @@ def _run_lessons(*, freeze: bool, lessons: int, pin_log_vars: bool, count_backwa
         clip_grad_norm=True,
         freeze_multitask_balancer=freeze,
         total_lessons=lessons,
-        bn_recalibrate=False,  # the BN-recal pass is forward-only; excluded so the count is clean
     )
     device = torch.device("cpu")
     torch.manual_seed(cfg["torch_seed"])
@@ -194,9 +193,7 @@ def test_the_new_guard_is_byte_identical_when_frozen():
     Asserted by observing every window's total during a real run rather than by re-deriving the
     algebra, so it stays true if the loss composition changes.
     """
-    cfg = loop_config(
-        clip_grad_norm=True, freeze_multitask_balancer=True, total_lessons=4, bn_recalibrate=False
-    )
+    cfg = loop_config(clip_grad_norm=True, freeze_multitask_balancer=True, total_lessons=4)
     device = torch.device("cpu")
     torch.manual_seed(cfg["torch_seed"])
     model, criterion, optimizer, scheduler = make(cfg, device)
@@ -234,7 +231,7 @@ def test_an_empty_window_still_skips_backward():
     Guards against 'fixing' C-312 by simply always backpropagating, which would spend a full
     backward pass on windows with nothing in them.
     """
-    cfg = loop_config(freeze_multitask_balancer=True, total_lessons=1, bn_recalibrate=False)
+    cfg = loop_config(freeze_multitask_balancer=True, total_lessons=1)
     device = torch.device("cpu")
     torch.manual_seed(cfg["torch_seed"])
     model, criterion, optimizer, scheduler = make(cfg, device)
@@ -265,7 +262,7 @@ def test_a_non_finite_loss_raises_instead_of_being_skipped():
     such a bug — so the fix raises rather than skipping. ``RuntimeError`` to match
     ``IntegrityGuardian.monitor``, which raises on the same condition twenty lines further down.
     """
-    cfg = loop_config(freeze_multitask_balancer=True, total_lessons=1, bn_recalibrate=False)
+    cfg = loop_config(freeze_multitask_balancer=True, total_lessons=1)
     device = torch.device("cpu")
     torch.manual_seed(cfg["torch_seed"])
     model, criterion, optimizer, scheduler = make(cfg, device)

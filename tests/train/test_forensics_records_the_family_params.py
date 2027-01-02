@@ -44,7 +44,10 @@ class _SpyForensics:
 
 def _run(output_distribution: str, criterion_reg) -> _SpyForensics:
     torch.manual_seed(0)
-    model = HydraBNUNet06_LSTM4(3, 16, 1, 0.0, output_distribution=output_distribution).float()
+    # A "standard" head here is the squared error's, which has no activation (ADR-085).
+    model = HydraBNUNet06_LSTM4(
+        3, 16, 1, 0.0, output_distribution=output_distribution, reg_activation="identity"
+    ).float()
     idx = _SequenceIndices(
         REG + CLS, {"regression_targets": REG, "classification_targets": CLS, "features": REG}
     )

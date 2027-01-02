@@ -37,7 +37,7 @@ SWEEP_CFG = {
     "scheduler": "none",
     "warmup_steps": 1,
     "clip_grad_norm": True,
-    "body": "mse_softplus_point",
+    "body": "mse_identity_point",
     "loss_class": "bce",
     "loss_class_gamma": 1,
     "loss_class_alpha": 1,
@@ -80,7 +80,7 @@ def test_manager_sweep_skip_save_logic(tmp_path):
         ),
         patch(
             "views_hydranet.train.train_model.training_loop",
-            return_value={"final_loss": 0.1},
+            return_value={"final_loss": 0.1, "normalisation_measurement": {}},
         ),
         patch("torch.save") as mock_save,
     ):

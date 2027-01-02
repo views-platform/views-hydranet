@@ -45,7 +45,7 @@ def test_valid_config_passes_audit():
         "output_channels": 1,
         "total_hidden_channels": 8,
         "dropout_rate": 0.1,
-        "body": "mse_softplus_point",
+        "body": "mse_identity_point",
         "loss_class": "bce",
     }
 
@@ -77,7 +77,7 @@ def test_missing_core_param_raises():
         "output_channels": 1,
         "total_hidden_channels": 8,
         "dropout_rate": 0.1,
-        "body": "mse_softplus_point",
+        "body": "mse_identity_point",
         "loss_class": "bce",
     }
 
@@ -174,7 +174,7 @@ def test_none_value_in_required_param_raises():
         "output_channels": 1,
         "total_hidden_channels": 8,
         "dropout_rate": 0.1,
-        "body": "mse_softplus_point",
+        "body": "mse_identity_point",
         "loss_class": "bce",
     }
 
@@ -206,7 +206,7 @@ def test_mse_needs_no_extra_params():
         "output_channels": 1,
         "total_hidden_channels": 8,
         "dropout_rate": 0.1,
-        "body": "mse_softplus_point",
+        "body": "mse_identity_point",
         "loss_class": "bce",
     }
 
@@ -233,7 +233,7 @@ def test_an_old_body_setting_is_refused_by_the_audit():
         "output_channels": 1,
         "total_hidden_channels": 8,
         "dropout_rate": 0.1,
-        "body": "mse_softplus_point",
+        "body": "mse_identity_point",
         "loss_reg": "mse",
         "loss_class": "bce",
     }
