@@ -28,6 +28,7 @@ SCALE_WORDS = "colour: sign(x) * log(1 + |x|), ticks in deaths"
 OUTSIDE_LAND = "#b9bdc2"
 NOT_FINITE = "#111111"
 INK = "#1a1a1a"
+RECORDED_FILL = "#9aa3ad"
 
 
 def signed_log1p(x):
@@ -146,33 +147,84 @@ def _map_panel(ax, grid, land, limits, extent_rows):
     return cmap
 
 
+def histogram_edges(limits, any_below_zero, bins=40):
+    """Shared bin edges in drawn units. Starts at zero unless a value is below zero."""
+    low = limits[0] if any_below_zero else 0.0
+    return np.linspace(low, limits[1], bins + 1)
+
+
+def nonzero_histogram(values, edges):
+    """Cells per bin, of the cells that are finite and NOT exactly zero. Also how many those are."""
+    values = np.asarray(values, dtype=float)
+    kept = values[np.isfinite(values) & (values != 0)]
+    counts, _ = np.histogram(signed_log1p(kept), bins=edges)
+    return counts, int(kept.size)
+
+
+def _histogram_panel(ax, recorded, forecast, edges, show_x_label):
+    rec_counts, rec_n = nonzero_histogram(recorded, edges)
+    for_counts, for_n = nonzero_histogram(forecast, edges)
+    ax.stairs(rec_counts, edges, fill=True, color=RECORDED_FILL, label=f"recorded: {rec_n:,} cells")
+    ax.stairs(for_counts, edges, color=INK, linewidth=1.8, label=f"forecast: {for_n:,} cells")
+    ax.set_yscale("log")
+    ax.set_ylim(0.7, None)
+    ax.set_xlim(edges[0], edges[-1])
+    positions, labels = death_ticks(edges[-1])
+    keep = [i for i, p in enumerate(positions) if p >= edges[0] - 1e-9]
+    ax.set_xticks([positions[i] for i in keep], labels=[labels[i] for i in keep], fontsize=9)
+    ax.tick_params(axis="y", labelsize=9)
+    ax.grid(True, which="major", color="#d9dce0", linewidth=0.6)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.set_ylabel("number of cells", fontsize=10, color=INK)
+    if show_x_label:
+        ax.set_xlabel("deaths per cell and month", fontsize=10, color=INK)
+    ax.legend(loc="upper right", fontsize=10, frameon=False)
+    ax.set_title("cells that are not zero, by size", fontsize=12, color=INK)
+
+
 def draw_one(target, origin, horizons, panels, first_month, out_dir):
     """panels[i] = (cells, recorded values, forecast values) of horizons[i]."""
-    limits = colour_limits([v for _, recorded, forecast in panels for v in (recorded, forecast)])
+    every = [v for _, recorded, forecast in panels for v in (recorded, forecast)]
+    limits = colour_limits(every)
+    any_below_zero = any(np.any(np.asarray(v, dtype=float) < 0) for v in every)
+    edges = histogram_edges(limits, any_below_zero)
     all_rows = np.concatenate([cell_to_rowcol(cells)[0] for cells, _, _ in panels])
     extent = (max(int(all_rows.min()) - 3, 0), min(int(all_rows.max()) + 4, HEIGHT))
     ratio = (extent[1] - extent[0]) / WIDTH
     n = len(horizons)
-    height = n * (9 * ratio + 0.7) + 1.7
-    fig, axes = plt.subplots(n, 2, figsize=(19.5, height), squeeze=False)
-    fig.subplots_adjust(
-        left=0.01, right=0.915, bottom=0.01, top=1 - 1.25 / height, wspace=0.02,
-        hspace=0.5 / (9 * ratio),
-    )  # fmt: skip
+    map_width = 9.3
+    height = n * (map_width * ratio + 0.7) + 2.7
+    width = 27.0
+    top, bottom = 1 - 1.25 / height, 1.0 / height
+    hspace = 0.55 / (map_width * ratio)
+    fig = plt.figure(figsize=(width, height))
+    maps = fig.add_gridspec(n, 2, left=0.008, right=0.008 + 2 * map_width / width + 0.006,
+                            bottom=bottom, top=top, wspace=0.02, hspace=hspace)  # fmt: skip
+    hists = fig.add_gridspec(n, 1, left=0.765, right=0.99, bottom=bottom, top=top, hspace=hspace)
+    histogram_axes = []
     for row, (horizon, (cells, recorded, forecast)) in enumerate(zip(horizons, panels)):
         land = np.zeros((HEIGHT, WIDTH), dtype=bool)
         land[cell_to_rowcol(cells)] = True
         month = first_month + horizon - 1
         for col, (kind, values) in enumerate((("recorded", recorded), ("forecast", forecast))):
-            ax = axes[row, col]
+            ax = fig.add_subplot(maps[row, col])
             cmap = _map_panel(ax, to_grid(cells, values), land, limits, extent)
             ax.set_title(
                 f"{kind}, forecast month {horizon} ({month_name(month)})\n{stats_text(values)}",
                 fontsize=12,
                 color=INK,
             )
+        hist_ax = fig.add_subplot(hists[row, 0])
+        _histogram_panel(hist_ax, recorded, forecast, edges, show_x_label=row == n - 1)
+        histogram_axes.append(hist_ax)
+    tallest = max(ax.get_ylim()[1] for ax in histogram_axes)
+    for ax in histogram_axes:
+        ax.set_ylim(0.7, tallest)
     fig.suptitle(
-        f"{NAMES.get(target, target)} ({target}): recorded (left) and forecast (right), "
+        f"{NAMES.get(target, target)} ({target}): recorded (left), forecast (middle), "
+        f"sizes of the cells that are not zero (right); "
         f"start month {month_name(first_month)} (month_id {first_month}, origin {origin})\n"
         f"{SCALE_WORDS}; zero is white, below zero blue, above zero red, outside land grey",
         fontsize=15,
@@ -180,12 +232,15 @@ def draw_one(target, origin, horizons, panels, first_month, out_dir):
         y=1 - 0.2 / height,
     )
     mappable = matplotlib.cm.ScalarMappable(matplotlib.colors.Normalize(*limits), cmap)
-    bar = fig.colorbar(mappable, cax=fig.add_axes((0.93, 0.2, 0.014, 0.6)))
+    bar = fig.colorbar(
+        mappable, cax=fig.add_axes((0.18, 0.42 / height, 0.36, 0.16 / height)),
+        orientation="horizontal",
+    )  # fmt: skip
     positions, labels = death_ticks(limits[1])
     bar.set_ticks(positions, labels=labels)
     bar.set_label("deaths per cell and month", color=INK)
     path = Path(out_dir) / f"forecast_origin{origin}_{target}.png"
-    fig.savefig(path, dpi=160)
+    fig.savefig(path, dpi=130)
     plt.close(fig)
     return path
 

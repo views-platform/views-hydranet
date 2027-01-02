@@ -47,3 +47,11 @@ truthful pictures from the files a run saves. They do not change the package.
 
     PYTHONPATH=. conda run --no-capture-output -n views-hydranet-env python -m pytest \
         reports/2027-01-02_counts_trial/pictures/test_pictures.py
+
+## The histogram column
+
+The forecast picture has a third column. For each forecast month it shows how many cells there are
+at each size, for the cells that are NOT exactly zero: recorded as the grey area, forecast as the
+black line. Both use the same bins, the size axis is the same as the colour scale of the maps
+(ticks in deaths), and the number of cells is on a logarithmic axis. The legend gives how many
+cells are not zero in each.

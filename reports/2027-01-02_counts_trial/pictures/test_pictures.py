@@ -228,3 +228,30 @@ def test_a_stored_missing_recorded_value_raises():
 def test_to_grid_places_several_unsorted_ids():
     grid = df_.to_grid(np.array([721, 2, 1]), np.array([3.0, 2.0, 1.0]))
     assert grid[359, 0] == 1.0 and grid[359, 1] == 2.0 and grid[358, 0] == 3.0
+
+
+def test_histogram_counts_only_cells_that_are_not_zero_and_keeps_values_below_zero():
+    edges = df_.histogram_edges((-np.log(1001.0), np.log(1001.0)), any_below_zero=True, bins=4)
+    counts, kept = df_.nonzero_histogram(np.array([0.0, 0.0, -50.0, 3.0, 900.0, np.nan]), edges)
+    assert kept == 3 and counts.sum() == 3
+    assert counts[:2].sum() == 1 and counts[2:].sum() == 2
+
+
+def test_histogram_starts_at_zero_when_nothing_is_below_zero():
+    edges = df_.histogram_edges((-5.0, 5.0), any_below_zero=False, bins=10)
+    assert edges[0] == 0.0 and edges[-1] == 5.0 and len(edges) == 11
+
+
+def test_recorded_and_forecast_histograms_share_their_bins(tmp_path, monkeypatch):
+    seen = []
+    real = df_.nonzero_histogram
+
+    def spy(values, edges):
+        seen.append(tuple(edges))
+        return real(values, edges)
+
+    monkeypatch.setattr(df_, "nonzero_histogram", spy)
+    cells = np.array([49182, 49183])
+    panels = [(cells, np.array([5.0, 0.0]), np.array([500.0, -2.0]))] * 2
+    df_.draw_one("lr_sb_best", 0, [1, 12], panels, 505, tmp_path)
+    assert len(seen) == 4 and len(set(seen)) == 1 and seen[0][0] < 0
