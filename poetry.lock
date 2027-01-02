@@ -4307,9 +4307,9 @@ optional = ["python-socks", "wsaccel"]
 test = ["websockets"]
 
 [extras]
-viz = ["matplotlib"]
+viz = ["matplotlib", "pyarrow"]
 
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.12"
-content-hash = "63ecb770fdd19189288f118011d54751c82070ca1a82007065404effff3919ca"
+content-hash = "270e0bb8cb38da55b5a27831ea64d15b16d2489f6603cc110cc8b3321d5a888a"

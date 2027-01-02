@@ -126,7 +126,10 @@ Changelog = "https://github.com/views-platform/views-hydranet/releases"
 # as an OPTIONAL extra so models that enable diagnostics (diagnostic_visualizations=True) can pin it via
 # `views-hydranet[viz]`; the default headless run path needs no plotting stack.
 [project.optional-dependencies]
-viz = ["matplotlib>=3.8,<4"]
+# pyarrow: the evaluation sheet (`views_hydranet.evaluation_sheet`) reads the recorded deaths from
+# parquet with it, straight into numpy arrays. It was already installed with every run, but only
+# because views-pipeline-core brings it; nothing here had declared it.
+viz = ["matplotlib>=3.8,<4", "pyarrow>=14,<17"]
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
