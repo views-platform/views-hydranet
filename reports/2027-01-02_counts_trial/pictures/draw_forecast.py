@@ -29,7 +29,8 @@ OUTSIDE_LAND = "#b9bdc2"
 NOT_FINITE = "#111111"
 INK = "#1a1a1a"
 RECORDED_FILL = "#9aa3ad"
-ELSEWHERE = "#b35806"
+STRIP = (-1.55, -0.45)  # where cells without recorded deaths are drawn, left of the axis
+SPREAD = 0.1  # random spread of the dots, in drawn units
 KINDS = ("body", "gate", "forecast")
 
 
@@ -156,38 +157,20 @@ def histogram_edges(limits, any_below_zero, bins=40):
 
 
 def nonzero_histogram(values, edges):
-    """Cells per bin, of the cells that are finite and NOT exactly zero. Also how many those are."""
+    """Cells per bin, of the cells that are finite and NOT exactly zero; and how many those are."""
     values = np.asarray(values, dtype=float)
     kept = values[np.isfinite(values) & (values != 0)]
     counts, _ = np.histogram(signed_log1p(kept), bins=edges)
     return counts, int(kept.size)
 
 
-def split_by_recorded(recorded, forecast):
-    """The forecast of the cells WITH recorded deaths, and of the cells WITHOUT."""
-    recorded = np.asarray(recorded, dtype=float)
-    forecast = np.asarray(forecast, dtype=float)
-    return forecast[recorded > 0], forecast[recorded == 0]
-
-
 def _histogram_panel(ax, recorded, forecast, edges, show_x_label, what):
-    recorded = np.asarray(recorded, dtype=float)
-    where_deaths, where_none = split_by_recorded(recorded, forecast)
     rec_counts, rec_n = nonzero_histogram(recorded, edges)
-    in_counts, in_n = nonzero_histogram(where_deaths, edges)
-    out_counts, out_n = nonzero_histogram(where_none, edges)
+    fc_counts, fc_n = nonzero_histogram(forecast, edges)
     ax.stairs(
-        rec_counts, edges, fill=True, color=RECORDED_FILL,
-        label=f"recorded: {rec_n:,} cells with deaths ({recorded.size - rec_n:,} cells zero)",
-    )  # fmt: skip
-    ax.stairs(
-        in_counts, edges, color=INK, linewidth=1.9,
-        label=f"{what}, in cells with recorded deaths ({in_n:,} of {where_deaths.size:,} not zero)",
-    )  # fmt: skip
-    ax.stairs(
-        out_counts, edges, color=ELSEWHERE, linewidth=1.6, linestyle=(0, (4, 2)),
-        label=f"{what}, in cells without ({out_n:,} of {where_none.size:,} not zero)",
-    )  # fmt: skip
+        rec_counts, edges, fill=True, color=RECORDED_FILL, label=f"recorded: {rec_n:,} cells"
+    )
+    ax.stairs(fc_counts, edges, color=INK, linewidth=1.9, label=f"{what}: {fc_n:,} cells")
     ax.set_yscale("log")
     ax.set_ylim(0.7, None)
     ax.set_xlim(edges[0], edges[-1])
@@ -206,6 +189,78 @@ def _histogram_panel(ax, recorded, forecast, edges, show_x_label, what):
     ax.set_title("cells that are not zero, by size", fontsize=12, color=INK)
 
 
+def cell_by_cell_counts(recorded, forecast):
+    """Counts of cells: with deaths; of those, value zero; none recorded but value not zero."""
+    recorded, forecast = np.asarray(recorded, float), np.asarray(forecast, float)
+    none = recorded == 0
+    return {
+        "with_deaths": int((~none).sum()),
+        "with_deaths_value_zero": int((~none & (forecast == 0)).sum()),
+        "none_recorded_value_not_zero": int((none & (forecast != 0)).sum()),
+    }
+
+
+def dot_positions(recorded, forecast, rng):
+    """Where each cell's dot goes, in drawn units, and which cells get a dot.
+
+    Across: the recorded deaths; cells with none recorded are spread over the strip STRIP at the
+    left. Up: the saved value, sign kept. A cell with none recorded AND a value of exactly zero
+    gets no dot (there are tens of thousands). A little random spread keeps equal cells apart.
+    """
+    recorded, forecast = np.asarray(recorded, float), np.asarray(forecast, float)
+    x, y = signed_log1p(recorded), signed_log1p(forecast)
+    none = recorded == 0
+    shown = np.isfinite(y) & ~(none & (forecast == 0))
+    x = np.where(none, rng.uniform(*STRIP, x.size), x + rng.uniform(-SPREAD, SPREAD, x.size))
+    y = np.where(forecast == 0, rng.uniform(-SPREAD, SPREAD, y.size), y)
+    return x, y, shown
+
+
+def _cell_by_cell_panel(ax, recorded, forecast, edges, show_x_label, what):
+    """One dot per cell: recorded size across, saved value up, the diagonal is "right size"."""
+    top, low = edges[-1], edges[0]
+    x, y, shown = dot_positions(recorded, forecast, np.random.default_rng(0))
+    counts = cell_by_cell_counts(recorded, forecast)
+    ax.axvspan(STRIP[0] - 0.1, STRIP[1] + 0.1, color="#eef0f2", zorder=0, linewidth=0)
+    ax.plot([0, top], [0, top], color=INK, linewidth=1.2, zorder=1)
+    ax.scatter(
+        x[shown], y[shown], s=11, color=INK, alpha=0.35, linewidths=0, zorder=2, rasterized=True
+    )
+    ax.annotate(
+        "on the line: right size", (top * 0.8, top * 0.8), xytext=(-8, 2), ha="right",
+        textcoords="offset points", fontsize=9.5, color=INK,
+    )  # fmt: skip
+    ax.text(
+        STRIP[0] - 0.05, top * 0.985,
+        f"no deaths recorded,\n{what} not zero:\n{counts['none_recorded_value_not_zero']:,} cells",
+        ha="left", va="top", fontsize=9.5, color=INK,
+    )  # fmt: skip
+    ax.text(
+        top * 0.99, top * 0.5,
+        f"below the line: too low\n(zero in {counts['with_deaths_value_zero']:,} "
+        f"of {counts['with_deaths']:,} cells with deaths)",
+        ha="right", va="center", fontsize=9.5, color=INK,
+    )  # fmt: skip
+    ax.set_xlim(STRIP[0] - 0.1, top)
+    ax.set_ylim(low if low < 0 else -0.25, top)
+    positions, labels = death_ticks(top)
+    above = [i for i, p in enumerate(positions) if p > 0]
+    ax.set_xticks(
+        [float(np.mean(STRIP)), float(signed_log1p(1))] + [positions[i] for i in above],
+        labels=["none", "1"] + [labels[i] for i in above], fontsize=9,
+    )  # fmt: skip
+    keep = [i for i, p in enumerate(positions) if p >= low - 1e-9]
+    ax.set_yticks([positions[i] for i in keep], labels=[labels[i] for i in keep], fontsize=9)
+    ax.grid(True, color="#d9dce0", linewidth=0.6)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.set_ylabel(f"{what}: deaths in the cell", fontsize=10, color=INK)
+    if show_x_label:
+        ax.set_xlabel("recorded deaths in the same cell", fontsize=10, color=INK)
+    ax.set_title("cell by cell: one dot is one cell", fontsize=12, color=INK)
+
+
 def draw_one(target, origin, horizons, panels, first_month, out_dir, what="kind not stated"):
     """panels[i] = (cells, recorded values, forecast values) of horizons[i]."""
     every = [v for _, recorded, forecast in panels for v in (recorded, forecast)]
@@ -217,14 +272,15 @@ def draw_one(target, origin, horizons, panels, first_month, out_dir, what="kind 
     ratio = (extent[1] - extent[0]) / WIDTH
     n = len(horizons)
     map_width = 9.3
-    height = n * (map_width * ratio + 0.7) + 2.7
-    width = 27.0
+    height = n * (map_width * ratio + 0.9) + 2.7
+    width = 34.0
     top, bottom = 1 - 1.25 / height, 1.0 / height
-    hspace = 0.55 / (map_width * ratio)
+    hspace = 0.8 / (map_width * ratio)
     fig = plt.figure(figsize=(width, height))
     maps = fig.add_gridspec(n, 2, left=0.008, right=0.008 + 2 * map_width / width + 0.006,
                             bottom=bottom, top=top, wspace=0.02, hspace=hspace)  # fmt: skip
-    hists = fig.add_gridspec(n, 1, left=0.765, right=0.99, bottom=bottom, top=top, hspace=hspace)
+    hists = fig.add_gridspec(n, 1, left=0.593, right=0.775, bottom=bottom, top=top, hspace=hspace)
+    places = fig.add_gridspec(n, 1, left=0.815, right=0.993, bottom=bottom, top=top, hspace=hspace)
     histogram_axes = []
     for row, (horizon, (cells, recorded, forecast)) in enumerate(zip(horizons, panels)):
         land = np.zeros((HEIGHT, WIDTH), dtype=bool)
@@ -241,12 +297,13 @@ def draw_one(target, origin, horizons, panels, first_month, out_dir, what="kind 
         hist_ax = fig.add_subplot(hists[row, 0])
         _histogram_panel(hist_ax, recorded, forecast, edges, row == n - 1, what)
         histogram_axes.append(hist_ax)
+        place_ax = fig.add_subplot(places[row, 0])
+        _cell_by_cell_panel(place_ax, recorded, forecast, edges, row == n - 1, what)
     tallest = max(ax.get_ylim()[1] for ax in histogram_axes)
     for ax in histogram_axes:
-        ax.set_ylim(0.7, tallest * 12)
+        ax.set_ylim(0.7, tallest * 4)
     fig.suptitle(
-        f"{NAMES.get(target, target)} ({target}): recorded (left), {what.upper()} (middle), "
-        f"sizes of the cells that are not zero (right); "
+        f"{NAMES.get(target, target)} ({target}): recorded and {what.upper()}; "
         f"start month {month_name(first_month)} (month_id {first_month}, origin {origin})\n"
         f"{SCALE_WORDS}; zero is white, below zero blue, above zero red, outside land grey",
         fontsize=15,
@@ -255,7 +312,7 @@ def draw_one(target, origin, horizons, panels, first_month, out_dir, what="kind 
     )
     mappable = matplotlib.cm.ScalarMappable(matplotlib.colors.Normalize(*limits), cmap)
     bar = fig.colorbar(
-        mappable, cax=fig.add_axes((0.18, 0.42 / height, 0.36, 0.16 / height)),
+        mappable, cax=fig.add_axes((0.14, 0.42 / height, 0.28, 0.16 / height)),
         orientation="horizontal",
     )  # fmt: skip
     positions, labels = death_ticks(limits[1])
